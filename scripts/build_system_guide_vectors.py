@@ -582,6 +582,11 @@ def _configured_identity() -> tuple[dict | None, str]:
         identity = {"provider": base, "model": model, "revision": env.get("RAG_EMBEDDING_REVISION", "1"),
                     "adapter": "moark-qwen-text-v2", "dimension": dimension, "normalized": True,
                     "documentTask": "text", "queryTask": "text"}
+    elif provider in ("openai-compatible", "openai"):
+        dimension = int(env.get("RAG_EMBEDDING_DIMENSION", "4096"))
+        identity = {"provider": base, "model": model, "revision": env.get("RAG_EMBEDDING_REVISION", "1"),
+                    "adapter": "openai-text-v1", "dimension": dimension, "normalized": True,
+                    "documentTask": "text", "queryTask": "text"}
     else:
         dimension = int(env.get("RAG_EMBEDDING_DIMENSION", "1024"))
         identity = {"provider": base, "model": model, "revision": env.get("RAG_EMBEDDING_REVISION", "1"),

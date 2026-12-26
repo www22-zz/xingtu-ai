@@ -1,9 +1,9 @@
 {
- "adapter": "moark-qwen-text-v2",
+ "adapter": "openai-text-v1",
  "builder": "scripts/build_system_guide_vectors.py",
- "builtAt": "2026-12-19T10:03:40.222582+00:00",
+ "builtAt": "2026-12-26T07:02:16.701683+00:00",
  "chunkCount": 140,
- "contentHash": "33d83803df6765f2a38e5a8ceece8f0fbce712e4159b7098dec82e26eb70c48f",
+ "contentHash": "23da3e5097a86dc55dee571d1ad8fb1e2640c8f4f0ecfd19227922e750cbac3a",
  "dimension": 4096,
  "documentCount": 17,
  "documents": [
@@ -64,7 +64,7 @@
   {
    "chunkCount": 8,
    "path": "09-AI助手与主问答.md",
-   "sha256": "35fb3d64521bfd2104b63fe850dd896a49dd3fba1d9de501bd4c7b9e2569083b",
+   "sha256": "2e203754db86891179145ed1e637681afe9bd455646c18f2a5fce4599f67e783",
    "title": "AI 助手与主问答"
   },
   {
@@ -106,26 +106,26 @@
   {
    "chunkCount": 12,
    "path": "16-功能限制与未实现.md",
-   "sha256": "e865a189e877799e921355df974f5e6a267a29251513c229bd4281450b030485",
+   "sha256": "67db5a89b03785f6b7f51b3121e212ba0059f3d59f5a592ad75248bc47b4a1b3",
    "title": "功能限制与未实现"
   }
  ],
  "duplicateChunks": [],
  "identity": {
-  "adapter": "moark-qwen-text-v2",
+  "adapter": "openai-text-v1",
   "dimension": 4096,
   "documentTask": "text",
-  "model": "Qwen3-VL-Embedding-8B",
+  "model": "qwen3-embedding-8b",
   "normalized": true,
-  "provider": "https://api.moark.com/v1",
+  "provider": "https://opencode.ai/inference/go/openai/v1",
   "queryTask": "text",
   "revision": "1"
  },
- "model": "Qwen3-VL-Embedding-8B",
- "newEmbeddingRequests": 39,
- "reusedChunks": 101,
+ "model": "qwen3-embedding-8b",
+ "newEmbeddingRequests": 140,
+ "reusedChunks": 0,
  "schema": "system-guide-vectors-v1",
  "vectorFile": "vectors.json",
- "vectorsBytes": 12571939,
- "vectorsSha256": "e93898df72705d80f142d964fdb64d5ccb73b49b00299e1f2155a69f6cc9c9c4"
+ "vectorsBytes": 12575940,
+ "vectorsSha256": "74f4e96620be5aeb16adc34a3af24a3c996d1414ebf1699b934a6cdc077ddf5c"
 }
