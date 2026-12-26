@@ -678,6 +678,7 @@
       const curRich=curBody?.querySelector(':scope > .rich-content');
       const nextRich=nextBody?.querySelector(':scope > .rich-content');
       if(curBody&&nextBody&&curRich&&nextRich){
+        const beforeRichTop=curRich.getBoundingClientRect().top;
         existing.className=replacement.className;
         if(replacement.hasAttribute('data-answer-status'))existing.setAttribute('data-answer-status',replacement.getAttribute('data-answer-status'));
         else existing.removeAttribute('data-answer-status');
@@ -724,6 +725,13 @@
           curBody.appendChild(tail);
           tail=nextTail;
         }
+        // Compensate scrollTop for any height change above .rich-content (e.g., collapsing
+        // or removing .thinking-box) so the text the user is reading never jumps/jolts.
+        const afterRichTop=curRich.getBoundingClientRect().top;
+        const topDelta=afterRichTop-beforeRichTop;
+        if(Math.abs(topDelta)>0.5&&thread.scrollTop>0){
+          thread.scrollTop=Math.max(0,thread.scrollTop+topDelta);
+        }
       }else{
         existing.replaceWith(replacement);
       }
@@ -754,9 +762,15 @@
       if(body){
         const generating=ai.engine==='正在回答';
         const streamedChars=ai.text?ai.text.length:0;
+        const hasReasoning=Boolean(ai.reasoning&&ai.reasoning.trim());
         const thinkingText=ai.reasoning||ai.progress||'';
-        const showThinking=Boolean(generating||thinkingText);
+        // When deepThink is off (no reasoning), remove the temporary status box as soon as
+        // answer prose starts streaming so completion never removes height above the text.
+        const showThinking=Boolean(hasReasoning||(generating&&!streamedChars));
         let thinkingBox=body.querySelector('.thinking-box');
+        const threadEl=$('#chatThread');
+        const richAnchor=body.querySelector(':scope > .rich-content');
+        const beforeRichTop=richAnchor&&streamedChars?richAnchor.getBoundingClientRect().top:null;
         if(showThinking){
           const liveElapsed=Math.max(0,Math.floor((Date.now()-thinkStart)/1000));
           const durationSec=Number.isFinite(ai.thinkingSeconds)?ai.thinkingSeconds:Number.isFinite(ai.timings?.totalMs)?Math.max(1,Math.round(ai.timings.totalMs/1000)):null;
@@ -764,10 +778,13 @@
           const content=thinkingText||'正在思考并核查课程依据…';
           if(!thinkingBox){
             const meta=body.querySelector('.message-meta');
-            const boxEl=document.createElement('details');boxEl.className='thinking-box';boxEl.open=generating;
+            const boxEl=document.createElement('details');boxEl.className='thinking-box';boxEl.open=hasReasoning;
             boxEl.innerHTML='<summary class="thinking-summary"><span class="thinking-spark">✳</span><span class="thinking-label"></span><span class="thinking-arrow">▾</span></summary><div class="thinking-content"></div>';
             if(meta&&meta.nextSibling)meta.parentNode.insertBefore(boxEl,meta.nextSibling);else body.prepend(boxEl);
             thinkingBox=boxEl;
+          }else if(hasReasoning&&!streamedChars&&!thinkingCollapsed&&!thinkingBox.dataset.autoOpened){
+            thinkingBox.open=true;
+            thinkingBox.dataset.autoOpened='1';
           }
           const lbl=thinkingBox.querySelector('.thinking-label');if(lbl)lbl.textContent=label;
           const cnt=thinkingBox.querySelector('.thinking-content');
@@ -785,10 +802,15 @@
             }
             lastThinkingContent=content;
           }
-          // Auto-open only when the box is first created; never force a
-          // user-collapsed thinking panel open again on later paint frames.
-          if(!generating&&!thinkingCollapsed){thinkingBox.open=false;thinkingCollapsed=true;}
-        }else if(thinkingBox)thinkingBox.remove();
+          // Collapse smoothly once answer prose starts streaming (or finishes).
+          if((!generating||(hasReasoning&&streamedChars))&&!thinkingCollapsed){thinkingBox.open=false;thinkingCollapsed=true;}
+        }else if(thinkingBox){
+          thinkingBox.remove();
+        }
+        if(beforeRichTop!==null&&richAnchor&&threadEl&&threadEl.scrollTop>0){
+          const delta=richAnchor.getBoundingClientRect().top-beforeRichTop;
+          if(Math.abs(delta)>0.5)threadEl.scrollTop=Math.max(0,threadEl.scrollTop+delta);
+        }
         let richEl=body.querySelector('.rich-content');
         if(richEl){
           richEl.hidden=false;

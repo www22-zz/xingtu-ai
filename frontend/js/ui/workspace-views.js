@@ -601,7 +601,7 @@ function createViews(ctx,base){
     const hasThinking=Boolean(m.reasoning||m.progress||(isThinking&&!m.text));
     const thinkingLabel=isThinking?'思考中…':('已思考'+(durationSec?`（用时 ${durationSec} 秒）`:''));
     const thinkingText=m.reasoning||m.progress||'正在思考并核查课程依据…';
-    const thinkingBlock=hasThinking?`<details class="thinking-box" ${isThinking?'open':''}><summary class="thinking-summary"><span class="thinking-spark">✳</span><span class="thinking-label">${e(thinkingLabel)}</span><span class="thinking-arrow">▾</span></summary><div class="thinking-content">${e(thinkingText)}</div></details>`:'';
+    const thinkingBlock=hasThinking?`<details class="thinking-box" ${isThinking&&m.reasoning?'open':''}><summary class="thinking-summary"><span class="thinking-spark">✳</span><span class="thinking-label">${e(thinkingLabel)}</span><span class="thinking-arrow">▾</span></summary><div class="thinking-content">${e(thinkingText)}</div></details>`:'';
     const renderedBody=m.text?rich.render(m.text,{allowedUrls:allowedSourceUrls(m.sources)}):(isThinking&&!hasThinking?'<p class="streaming-placeholder">正在组织回答…</p>':'');
     const isReadingThis=Boolean(ctx.isSpeaking?.(m.text)||globalThis.XingtuTTS?.isPlaying?.(m.text));
     const myFeedback=state.feedback?.find(f=>f.messageId===(m.id||String(index)));

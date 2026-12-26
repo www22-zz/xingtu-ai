@@ -45,6 +45,52 @@ def test_stream_filter_hides_split_marker_and_preserves_horizontal_rule():
     assert "追问一" not in out
 
 
+def test_split_followup_handles_xml_tag_and_multiline_hr_split():
+    xml_text = (
+        "冒泡排序稳定。\n\n"
+        "<followup>\n"
+        "1. 相等也交换会破坏稳定性吗？\n"
+        "2. 选择排序为什么不稳定？\n"
+        "</followup>\n"
+    )
+    body, items = Q.split_followup_suggestions(xml_text)
+    assert body == "冒泡排序稳定。"
+    assert items == ["相等也交换会破坏稳定性吗？", "选择排序为什么不稳定？"]
+
+    # Real DeepSeek quirk: emits "---\nFOLLOWUP---" across two lines
+    split_text = (
+        "一句话总结：算法稳定。\n\n"
+        "---\n"
+        "FOLLOWUP---\n"
+        "如果给冒泡排序加上“相等也交换”的优化，还能保持稳定吗？\n"
+        "选择排序为什么通常不稳定，能举个反例吗？\n"
+        "插入排序的稳定性又是靠什么保证的？\n"
+    )
+    body2, items2 = Q.split_followup_suggestions(split_text)
+    assert body2 == "一句话总结：算法稳定。"
+    assert len(items2) == 3
+    assert "选择排序为什么通常不稳定，能举个反例吗？" in items2
+
+
+def test_stream_filter_hides_xml_and_multiline_hr_split():
+    flt = Q.FollowupStreamFilter()
+    chunks = [
+        "总结完成。\n",
+        "---\n",
+        "FOL", "LOWUP", "---\n",
+        "问题一？\n问题二？",
+    ]
+    out = "".join(flt.feed(c) for c in chunks) + flt.flush()
+    assert out.rstrip("\n") == "总结完成。"
+    assert "---" not in out and "FOLLOWUP" not in out
+
+    flt2 = Q.FollowupStreamFilter()
+    chunks2 = ["正文一。\n", "<fol", "lowup>\n", "追问一？\n</followup>"]
+    out2 = "".join(flt2.feed(c) for c in chunks2) + flt2.flush()
+    assert out2.rstrip("\n") == "正文一。"
+    assert "followup" not in out2.lower()
+
+
 def test_prompts_include_followup_rule_only_for_main_assistant():
     main_auto = A.auto_rag_system_prompt(companion=False)
     buddy_auto = A.auto_rag_system_prompt(companion=True)
