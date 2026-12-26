@@ -485,7 +485,7 @@
         '</section>' +
         '<aside class="e4-wb-side">' +
           '<section class="e4-panel"><div class="e4-panel-head"><h2>核心功能区</h2></div><div class="e4-wb-entries">' + coreGridHtml + '</div></section>' +
-          '<section class="e4-panel e4-recent-panel"><div class="e4-panel-head"><h2>最近模考记录</h2>' + (recent.length ? '<a class="e4-list-link" href="' + ROUTES.papers + '">全部试卷</a>' : '') + '</div>' + recentHtml + '</section>' +
+          '<section class="e4-panel e4-recent-panel"><div class="e4-panel-head"><h2>最近模考记录</h2></div>' + recentHtml + '</section>' +
         '</aside>' +
       '</div></div>';
 
