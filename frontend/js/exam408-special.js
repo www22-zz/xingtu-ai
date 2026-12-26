@@ -129,8 +129,7 @@
           if (!chList.length) {
             chaptersHtml = '<div class="e4-drill-ch-state">暂无章节记录，点击上方「' + activeCta + '」查看考点。</div>';
           } else {
-            var visible = chaptersExpanded ? chList : chList.slice(0, COLLAPSED_LIMIT);
-            chaptersHtml = visible.map(function (ch) {
+            chaptersHtml = chList.map(function (ch) {
               var chHref = ROUTES.special + '/' + encodeURIComponent(active.id) + '/' + encodeURIComponent(ch.id);
               return '<a class="e4-drill-ch-row" href="' + chHref + '">' +
                 '<span class="e4-drill-ch-icon material-symbols-outlined" aria-hidden="true">' + drillChapterIcon(ch.title) + '</span>' +
@@ -138,12 +137,6 @@
                 '<span class="e4-drill-ch-arrow material-symbols-outlined" aria-hidden="true">chevron_right</span>' +
                 '</a>';
             }).join('');
-            if (chList.length > COLLAPSED_LIMIT) {
-              chaptersHtml += '<button type="button" class="e4-drill-ch-toggle" data-e4-hub-toggle-chapters aria-expanded="' + (chaptersExpanded ? 'true' : 'false') + '">' +
-                '<span>' + (chaptersExpanded ? '收起章节列表' : '展开全部（共 ' + chList.length + ' 章）') + '</span>' +
-                '<span class="material-symbols-outlined" aria-hidden="true">' + (chaptersExpanded ? 'expand_less' : 'expand_more') + '</span>' +
-                '</button>';
-            }
           }
         }
 

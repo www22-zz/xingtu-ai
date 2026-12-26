@@ -214,8 +214,7 @@
       eyebrow: 'MOCK EXAM · 408',
       title: '模拟考试',
       sub: '47 题 · 150 分 · 180 分钟',
-      actions: linkButton(ROUTES.analysis, '学情分析') +
-        '<a class="e4-drill-hub-back" href="' + ROUTES.home + '"><span aria-hidden="true">←</span> 备考中心</a>'
+      actions: '<a class="e4-drill-hub-back" href="' + ROUTES.home + '"><span aria-hidden="true">←</span> 备考中心</a>'
     }) +
       '<div class="e4-exam-actions">' +
       generationAction('shuffle', '标准随机组卷', '从已审核题库抽题', 'data-e4-create', state.papers.creating) +

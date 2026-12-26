@@ -2148,8 +2148,16 @@ body.e4-is-resizing {
   border-radius: 14px;
   border: 1px solid var(--e4-line);
   background: var(--e4-surface);
-  overflow: hidden;
+  max-height: 244px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(167, 179, 224, .32) transparent;
 }
+.e4-drill-ch-list::-webkit-scrollbar { width: 6px; }
+.e4-drill-ch-list::-webkit-scrollbar-thumb { background: rgba(167, 179, 224, .28); border-radius: 999px; }
+.e4-drill-ch-list::-webkit-scrollbar-track { background: transparent; }
 .e4-drill-ch-row {
   display: flex;
   align-items: center;

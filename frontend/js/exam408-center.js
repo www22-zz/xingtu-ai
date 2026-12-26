@@ -845,9 +845,7 @@
         (weak.length ? '<div class="e4-weak-list">' + weak.map(function (node) {
           return '<a class="e4-weak-row" href="#space/exam408/special/' + encodeURIComponent(subject.id) + '/' + encodeURIComponent(node.nodeId) + '">' +
             '<span>' + escapeHtml(node.title) + '</span><small>已答 ' + number(node.attempted) + ' · 掌握 ' + number(node.mastered) + '</small></a>';
-        }).join('') + '</div>' : '<p class="e4-meta e4-weak-empty">暂无待巩固考点。</p>') +
-        '<div class="e4-subject-links"><a class="e4-list-link" href="#space/learn/' + encodeURIComponent(subject.id) + '/graph">知识图谱</a>' +
-        '<a class="e4-list-link" href="' + ROUTES.special + '/' + encodeURIComponent(subject.id) + '">专项练习</a></div></div>';
+        }).join('') + '</div>' : '<p class="e4-meta e4-weak-empty">暂无待巩固考点。</p>') + '</div>';
     }).join('');
     var examRows = exams.slice(0, 20);
     var mockSeq = 0;
@@ -874,8 +872,7 @@
       pageHead({
         eyebrow: 'LEARNING DIAGNOSIS · REAL DATA',
         title: '备考学情分析',
-        actions: linkButton(ROUTES.papers, '开始模拟') + linkButton(ROUTES.special, '考点专项') +
-          '<a class="e4-drill-hub-back" href="' + ROUTES.home + '"><span aria-hidden="true">←</span> 备考中心</a>'
+        actions: '<a class="e4-drill-hub-back" href="' + ROUTES.home + '"><span aria-hidden="true">←</span> 备考中心</a>'
       }) +
       '<div class="e4-metrics">' +
         metric('已交卷', submitted.length + ' 次', '真实判分报告', 'ok') +
@@ -883,7 +880,7 @@
         metric('累计已答', attemptedTotal + ' 题', '课程题真实作答记录', 'blue') +
         metric('待巩固错题', reviewList.length + ' 道', '最近一次作答未掌握', 'red') +
       '</div>' +
-      '<section class="e4-panel"><div class="e4-panel-head"><h2>四科画像</h2><span class="e4-meta">按课程与考点统计，未作答不预填</span></div>' +
+      '<section class="e4-panel"><div class="e4-panel-head"><h2>四科画像</h2></div>' +
         '<div class="e4-subject-grid">' + courseCards + '</div></section>' +
       '<div class="e4-analysis-grid">' +
         '<section class="e4-panel e4-analysis-card"><div class="e4-panel-head"><h2>最近考试</h2><a class="e4-list-link" href="' + ROUTES.papers + '">全部</a></div>' +
