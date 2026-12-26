@@ -505,20 +505,25 @@ class CatalogImporter:
         return self.report
 
 
-def import_catalog(db, data_dir, *, dry_run=True):
-    """Run the importer in a single transaction; dry-run rolls everything back."""
+def import_catalog(db, data_dir, *, dry_run=True, include_builtin=False):
+    """Keep the legacy-only API. The CLI and host also install reviewed courses."""
     require(schema_ready(db), 'CATALOG_SCHEMA_NOT_APPLIED')
     importer = CatalogImporter(db, data_dir)
     report = None
     try:
         with db.transaction():
             report = importer.run()
+            if include_builtin:
+                from .catalog_builtin import ensure_builtin_courses
+                added = ensure_builtin_courses(db)
+                report['imported']['builtinCourses'] = added['courses']
+                report['imported']['builtinQuestions'] = added['questions']
             if dry_run:
                 raise _Rollback()
+            report['dryRun'] = False
+            db.execute('INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
+                       ('catalog:last-import', dumps(report)))
     except _Rollback:
         report['dryRun'] = True
         return report
-    report['dryRun'] = False
-    db.execute('INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
-               ('catalog:last-import', dumps(report)))
     return report

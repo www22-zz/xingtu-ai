@@ -83,15 +83,18 @@ async def main(args=None):
         if command == "catalog-verify":
             if not database_path.is_file():
                 raise SystemExit("DATABASE_NOT_FOUND")
-            probe = sqlite3.connect(database_path.resolve().as_uri() + "?mode=ro", uri=True)
+            from .catalog_builtin import verify_builtin_courses
+            probe = ReadOnlyDatabase(database_path)
             try:
-                ready = probe.execute("SELECT value FROM meta WHERE key='catalog:schema-version'").fetchone()
-                counts = {name: probe.execute('SELECT COUNT(*) FROM "%s"' % name).fetchone()[0]
+                ready = schema_ready(probe)
+                counts = {name: probe.one('SELECT COUNT(*) AS n FROM "%s"' % name)['n']
                           for name in ("course_catalog", "knowledge_nodes", "questions", "question_versions",
                                        "papers", "attempts", "content_sources")} if ready else {}
+                builtin = verify_builtin_courses(probe) if ready else {'ready': False}
             finally:
                 probe.close()
-            print(dumps({"schemaReady": bool(ready), "counts": counts}))
+            print(dumps({"schemaReady": ready, "counts": counts, "builtin": builtin}))
+            require(builtin['ready'], 'CATALOG_COURSES_NOT_READY')
             return
         _assert_server_stopped(config)
         _require(database_path.is_file(), "DATABASE_NOT_FOUND")
@@ -116,7 +119,7 @@ async def main(args=None):
                 backup = create_backup(config.data_dir, Path(options.backup_dir))
             else:
                 backup = None
-            report = import_catalog(database, config.data_dir, dry_run=not options.apply)
+            report = import_catalog(database, config.data_dir, dry_run=not options.apply, include_builtin=True)
             print(dumps({"dryRun": report.get("dryRun"), "backup": str(backup) if backup else None,
                          "imported": report.get("imported"), "unchanged": report.get("unchanged"),
                          "conflicts": report.get("conflicts"), "skipped": report.get("skipped"),

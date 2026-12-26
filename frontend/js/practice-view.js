@@ -172,19 +172,18 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
   function llText(value){return value==null?'':String(value);}
   function llCleanText(value){
     if(value==null)return '';
-    return String(value)
-      .replace(/<!--\s*xingtu-trusted-html\s*-->/gi,'')
-      .replace(/<\s*br\s*\/?>/gi,'\n')
-      .replace(/<\/\s*(?:p|div|li|h[1-6])\s*>/gi,'\n')
-      .replace(/<[^>]+>/g,'')
-      .replace(/&nbsp;/gi,' ')
-      .replace(/&lt;/gi,'<')
-      .replace(/&gt;/gi,'>')
-      .replace(/&quot;/gi,'"')
-      .replace(/&#39;/gi,"'")
-      .replace(/&amp;/gi,'&')
-      .replace(/\n{3,}/g,'\n\n')
-      .trim();
+    // Preserve graph edges, generic types and inequalities in plain text.
+    // Only explicitly marked exam sources contain HTML. Callers escape the result.
+    const text=String(value);
+    const marker='<!--xingtu-trusted-html-->';
+    const legacyMarker='<!--xueya-trusted-html-->';
+    const html = text.startsWith(marker) ? text.slice(marker.length) : text.startsWith(legacyMarker) ? text.slice(legacyMarker.length) : null;
+    if(html===null)return text.trim();
+    const template=document.createElement('template');
+    template.innerHTML=html;
+    template.content.querySelectorAll('script,style').forEach(node=>node.remove());
+    template.content.querySelectorAll('br,p,div,li,h1,h2,h3,h4,h5,h6,tr').forEach(node=>node.after('\n'));
+    return template.content.textContent.replace(/\u00a0/g,' ').replace(/\n{3,}/g,'\n\n').trim();
   }
   function llFmtTime(value){
     if(!value)return '—';
@@ -485,7 +484,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
     if(!counts)return '';
     const docCrossSvg='<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M29 6H14a4 4 0 0 0-4 4v28a4 4 0 0 0 4 4h11"/><path d="M29 6l9 9v10"/><polyline points="28 6 28 16 38 16"/><line x1="31" y1="31" x2="39" y2="39"/><line x1="39" y1="31" x2="31" y2="39"/></svg>';
     if(Number(counts.all)===0){
-      return '<div class="ll-empty" role="status"><div class="ll-empty-icon-outline" aria-hidden="true">'+docCrossSvg+'</div><h2>还没有错题记录</h2><p>完成一轮课程练习或 408 真题后，做错的题目会自动归档到这里，方便随时复练巩固。</p><div class="ll-empty-actions"><a class="ll-cta-primary" href="#space/courses">去课程学习 →</a><a class="ll-cta-secondary" href="#space/exam408">进入 408 刷题</a></div></div>';
+      return '<div class="ll-empty" role="status"><div class="ll-empty-icon-outline" aria-hidden="true">'+docCrossSvg+'</div><h2>当前没有待复练的错题</h2><p>课程练习和 408 考试中的错题会出现在这里，复练答对后移出待复练列表。</p><div class="ll-empty-actions"><a class="ll-cta-primary" href="#space/courses">去课程学习 →</a><a class="ll-cta-secondary" href="#space/exam408">进入 408 刷题</a></div></div>';
     }
     if(ll.subject&&ll.subject!=='all'){
       return '<div class="ll-empty" role="status"><div class="ll-empty-icon-outline" aria-hidden="true">'+docCrossSvg+'</div><h2>该学科下暂无错题</h2><p>当前筛选学科暂无待复练错题，可切换回“全部学科”查看其他错题记录。</p></div>';
@@ -2137,7 +2136,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
     if(!root?.isConnected)return;
     if(view==='review'){renderLearningLoop();return;}
     if(view!=='review'&&entry==='code'){renderCodePractice();return;}
-    if(view!=='review'&&entry!=='practice'){root.innerHTML=(entry==='materials'?'':cpEntry())+(entry==='materials'?window.XingtuPracticeHub.materials():window.XingtuPracticeHub.home());return;}
+    if(view!=='review'&&entry!=='practice'){root.innerHTML=(entry==='materials'?'':cpEntry())+(entry==='materials'?window.XingtuPracticeHub.materials():window.XingtuPracticeHub.home({bank:bank(),statusOf,loading:loading||!initialized,loadError,pending:store.pendingOps,online:client.online}));return;}
     if(root.querySelector('.practice-select-trigger[aria-expanded=true]')){pendingRender=true;return;}pendingRender=false;ensureSelected();const focused=root.contains(document.activeElement)?document.activeElement:null;
     const filterName=focused?.dataset.filter,focusSelector=filterName?`[data-filter="${filterName}"]`:focused?.hasAttribute('data-written')?`[data-written="${focused.dataset.written}"]`:focused?.hasAttribute('data-self-score')?`[data-self-score="${focused.dataset.selfScore}"]`:focused?.hasAttribute('data-note')?'[data-note]':focused?.hasAttribute('data-fill')?'[data-fill]':focused?.hasAttribute('data-short')?'[data-short]':null;
     const selection=focused?.selectionStart,selectionEnd=focused?.selectionEnd;

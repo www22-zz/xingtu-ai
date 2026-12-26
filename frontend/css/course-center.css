@@ -546,7 +546,7 @@ html[data-theme="light"] .ccv-toc-pill--mastered{color:#1f6f58}
 .ccv-question-row__state.is-bad{color:#b3402f}
 .ccv-question-row__state.is-pending{color:#9a7220}
 .ccv-question-row>.material-symbols-outlined{font-size:18px;color:var(--stitch-outline)}
-.ccv-qcard{border:1px solid var(--stitch-outline-variant);border-radius:16px;background:var(--stitch-surface-container-low);padding:20px 22px;min-width:0;outline:none}
+.ccv-qcard{scroll-margin-top:80px;border:1px solid var(--stitch-outline-variant);border-radius:16px;background:var(--stitch-surface-container-low);padding:20px 22px;min-width:0;outline:none}
 .ccv-qcard__head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
 .ccv-qcard__num{font-size:12.5px;font-weight:700;color:var(--stitch-primary);margin-right:4px}
 .ccv-qcard__submitted{font-size:11.5px;color:var(--stitch-outline);margin-left:auto}
@@ -819,7 +819,7 @@ html[data-theme=dark] .cc-panel,html[data-theme=dark] .cc-card,html[data-theme=d
 .e4-option-text img{max-width:130px;max-height:130px;width:auto;height:auto;display:inline-block;vertical-align:middle;margin:2px 8px 2px 0;border-radius:4px;background:#fff}
 
 /* ---------------- 练习页：分章节题单、答题卡与阅读排版（Top 8 #2 / #6） ---------------- */
-.ccv-practice__bar{position:sticky;top:76px;z-index:6;align-items:center;padding:10px 12px;border:1px solid var(--stitch-outline-variant);border-radius:14px;background:var(--stitch-surface-container-low);box-shadow:0 10px 26px rgba(0,0,0,.16)}
+.ccv-practice__bar{position:static;align-items:center;padding:10px 12px;border:1px solid var(--stitch-outline-variant);border-radius:14px;background:var(--stitch-surface-container-low);box-shadow:0 10px 26px rgba(0,0,0,.16)}
 .ccv-practice__crumb strong{font-size:clamp(18px,1.4vw,21px);color:#e6b66e;overflow-wrap:anywhere}
 html:is([data-theme-preset="warm-paper"],[data-theme-preset="clean-white"],[data-theme-preset="eye-green"],[data-theme-preset="mist-blue"]) .ccv-practice__crumb strong{color:#865514}
 .ccv-practice__bar-actions{align-items:center}
@@ -954,7 +954,7 @@ html:is([data-theme-preset="warm-paper"],[data-theme-preset="clean-white"],[data
   .ccv-reader__settings{order:3;grid-column:auto}
 }
 @media(max-width:760px){
-  .ccv-practice__bar{top:68px;padding:8px 9px;gap:8px}
+  .ccv-practice__bar{padding:8px 9px;gap:8px}
   .ccv-practice__crumb{flex:1 1 100%}
   .ccv-practice__progress{flex:1 1 100%;max-width:none;order:3}
   .ccv-practice__bar-actions{width:100%}

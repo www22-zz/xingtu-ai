@@ -67,20 +67,22 @@ def _ensure_catalog_ready(config):
     """Idempotently initialize catalog schema and built-in courses on fresh hosts."""
     if not getattr(config, "catalog_enabled", False):
         return
+    from .database import Database
+    from .catalog import apply_schema, schema_ready
+    from .catalog_builtin import ensure_builtin_courses
+    from .catalog_import import import_catalog
+    db = Database(config.data_dir / "workspace.sqlite")
     try:
-        from .database import Database
-        from .catalog import apply_schema, schema_ready
-        from .catalog_import import import_catalog
-        db_path = config.data_dir / "workspace.sqlite"
-        db = Database(db_path)
-        try:
+        with db.transaction():
             if not schema_ready(db):
                 apply_schema(db)
-                import_catalog(db, config.data_dir, dry_run=False)
-        finally:
-            db.close()
-    except Exception as error:
-        print(f"Catalog auto-init skipped: {type(error).__name__}", flush=True)
+            if not db.one("SELECT 1 FROM meta WHERE key='catalog:last-import'"):
+                import_catalog(db, config.data_dir, dry_run=False, include_builtin=True)
+            else:
+                # Hosts initialized by older releases have videos, but no public books.
+                ensure_builtin_courses(db)
+    finally:
+        db.close()
 
 
 async def serve():
@@ -88,7 +90,6 @@ async def serve():
     config.data_dir.mkdir(parents=True, exist_ok=True)
     if os.name == 'nt':
         prepare_temp_directory(config.data_dir)
-    _ensure_catalog_ready(config)
     lock = config.data_dir / "server.json"
     if lock.exists():
         old = json.loads(lock.read_text(encoding="utf-8"))
@@ -101,6 +102,7 @@ async def serve():
         stream.write(dumps(identity))
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
+        _ensure_catalog_ready(config)
         if os.name == "nt":
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         sock.bind(("127.0.0.1", config.port))

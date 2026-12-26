@@ -261,7 +261,7 @@ select {
 .stage-hint { color: var(--lab-muted); }
 
 .stage {
-  height: 520px;
+  height: clamp(250px, 100dvh - 420px, 520px);
   position: relative;
   overflow: hidden;
   touch-action: none;
@@ -1305,7 +1305,7 @@ select {
   .lab { padding: 18px 14px 36px; }
   .lab-head { flex-direction: column; }
   .lab-title h1 { font-size: 23px; }
-  .stage { height: 400px; }
+  .stage { height: clamp(220px, 100dvh - 500px, 400px); }
   .stage-title { flex-direction: column; gap: 4px; }
   .example { gap: 10px 14px; }
   .example-input { flex-basis: 100%; }

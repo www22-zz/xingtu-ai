@@ -14,7 +14,6 @@
   const MAX_STEPS = 4000;
   const DEFAULT_SPEED = 800;
   const SPEED_OPTIONS = [[1600, '慢'], [800, '标准'], [350, '快']];
-  const POINTER_KEYS = ['left', 'right', 'mid', 'l', 'r', 'i', 'j', 'slow', 'fast', 'start', 'end', 'low', 'high', 'pivot', 'cur', 'current', 'index', 'pos', 'p', 'q', 'k', 'match', 'ptr', 'next', 'prev', 'h'];
   const POINTER_LABELS = { left: 'L', right: 'R', mid: 'M', l: 'L', r: 'R', slow: 'S', fast: 'F', start: 'S', end: 'E', low: 'L', high: 'H', pivot: 'P', cur: 'C', current: 'C', index: 'I', pos: 'P', match: 'M', ptr: 'P', next: 'N', prev: 'P', h: 'H' };
   const VIZ_LABELS = {
     grid: '三维网格', matrix: '矩阵立方体', array: '数组与指针', dp: '动态规划状态表',
@@ -287,12 +286,12 @@
     const seen = Object.create(null);
     const explicit = isObj(state.pointers) ? state.pointers : null;
     const configured = demo.layout && isArr(demo.layout.pointers) ? demo.layout.pointers.map(String) : null;
-    const keys = configured && configured.length ? configured : POINTER_KEYS;
+    // Empty is intentional. Scalars (x, k, cur, etc.) are not implicit indices.
+    const keys = configured || Object.keys(explicit || {});
     keys.forEach(function (key) {
       const raw = explicit && explicit[key] !== undefined ? explicit[key] : state[key];
       const index = asNum(raw);
-      if (index === null) return;
-      if (index < 0 || index > length) return;
+      if (!Number.isInteger(index) || index < 0 || index > length) return;
       const id = String(key);
       if (seen[id]) return;
       seen[id] = true;
@@ -620,8 +619,7 @@
       const pointers = pointersOf(state, demo, count);
       inst.cells.forEach(function (item) { clearNode(item.pointers); item.cell.classList.remove('current'); });
       if (inst.endpoint) clearNode(inst.endpoint.pointers);
-      let currentIndex = asNum(firstValue(state.mid, state.current, state.cur, state.index, state.pos, state.i));
-      if (currentIndex !== null && (currentIndex < 0 || currentIndex >= count)) currentIndex = null;
+      const currentIndex = pointers.find(pointer => pointer.index < count)?.index;
       pointers.forEach(function (pointer) {
         if (pointer.index === count) {
           if (inst.endpoint) appendPointerChip(inst.endpoint.pointers, pointer);
@@ -630,7 +628,7 @@
         if (inst.cells[pointer.index]) appendPointerChip(inst.cells[pointer.index].pointers, pointer);
       });
       inst.cells.forEach(function (item) {
-        item.cell.classList.toggle('current', currentIndex !== null && currentIndex === item.index);
+        item.cell.classList.toggle('current', currentIndex === item.index);
       });
       const parts = ['数组长度 ' + count];
       if (has(state.target)) parts.push('target = ' + fmt(state.target, 20));
@@ -1704,13 +1702,9 @@
           chip.title = '指针 ' + pointer.key + ' = ' + pointer.index;
           inst.primaryRow.cells[pointer.index].pointers.appendChild(chip);
         }
-        if (inst.secondaryRow && inst.secondaryRow.cells[pointer.index] && pointer.index < model.secondary.length) {
-          const chip = make('span', 'string-pointer secondary', pointer.label);
-          inst.secondaryRow.cells[pointer.index].pointers.appendChild(chip);
-        }
       });
-      const current = asNum(firstValue(state.current, state.cur, state.right, state.j, state.i, state.ptr, state.pos, state.left, state.l));
-      if (current !== null && inst.primaryRow.cells[current]) inst.primaryRow.cells[current].el.classList.add('current');
+      const current = pointers[0]?.index;
+      if (inst.primaryRow.cells[current]) inst.primaryRow.cells[current].el.classList.add('current');
       const matchedCount = countKeys(matched);
       const parts = ['字符串长度 ' + model.primary.length];
       if (pointers.length) parts.push(pointers.map(function (pointer) { return pointer.label + '=' + pointer.index; }).join(' '));
@@ -2875,7 +2869,7 @@
     if (app.token) return app.token;
     let response = null, boot = null;
     try {
-      response = await fetch('/api/platform/bootstrap', { cache: 'no-store' });
+      response = await fetch('/api/platform/bootstrap', { cache: 'no-store', headers: { Prefer: 'respond-async' } });
       boot = await response.json().catch(function () { return null; });
     } catch (error) {
       throw { code: 'NETWORK' };

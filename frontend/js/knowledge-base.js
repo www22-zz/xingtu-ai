@@ -126,13 +126,40 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
    if(!signal)readInflight.set(key,pending);
    try{const value=await pending;if(version){rememberRead(key,value);if(browser&&typeof browser.setCache==='function')try{await browser.setCache('read:'+key,value);void browser.pruneCache?.('read:',8)?.catch?.(()=>{});}catch{}}return value;}finally{if(!signal)readInflight.delete(key);}
  }
+ function portableNotice(){
+  const p=window.XingtuPlatform?.portableImport;
+  if(p?.status!=='running')return '';
+  return `<div id="kbPortableProgress" class="kb-demo-import"><strong>正在准备内置资料</strong><p>已处理 ${n(p.completed)} / ${n(p.total)} 份。可继续使用其他功能，完成后列表会自动刷新。</p><progress max="${n(p.total)}" value="${n(p.completed)}" aria-label="内置资料准备进度"></progress></div>`;
+ }
+ function updatePortableCount(){
+  const p=window.XingtuPlatform?.portableImport,count=$('#documentCount');
+  if(!count||p?.status!=='running')return;
+  const progress=document.createElement('span');
+  progress.id='portableProgress';progress.title='正在准备内置资料';
+  progress.textContent='准备 '+n(p.completed)+'/'+n(p.total);
+  count.replaceChildren(progress);
+ }
+ window.addEventListener('xingtu:portable-progress',()=>{
+  if(window.XingtuPlatform?.portableImport?.status==='running'){
+   updatePortableCount();
+   const progress=$('#kbPortableProgress');
+   if(progress)progress.outerHTML=portableNotice();
+   return;
+  }
+  $('#kbPortableProgress')?.remove();
+  if($('#portableProgress'))$('#documentCount').textContent='…';
+  invalidateKnowledgeCache();countAt=0;
+  if(state.view==='knowledge')void load(true,{force:true});
+  else void refreshCount();
+ });
  async function refreshCount(){
   if(!window.XingtuPlatform?.available||state.view==='knowledge'||countLoading||countCourse===state.courseId&&Date.now()-countAt<15000)return;
-  const id=state.courseId;countLoading=true;
+  const id=state.courseId,generation=cacheGeneration;countLoading=true;
   if(!bases.length)void readBases().then(value=>{bases=value.bases||[];}).catch(()=>{});
-  try{const result=await readCatalog(id);if(state.courseId!==id)return;if(course===id&&state.view!=='knowledge'){data=result;syncedAt=fmtTime(new Date());}state.documentCount=result.summary.documents;countCourse=id;countAt=Date.now();if(!window.XingtuWorkspaceAppearance.isOriginal()&&$('#documentCount'))$('#documentCount').textContent=state.documentCount;document.querySelectorAll('[data-document-total]').forEach(el=>el.textContent=state.documentCount+' 份资料');store.persist();}catch{}finally{countLoading=false;if(state.courseId!==id)void refreshCount();}
+  try{const result=await readCatalog(id);if(state.courseId!==id||generation!==cacheGeneration)return;if(course===id&&state.view!=='knowledge'){data=result;syncedAt=fmtTime(new Date());}state.documentCount=result.summary.documents;countCourse=id;countAt=Date.now();if((!window.XingtuWorkspaceAppearance.isOriginal()||window.XingtuPlatform?.portableImport)&&$('#documentCount'))$('#documentCount').textContent=state.documentCount;updatePortableCount();document.querySelectorAll('[data-document-total]').forEach(el=>el.textContent=state.documentCount+' 份资料');store.persist();}catch{}finally{countLoading=false;if(state.courseId!==id||generation!==cacheGeneration)void refreshCount();}
  }
- function demoNotice(){const d=data?.demoImport;if(!d)return '';const active=['preparing','running'].includes(d.status),total=Number(d.total)||17,done=Number(d.completed)||0;
+ function demoNotice(){return portableNotice()+demoImportNotice();}
+ function demoImportNotice(){const d=data?.demoImport;if(!d)return '';const active=['preparing','running'].includes(d.status),total=Number(d.total)||17,done=Number(d.completed)||0;
   if(active)return `<div class="kb-demo-import" data-demo-status="${e(d.status)}"><strong>${d.status==='preparing'?'首次启动，正在校验演示课件':'正在准备演示知识库'}</strong><p>已准备 ${done} / ${total} 份课件${d.currentFile?' · '+e(d.currentFile):''}。完成后可直接检索，无需模型密钥。可离开本页，后台会继续处理。</p><progress max="${total}" value="${done}" aria-label="演示课件导入进度"></progress></div>`;
   if(d.status==='completed')return `<div class="kb-demo-import" data-demo-status="completed">已完成首次课件准备。当前知识库有 ${Number(data?.summary.documents)||0} 份资料，可供问答参考，也可以查看资料原文。</div>`;
   if(['failed','interrupted'].includes(d.status)){const reason=d.error?.includes('HASH')?'文件校验未通过，请重新下载完整仓库。':d.error?.includes('UNAVAILABLE')?'课件文件缺失或无法读取，请重新下载完整仓库。':'请检查当前资料后重试；你已修改的内容不会被覆盖。';return `<div class="kb-demo-import" data-demo-status="${e(d.status)}"><strong>演示课件尚未准备完成</strong><p>已完成的资料会保留。${reason}</p>${button('重试准备演示课件','demo-retry')}</div>`;}
@@ -1438,6 +1465,7 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
   if(count)count.textContent=total+' 份';
   const sidebar=$('#documentCount');
   if(sidebar)sidebar.textContent=total;
+  updatePortableCount();
  }
  async function prefetch({waitForIdle=async()=>{}}={}){
   try{
@@ -1447,6 +1475,7 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
   }catch{return false;}
  }
  return {refreshCount,prefetch,openCitation,readCatalog:(id,force)=>readCatalog(id||state.courseId,force),mount(){
+  updatePortableCount();
   clearTimeout(timer);closeRowMenu();++epoch;loading=false;pendingReload=null;
   const inLibrary=state.view==='knowledge';
   const next=inLibrary?routeLibrary():'';

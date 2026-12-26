@@ -445,15 +445,15 @@ def create_app(config: Config | None = None, *, provider=None, start_jobs=True):
         require(p is not None, "NOT_FOUND")
         repo, db, user_id, method = p.repo, p.db, p.scope_user_id, request.method
         if path == "/bootstrap" and method == "GET":
-            portable = getattr(app.state, 'portable_knowledge', None)
-            prepared = await portable.ensure(user_id) if portable else None
-            corpus = getattr(app.state, 'portable_corpus', None)
-            prepared_corpus = await corpus.ensure(user_id) if corpus else None
+            background = 'respond-async' in {item.strip().lower() for item in request.headers.get('prefer', '').split(',')}
+            portable = await app.state.portable_install.bootstrap(user_id, background=background)
             workspace = repo.get_workspace(user_id)
             schedule_snapshot_warm(((workspace or {}).get('data') or {}).get('activeId') or 'course-default')
             from .rag_scope_adapter import public_job_projection
-            return success(token=app.state.token, schemaVersion="1.0", libraryScopeVersion=1, workspace=workspace, courses=repo.courses(user_id), jobs=public_job_projection(p.jobs.list(user_id)), resources=p.resources.stats(), **({'portableKnowledge': prepared} if prepared else {}), **({'portableCorpus': prepared_corpus} if prepared_corpus else {}))
+            return success(token=app.state.token, schemaVersion="1.0", libraryScopeVersion=1, workspace=workspace, courses=repo.courses(user_id), jobs=public_job_projection(p.jobs.list(user_id)), resources=p.resources.stats(), **portable)
         require(secrets.compare_digest(request.headers.get("x-xingtu-token", ""), app.state.token), "AUTH_REQUIRED")
+        if path == "/portable/status" and method == "GET":
+            return success(portableImport=app.state.portable_install.status(user_id))
         binary = path in ("/documents/upload", "/documents/import-original")
         value = {}
         if method in ("PUT", "POST"):

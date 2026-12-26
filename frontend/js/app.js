@@ -382,7 +382,6 @@
     });
     document.querySelectorAll('[data-area]').forEach(a=>a.setAttribute('aria-current',(a.dataset.area==='center')===inCenter?'page':'false'));
     syncModeSwitcher(false);
-    sidebarHub?.sync(state.view);
     window.XingtuStudyCompanion?.sync();
     practiceUI?.beforeRender();
     chatScroll?.beforeRender({sessionId:state.sessionId});
@@ -404,7 +403,8 @@
     agentRuns?.refresh();
     if(state.view==='analysis')analysisUI?.mount($('#analysisModule'));
     if(state.view==='courses')coursesUI?.mount();
-    if(state.view==='overview')window.XingtuOverview?.mountListeners($('#spaceContent'),{ask,navigate:hash=>{location.hash=hash;}});
+    if(state.view==='overview')window.XingtuOverview?.mountListeners($('#spaceContent'),{ask,state,navigate:hash=>{location.hash=hash;}});
+    sidebarHub?.sync(state.view);
     document.body.classList.toggle('in-ask', state.view === 'ask');
     const stitchRecent=$('#stitchRecentSessions');
     if(stitchRecent&&state.sessions){

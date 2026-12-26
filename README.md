@@ -13,7 +13,7 @@
 ## 一、核心功能与真实技术亮点
 
 ### 1. 课程学习中心（3D 书架 · 知识星图 · 1,538 节视频课）
-- **8 门 CS/AI 核心课程**：数据结构、计算机组成原理、操作系统、计算机网络、数据库系统、机器学习、深度学习、AI Agent，共 **76 章、413 个知识点、1,466 道审校题**与 **15 道带服务端隐藏测试集的数据结构编程题**（需开启 `XINGTU_CATALOG_ENABLED=1` 并完成首次目录导入）。
+- **8 门 CS/AI 核心课程**涵盖数据结构、计算机组成原理、操作系统、计算机网络、数据库系统、机器学习、深度学习和 AI Agent，共 **76 章、413 个知识点、1,453 道通过审校的练习题**。另有 13 道未通过审校的题目不进入练习。数据结构另含 15 道编程练习。
 - **程序化 3D 书架与交互知识星图**：书脊厚度映射课程节点体量；知识星图支持缩放、拖拽、搜索、键盘导航、收藏、掌握度状态叠加与 408 历年考频映射。
 - **已核验 MOOC 视频课程库**：收录 **11 门课程、1,538 节分集视频**（含真实 BVID/分 P 与精选课时知识点/提示词），服务端持久化学习进度并与学习计划双向同步，明确区分“看完视频”与“真正掌握”。
 
@@ -103,9 +103,11 @@ Copy-Item .env.example .env
 - 如需开启模型自主按需 RAG 与检索性能优化，建议同时设置：
   `XINGTU_QA_AUTO_RAG=1`、`XINGTU_RETRIEVAL_SNAPSHOT_CACHE=1`、`XINGTU_RETRIEVAL_PARALLEL=1`、`XINGTU_EMBEDDING_QUERY_CACHE=1`、`XINGTU_EMBEDDING_CONNECTION_REUSE=1`
 
-### 2. 首次初始化目录数据（全新数据库必做）
+### 2. 初始化与验证课程目录
 
-若为首次运行且启用了 `XINGTU_CATALOG_ENABLED=1`，请在启动前执行一次数据库初始化与课程/408 题库导入：
+默认开启 `XINGTU_CATALOG_ENABLED=1`。首次启动会自动安装内置课程，旧版仅有视频目录的数据库也会补齐缺失课程。安装只读取随仓库提供的内容和审校记录，无需模型密钥。已存在的课程、作答与历史版本保持原样。
+
+如需在启动前手动初始化，请在服务停止时执行以下命令。
 
 ```powershell
 .venv/Scripts/python.exe -m backend.xingtu.cli init
@@ -113,6 +115,8 @@ Copy-Item .env.example .env
 .venv/Scripts/python.exe -m backend.xingtu.cli catalog-import --apply --backup-dir .xingtu-backups/import-catalog
 .venv/Scripts/python.exe -m backend.xingtu.cli catalog-verify
 ```
+
+`catalog-verify` 会核对公开书架与习题是否可用。全新数据库的 `builtin` 应显示 8 门课、76 章、413 个知识点、1,453 道题和 `ready: true`。若有缺失，命令会返回非零退出码，并在 `unavailable` 中列出不可用的课程。
 
 ### 3. 启动与停止服务
 

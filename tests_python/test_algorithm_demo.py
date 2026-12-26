@@ -191,6 +191,24 @@ def test_supported_questions_cover_all_hot100():
     assert algorithm_demo._is_design(HOT_BY_ID['h100-68'])
 
 
+@pytest.mark.parametrize('qid,viz,indices', [
+    ('h100-01', 'array', ['i']),       # x = 2 is a value
+    ('h100-05', 'array', []),          # x and y are set members
+    ('h100-08', 'string', ['right', 'left']),
+    ('h100-14', 'array', []),          # k is the desired sum
+    ('h100-15', 'array', ['i']),       # k is the window size
+    ('h100-21', 'array', []),          # cur is the running sum
+    ('h100-63', 'array', ['mid', 'left', 'right']),
+    ('h100-71', 'array', []),          # p is a price
+])
+def test_only_sequence_indices_are_drawn(qid, viz, indices):
+    demo = algorithm_demo.trace(qid)
+    assert demo['viz'] == viz
+    assert demo['layout']['pointers'] == indices
+    if qid == 'h100-01':
+        assert any(step['state'].get('x') == 2 for step in demo['steps'])
+
+
 def test_representative_trace_per_visualisation():
     for viz, question_id in REPRESENTATIVE.items():
         q = HOT_BY_ID[question_id]

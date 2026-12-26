@@ -935,10 +935,33 @@ def _execute(payload: dict) -> dict:
 # Trace post-processing (parent side): notes, highlights, step selection
 # ---------------------------------------------------------------------------
 
-_POINTER_NAMES = (
-    'i', 'j', 'k', 'l', 'r', 'p', 'q', 'x', 'y', 'left', 'right', 'mid', 'lo', 'hi',
-    'slow', 'fast', 'start', 'end', 'row', 'col', 'idx', 'index', 'pos', 'cur',
-)
+# Roles in the bundled reference solutions, relative to the displayed sequence.
+# Order is significant: the first present cursor is the current cell. An
+# unlisted solution has no verified cursor (e.g. a running sum named cur).
+_SEQUENCE_INDICES = {
+    'h100-01': ('i',),  # enumerate(nums): x is a value, not an offset
+    'h100-03': ('i', 'j'),
+    'h100-06': ('l', 'r'),
+    'h100-07': ('i', 'l', 'r'),
+    'h100-08': ('right', 'left'),
+    'h100-09': ('l', 'r'),
+    'h100-10': ('right', 'left', 'start'),
+    'h100-12': ('i',),
+    'h100-15': ('i',),  # k is the window size
+    'h100-23': ('lo', 'hi'),
+    'h100-24': ('i',),
+    'h100-25': ('i', 'j'),
+    'h100-61': ('mid', 'left', 'right'),
+    'h100-62': ('mid', 'left', 'right', 'start'),
+    'h100-63': ('mid', 'left', 'right'),
+    'h100-65': ('mid', 'left', 'right'),
+    'h100-75': ('i',),
+    'h100-76': ('i', 'cur_end'),
+    'h100-77': ('i', 'start', 'end'),
+    'h100-98': ('i', 'left', 'right'),
+    'h100-99': ('i', 'j', 'left', 'right'),
+    'h100-100': ('slow', 'fast'),
+}
 
 
 def _short(value, limit: int = 72) -> str:
@@ -1118,21 +1141,14 @@ def _infer_viz(q: dict, case: dict, inputs: dict) -> str:
         return 'grid' if 'grid' in inputs else 'graph'
     if topic == '多维动态规划' and 'grid' in inputs:
         return 'matrix'
+    if topic in ('滑动窗口', '子串') and isinstance(inputs.get('nums'), list):
+        return 'array'
     if topic in ('滑动窗口', '子串'):
         return 'string'
     values = list(inputs.values())
     if values and isinstance(values[0], str) and topic in ('哈希', '贪心算法', '双指针'):
         return 'string'
     return _TOPIC_VIZ.get(topic, 'array')
-
-
-def _infer_pointers(raw_items: list) -> list:
-    seen = []
-    for item in raw_items:
-        for name in item['state'].keys():
-            if name in _POINTER_NAMES and name not in seen:
-                seen.append(name)
-    return seen[:6]
 
 
 def _layout(viz: str, pointers: list) -> dict:
@@ -1265,7 +1281,7 @@ def _build_solve_demo(q: dict, sample_index: int) -> dict:
         warnings.append('快照体积过大，已进一步抽样（保留 %d 步）。' % len(steps))
     inputs = _parse_sample_inputs(q, sample_index)
     viz = _infer_viz(q, case, inputs)
-    pointers = _infer_pointers(annotated)
+    pointers = list(_SEQUENCE_INDICES.get(q['id'], ()))
     return {
         'schemaVersion': SCHEMA_VERSION,
         'questionId': q['id'],

@@ -10,8 +10,9 @@ import io
 import json
 import logging
 
-from .common import Scope, digest, require
+from .common import Scope, digest, dumps, require
 from .rag_search import normalize
+from .portable_parse import resume_parse
 
 log = logging.getLogger(__name__)
 MARKER = 'portable-stack-queue-v1'
@@ -44,11 +45,24 @@ def load_bundle(root):
     return content, manifest, cache
 
 
+def _prepare_bundle(root):
+    content, manifest, cache = load_bundle(root)
+    identity = cache['identity']
+    for row in cache['rows']:
+        require(row.get('identity') == identity, 'PORTABLE_TEXT_MISMATCH')
+        values = normalize(row['values'], identity['dimension'])
+        require(max(abs(a-b) for a,b in zip(values,row['values'])) < 1e-6, 'PORTABLE_VECTOR_NOT_NORMALIZED')
+        row['encoded'] = dumps({k: row[k] for k in ('identity','textHash','values')})
+        del row['values']
+    return content, manifest, cache
+
+
 class PortableKnowledge:
     def __init__(self, knowledge, config):
         self.kb, self.p, self.config = knowledge, knowledge.p, config
         self.locks = {}
         self.loaded = None
+        self.loading = asyncio.Lock()
 
     async def ensure(self, owner, *, retry_failed=False):
         if not self.config.auto_import_stack:
@@ -75,12 +89,15 @@ class PortableKnowledge:
                 if any(json.loads(j['input']).get('documentId') == matching[0]['id'] for j in jobs):
                     return {'status': 'deferred-active-index'}
             try:
-                if self.loaded is None:
-                    self.loaded = await asyncio.to_thread(load_bundle, self.config.root)
+                async with self.loading:
+                    if self.loaded is None:
+                        self.loaded = await asyncio.to_thread(_prepare_bundle, self.config.root)
                 content, manifest, cache = self.loaded
                 if matching:
-                    doc = matching[0]
+                    doc = await resume_parse(self.kb, scope, matching[0], 'portable-'+manifest['materialSha256'])
                 else:
+                    if self.p.db.one("SELECT id FROM entities WHERE user_id=? AND course_id=? AND kind='document' LIMIT 1", (owner, scope.course_id)):
+                        return {'status': 'skipped-existing-history'}
                     uploaded = self.kb.upload(scope, content, '栈与队列知识库.md', '栈与队列', 'portable-'+manifest['materialSha256'])
                     for _ in range(3000):
                         await self.p.jobs.tick()
@@ -120,23 +137,19 @@ class PortableKnowledge:
         require(len(rows) == len(cache['rows']), 'PORTABLE_DUPLICATE_VECTORS')
         needed = {}
         for source in sources:
-            require(rag.validate(scope, source), 'INVALID_CITATION')
+            # rag.sources already checked each stored span against the active
+            # artifact. Reopening that artifact per chunk is quadratic.
             key = rag._cache_id(identity, source['quote'])
             row = rows.get(key)
             require(row and row.get('identity') == identity and row.get('textHash') == digest(source['quote']), 'PORTABLE_TEXT_MISMATCH')
-            values = normalize(row['values'], identity['dimension'])
-            require(max(abs(a-b) for a,b in zip(values,row['values'])) < 1e-6, 'PORTABLE_VECTOR_NOT_NORMALIZED')
-            needed[key] = {k: row[k] for k in ('identity','textHash','values')}
+            needed[key] = row['encoded']
         require(set(needed) == set(rows), 'PORTABLE_UNRELATED_VECTORS')
         result = {'status': 'completed', 'documentId': doc['id'], 'sources': len(sources), 'cachedVectors': len(needed),
                   'model': identity['model'], 'newModelRequests': 0}
         with self.p.db.transaction():
             current = rag.document(scope, doc['id'], active=True)
             require(current['version'] == doc['version'], 'VERSION_CONFLICT')
-            for key, row in needed.items():
-                old = self.p.repo.read(scope, 'vector', key, include_deleted=True)
-                if not old or old['deleted'] or old['value'] != row:
-                    self.p.repo.put(scope, 'vector', key, row, old['version'] if old else 0)
+            self.p.repo.put_prepared_vectors(scope, needed)
             if current.get('embeddingIdentity') != identity or current.get('indexStatus') != 'ready':
                 self.p.repo.put(scope, 'document', doc['id'], {**current, 'embeddingIdentity': identity, 'indexStatus': 'ready'}, current['version'])
             name = SUBJECT

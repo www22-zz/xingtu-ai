@@ -824,7 +824,7 @@ class CatalogRepository:
         if not node_ids:
             return {'course': course, 'questions': []}
         placeholders = ','.join('?' for _ in node_ids)
-        fields = 'q.id,q.current_version,v.review_status,v.license_status,q.visibility,q.owner_id'
+        fields = 'q.id,q.current_version,v.version,v.content_hash,v.review_status,v.license_status,q.visibility,q.owner_id'
         if include_content:
             fields += ',v.type,v.prompt,v.topic,v.difficulty,qk.node_id'
         rows = self.db.all("SELECT " + fields + " FROM questions q JOIN question_versions v ON v.question_id=q.id AND v.version=q.current_version "

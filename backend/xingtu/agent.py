@@ -361,8 +361,8 @@ class Agent:
                 if fallback:
                     messages[0]['content'] += '这是一次独立的模型自主回答，不带知识库证据。直接解决当前问题；不要声称依据课程原文，不要编造引用、页码或用户私有信息。代码问题可直接给出Markdown代码块，并说明采用的约定和必要边界。'
                 options = {'timeout': 90, 'fresh_connection': True} if fallback else {}
-                thinking, _, _ = Q.thinking_options(provider.config, request)
-                options['thinking'] = thinking
+                thinking_options, _, _ = Q.thinking_options(request, provider.config)
+                options.update(thinking_options)
                 async with aclosing(provider.stream(messages, scope=scope, response_format=value.get('responseFormat'),
                                                     **options)) as events:
                     async for event in events:
@@ -2410,8 +2410,7 @@ class Agent:
             messages = build_messages(request, evidence, intent if intent in ("summarize", "quiz") else "ask")
             if calculated:
                 messages[0]['content'] += ('以下是按所选原文规则独立核算的题设结果，作为推导校验，不是新的原文引用：' + dumps(calculated['calculation']) + '。回答必须与该核算一致，解释公式、代入步骤及结果含义，仍只引用提供的课程原文。')
-            thinking, _, _ = Q.thinking_options(config, request)
-            options = {'thinking': thinking}
+            options, _, _ = Q.thinking_options(request, config)
             default_limit = getattr(config, 'max_output_tokens', 4096)
             output_limit = min(int(getattr(config, 'answer_output_tokens', default_limit) or default_limit), default_limit)
             if fast:

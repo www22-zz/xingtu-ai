@@ -211,7 +211,10 @@ class RagService:
             else:
                 updated['status'] = '待人工校正与确认'
         saved = self.repo.put(scope, "document", doc["id"], updated, doc["version"])
-        self._prune_vectors(scope)
+        # A new document only adds sources. Loading every existing vector
+        # here would block unrelated requests for each bundled file.
+        if revision > 1 or previous or doc.get("embeddingIdentity"):
+            self._prune_vectors(scope)
         auto_index_enabled = __import__("os").environ.get("XINGTU_AUTO_INDEX_UPLOAD", "1").strip() != "0"
         if (auto_index_enabled and doc.get('knowledgeReview') and updated.get('status') == '已确认，可检索'
                 and self.embedding is not None and getattr(self.embedding.settings, 'key', '')):

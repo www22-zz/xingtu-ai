@@ -308,6 +308,7 @@ function preloadLearningPages(){
   return preloadTask;
 }
 async function request(path,{method='GET',body,signal,headers={}}={}){
+  if(path==='/bootstrap')headers={Prefer:'respond-async',...headers};
   const response=await fetch('/api/platform'+path,{method,headers:{...(token?{'X-Xingtu-Token':token}:{}),...(body!==undefined&&!((body instanceof Blob))?{'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:body instanceof Blob?body:JSON.stringify(body),signal});
   if(path.startsWith('/documents/original')){if(!response.ok)throw new Error('原件下载失败');return{blob:await response.blob()};}
   const data=await response.json();if(!response.ok||!data.ok){const error=new Error(data.error||'本地服务暂不可用');error.code=data.error;throw error;}return data;
@@ -350,9 +351,38 @@ async function adopt(){
   try{const ws=workspaceStorage(),old=ws.getItem(KEY);if(old)ws.setItem('xingtu-platform-before-restore-'+Date.now(),old);ws.setItem(KEY,JSON.stringify(response.workspace.data));ws.removeItem(PENDING);enabled=true;etag=response.workspace.version;mark();await ws.flush?.();location.reload();}
   catch(error){restoring=false;throw error;}
 }
+function watchPortable(ctx){
+  const session=bootstrap,owner=currentLearningOwner();
+  const active=()=>bootstrap===session&&owner===currentLearningOwner();
+  let failures=0;
+  async function poll(){
+    if(!active())return;
+    let next;
+    try{
+      next=(await request('/portable/status',{signal:AbortSignal.timeout(15000)})).portableImport;
+      failures=0;
+    }catch(error){
+      if(!active()||error.code==='ACCOUNT_CHANGED')return;
+      if(++failures<3){setTimeout(poll,2000*failures);return;}
+    }
+    if(!active())return;
+    if(!next||next.status==='idle')next={status:'interrupted'};
+    const previous=session.portableImport;
+    session.portableImport=next;
+    if(previous.status!==next.status||previous.completed!==next.completed){
+      window.dispatchEvent(new CustomEvent('xingtu:portable-progress',{detail:next}));
+    }
+    if(next.status==='running'){setTimeout(poll,1200);return;}
+    window.dispatchEvent(new Event('xingtu:materials-changed'));
+    if(next.status==='failed')ctx.toast('部分内置资料未能准备完成，请检查资料包。');
+    if(next.status==='interrupted')ctx.toast('暂时无法获取资料准备进度，请刷新页面查看。');
+  }
+  setTimeout(poll,800);
+}
 function attach(ctx){
   context=ctx;if(!bootstrap)return;
-  if(bootstrap.portableKnowledge?.status==='failed')ctx.toast('内置知识库接入未完成：'+bootstrap.portableKnowledge.error+'。请核对资料包后重启服务。');
+  if(bootstrap.portableImport?.status==='running')watchPortable(ctx);
+  else if([bootstrap.portableKnowledge,bootstrap.portableCorpus].some(item=>item?.status==='failed'))ctx.toast('部分内置资料未能准备完成，请检查资料包。');
   const button=document.createElement('button');button.type='button';button.className='subtle-button';button.id='platformData';button.textContent='本地数据';document.querySelector('.space-top-right')?.append(button);
   const dialog=document.createElement('dialog');dialog.id='platformDialog';dialog.className='source-dialog';dialog.setAttribute('aria-label','本地数据与任务');dialog.innerHTML='<div class="dialog-head"><strong>本地数据与任务</strong><button type="button" class="subtle-button" id="platformClose">关闭</button></div><div class="bank-dialog-body"><p id="platformStatus"></p><div class="dialog-actions"><button type="button" class="button button-outline button-small" id="platformBackup">导出浏览器备份</button><button type="button" class="button button-blue button-small" id="platformPreview">预览迁移到本地服务</button><button type="button" class="button button-outline button-small" id="platformRestore">使用服务端版本</button></div><pre id="platformPreviewText" style="white-space:pre-wrap;max-height:230px;overflow:auto"></pre><button type="button" class="button button-blue button-small" id="platformApply" hidden>确认迁移并启用同步</button><hr><h3>后台任务</h3><div id="platformJobs"></div><p id="platformError" role="alert"></p></div>';
   document.body.append(dialog);const $=id=>document.getElementById(id);let preview;
@@ -370,6 +400,7 @@ function attach(ctx){
   window.addEventListener('xingtu:workspace-save',changed);if(enabled&&workspaceStorage().getItem(PENDING))void flush().catch(()=>{});
 }
 window.XingtuPlatform={
+  get portableImport(){return bootstrap?.portableImport;},
   async spaceFetch(path,options={}){
     if(!bootstrap)throw Object.assign(new Error('服务未连接，请刷新页面重试。'),{code:'SERVICE_UNAVAILABLE'});
     if(!path.startsWith('/api/learning/space/'))throw new Error('无效的学习空间接口');

@@ -125,6 +125,20 @@
     document.body.append(root);
     const find = selector => root.querySelector(selector), dock = find('[data-companion-dock]'), panel = find('[data-companion-panel]'), input = find('[data-companion-input]');
     const restore = find('[data-companion-restore]'), dockActions = find('.companion-dock-actions');
+    // Keep the floating preference on chat/plan pages, but reserve real header
+    // space in study views. Never leave a transparent dock intercepting clicks.
+    const shortcut = document.getElementById?.('companionShortcut');
+    function updateDockMode() {
+      if (!shortcut) return;
+      const inHeader = /^#space\/(?:overview|learn|courses|knowledge|practice|review|exam408|exams|analysis)(?:\/|$)/.test(location.hash);
+      shortcut.hidden = !inHeader;
+      dock.hidden = inHeader || !!preferences.compact;
+      restore.hidden = inHeader || !preferences.compact;
+    }
+    function returnFocus() {
+      (shortcut && !shortcut.hidden ? shortcut : find('[data-companion-robot]')).focus();
+    }
+    if (shortcut) shortcut.onclick = () => toggle();
     const list = find('[data-companion-messages]'), scrollLatest = find('[data-companion-scroll-bottom]');
     root.addEventListener('click', event => event.stopPropagation());
     function updateScrollButton() { if (scrollLatest && scroll) scrollLatest.hidden = !scroll.getState().canJumpToLatest; }
@@ -288,13 +302,23 @@
       lastTabGooey = id;
     }
     function placePanel() {
-      const box = dock.getBoundingClientRect(), width = Math.min(360, innerWidth - 24), height = Math.min(510, innerHeight - 24);
+      const inHeader = shortcut && !shortcut.hidden;
+      const box = (inHeader ? shortcut : dock).getBoundingClientRect();
+      const width = Math.min(360, innerWidth - 24);
+      const height = Math.min(510, innerHeight - (inHeader ? box.bottom + 20 : 24));
       panel.style.width = width + 'px'; panel.style.height = height + 'px';
-      const position = positionOutsideComposer(box.left > innerWidth / 2 ? box.left - width - 12 : box.right + 12, box.bottom - height, width, height);
+      const position = inHeader
+        ? positionOutsideComposer(box.right - width, box.bottom + 8, width, height)
+        : positionOutsideComposer(box.left > innerWidth / 2 ? box.left - width - 12 : box.right + 12, box.bottom - height, width, height);
       panel.style.left = position.left + 'px'; panel.style.top = position.top + 'px';
       syncTabGooey(true);
     }
     function placeDock(x = preferences.x, y = preferences.y) {
+      updateDockMode();
+      if (shortcut && !shortcut.hidden) {
+        if (opened) placePanel();
+        return;
+      }
       x = Number.isFinite(x) ? x : innerWidth - 112; y = Number.isFinite(y) ? y : innerHeight - 140;
       const dockHeight = Math.max(140, dockActions.offsetTop + dockActions.offsetHeight);
       const position = positionOutsideComposer(x,y,96,dockHeight);
@@ -435,7 +459,7 @@
       }
     });
     function sync() { if (destroyed) return; const next = String(getCourseId()); if (next !== course && !busy) { cancelStreamingPaint(); course = next; loadMessages(); drawMessages(); } controls(); schedulePlacement(); }
-    function toggle(force) { sync(); wakeUp(); opened = force ?? !opened; panel.hidden = !opened; find('[data-companion-robot]').setAttribute('aria-expanded', String(opened)); if (opened) { clearTimeout(sleepTimer); placePanel(); if (tab === 'chat') input.focus(); else loadToday(); requestAnimationFrame(() => scroll?.refresh()); } else { scheduleSleep(); } }
+    function toggle(force) { sync(); wakeUp(); opened = force ?? !opened; panel.hidden = !opened; shortcut?.setAttribute('aria-expanded', String(opened)); find('[data-companion-robot]').setAttribute('aria-expanded', String(opened)); if (opened) { clearTimeout(sleepTimer); placePanel(); if (tab === 'chat') input.focus(); else loadToday(); requestAnimationFrame(() => scroll?.refresh()); } else { scheduleSleep(); } }
     function wave() { if (busy) { say('我正在认真想这道题。'); return; } wakeUp(); setState('wave'); say('你好呀，今天也一起学一点吧。'); timer = setTimeout(() => setState('idle'), 1800); }
     async function send(event) {
       event.preventDefault(); sync(); const question = input.value.trim();
@@ -645,7 +669,7 @@
     input.onblur = () => { clearTimeout(typingTimer); if (!busy && root.dataset.state === 'composing') setState('idle'); };
     find('[data-companion-stop]').onclick = () => controller?.abort();
     input.onkeydown = event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); find('[data-companion-form]').requestSubmit(); } };
-    find('[data-companion-close]').onclick = () => { toggle(false); find('[data-companion-robot]').focus(); };
+    find('[data-companion-close]').onclick = () => { toggle(false); returnFocus(); };
     find('[data-companion-open]').onclick = () => toggle(); find('[data-companion-wave]').onclick = wave;
     find('[data-companion-minimize]').onclick = () => { toggle(false); preferences.compact = true; dock.hidden = true; restore.hidden = false; placeDock(); savePreferences(); };
     let restoreDrag = null, restoreMoved = false;
@@ -673,7 +697,7 @@
     window.addEventListener('pointerup', endRestore);
     window.addEventListener('pointercancel', endRestore);
     restore.onclick = () => { if (restoreMoved) { restoreMoved = false; return; } preferences.compact = false; dock.hidden = false; restore.hidden = true; placeDock(); savePreferences(); };
-    root.onkeydown = event => { if (event.key === 'Escape' && opened) { event.preventDefault(); event.stopPropagation(); toggle(false); find('[data-companion-robot]').focus(); } };
+    root.onkeydown = event => { if (event.key === 'Escape' && opened) { event.preventDefault(); event.stopPropagation(); toggle(false); returnFocus(); } };
     root.querySelectorAll('[data-companion-tab]').forEach(button => button.onclick = () => { tab = button.dataset.companionTab; root.querySelectorAll('[data-companion-tab]').forEach(item => item.setAttribute('aria-pressed', String(item === button))); syncTabGooey(false); find('[data-companion-chat]').hidden = tab !== 'chat'; find('[data-companion-today]').hidden = tab !== 'today'; if (tab === 'today') loadToday(); else input.focus(); });
     const robot = find('[data-companion-robot]'); let drag;
     robot.addEventListener?.('pointerenter', triggerHoverJump);
@@ -685,10 +709,11 @@
     window.addEventListener('pointermove', moveDrag); window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
     document.addEventListener?.('visibilitychange', onVisibility);
     robot.onclick = () => { if (lastDrag) { lastDrag = false; return; } toggle(); };
+    window.addEventListener('hashchange', schedulePlacement);
     window.addEventListener('resize', schedulePlacement); window.addEventListener('scroll', schedulePlacement, true);
     dock.hidden = Boolean(preferences.compact); restore.hidden = !preferences.compact;
     placeDock(); schedulePlacement(); loadMessages(); drawMessages(); controls(); scheduleBlink(); scheduleSleep();
-    return {sync, destroy() { destroyed = true; cancelStreamingPaint(); controller?.abort(); clearTimeout(timer); clearTimeout(speechTimer); clearTimeout(blinkTimer); clearTimeout(blinkEndTimer); clearTimeout(typingTimer); clearTimeout(sleepTimer); clearTimeout(hoverTimer); clearTimeout(tabGooeyTimer); if(eyeFrame!==null)cancelAnimationFrame(eyeFrame); scroll?.destroy(); if(placeFrame!==null)cancelAnimationFrame(placeFrame); composerObserver?.disconnect(); window.removeEventListener('resize', schedulePlacement); window.removeEventListener('scroll', schedulePlacement, true); window.removeEventListener('pointermove', moveDrag); window.removeEventListener('pointerup', endDrag); window.removeEventListener('pointercancel', endDrag); window.removeEventListener('pointermove', moveRestore); window.removeEventListener('pointerup', endRestore); window.removeEventListener('pointercancel', endRestore); document.removeEventListener?.('visibilitychange', onVisibility); robot.removeEventListener?.('pointerenter', triggerHoverJump); robot.removeEventListener?.('focus', triggerHoverJump); root.remove(); }};
+    return {sync, destroy() { destroyed = true; if (shortcut) { shortcut.hidden = true; shortcut.onclick = null; } window.removeEventListener('hashchange', schedulePlacement); cancelStreamingPaint(); controller?.abort(); clearTimeout(timer); clearTimeout(speechTimer); clearTimeout(blinkTimer); clearTimeout(blinkEndTimer); clearTimeout(typingTimer); clearTimeout(sleepTimer); clearTimeout(hoverTimer); clearTimeout(tabGooeyTimer); if(eyeFrame!==null)cancelAnimationFrame(eyeFrame); scroll?.destroy(); if(placeFrame!==null)cancelAnimationFrame(placeFrame); composerObserver?.disconnect(); window.removeEventListener('resize', schedulePlacement); window.removeEventListener('scroll', schedulePlacement, true); window.removeEventListener('pointermove', moveDrag); window.removeEventListener('pointerup', endDrag); window.removeEventListener('pointercancel', endDrag); window.removeEventListener('pointermove', moveRestore); window.removeEventListener('pointerup', endRestore); window.removeEventListener('pointercancel', endRestore); document.removeEventListener?.('visibilitychange', onVisibility); robot.removeEventListener?.('pointerenter', triggerHoverJump); robot.removeEventListener?.('focus', triggerHoverJump); root.remove(); }};
   }
   window.XingtuStudyCompanion = {mount(options) { instance?.destroy(); instance = create(options); return instance; }, sync() { instance?.sync(); }, destroy() { instance?.destroy(); instance = null; }};
 })();

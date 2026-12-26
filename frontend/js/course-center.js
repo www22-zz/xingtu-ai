@@ -3517,13 +3517,14 @@
     var target = S.host.querySelector('[data-ccv-qcard] [data-ccv-feedback]');
     if (!target) return;
     var rect = target.getBoundingClientRect();
-    var bar = S.host.querySelector('.ccv-practice__bar');
-    var headerHeight = root.innerWidth < 761 ? 68 : 76;
-    var barHeight = bar ? bar.getBoundingClientRect().height : 58;
-    var safeTop = Math.min(headerHeight + barHeight + 14, root.innerHeight * 0.45);
+    // Keep the prompt in view when there is room. A long explanation starts
+    // below the actual fixed header, not below an estimated toolbar height.
+    var header = document.querySelector('.stitch-topbar, .book-header');
+    var pinned = header && /^(sticky|fixed)$/.test(root.getComputedStyle(header).position);
+    var safeTop = pinned ? Math.max(0, header.getBoundingClientRect().bottom) + 12 : 12;
     var bottomLimit = root.innerHeight - 16;
     if (rect.top >= safeTop && rect.bottom <= bottomLimit) return;
-    var delta = rect.top - safeTop;
+    var delta = rect.top < safeTop ? rect.top - safeTop : Math.min(rect.top - safeTop, rect.bottom - bottomLimit);
     try { root.scrollBy({ top: delta, left: 0, behavior: 'auto' }); }
     catch (error) { root.scrollBy(0, delta); }
   }
@@ -3951,5 +3952,14 @@
     S.readerPrefs = readReaderPrefs();
     applyReaderPrefs();
   });
-  root.XingtuCourseCenter = { mount: mount, unmount: unmount, difficultyLabel: difficultyLabel, typeBadge: typeBadge, createProgressRun: createProgressRun };
+  function resumeLink() {
+    var last = recallLast();
+    if (!last) return null;
+    return {
+      url: bookUrl(last.course, lastVisitSuffix(last)),
+      title: [last.courseName || '上次课程', last.nodeTitle || last.chapterTitle].filter(Boolean).join(' · '),
+      label: last.tab === 'practice' ? '继续练习' : last.tab === 'read' ? '继续阅读' : '继续学习'
+    };
+  }
+  root.XingtuCourseCenter = { resumeLink: resumeLink, mount: mount, unmount: unmount, difficultyLabel: difficultyLabel, typeBadge: typeBadge, createProgressRun: createProgressRun };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

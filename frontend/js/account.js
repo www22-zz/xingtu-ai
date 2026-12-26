@@ -112,9 +112,12 @@ window.XingtuDataKey=key=>window.XingtuDataOwner?key+':'+window.XingtuDataOwner:
 const originalFetch=window.fetch.bind(window);
 window.fetch=(input,options={})=>{
   const url=new URL(typeof input==='string'?input:input.url,location.href);
-  if(window.XingtuDataOwner&&url.origin===location.origin&&url.pathname.startsWith('/api/')&&!url.pathname.startsWith('/api/account/')){
+  const startup=url.pathname==='/api/platform/bootstrap';
+  if((window.XingtuDataOwner||startup)&&url.origin===location.origin&&url.pathname.startsWith('/api/')&&!url.pathname.startsWith('/api/account/')){
     const headers=new Headers(options.headers||(typeof input==='object'?input.headers:undefined));
-    headers.set('X-Xingtu-Owner',window.XingtuDataOwner);options={...options,headers};
+    if(window.XingtuDataOwner)headers.set('X-Xingtu-Owner',window.XingtuDataOwner);
+    if(startup&&!headers.has('Prefer'))headers.set('Prefer','respond-async');
+    options={...options,headers};
   }
   return originalFetch(input,options);
 };

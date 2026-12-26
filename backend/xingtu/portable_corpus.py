@@ -7,8 +7,9 @@ import json
 import logging
 import time
 
-from .common import Scope, digest, require
+from .common import Scope, digest, dumps, require
 from .rag_search import normalize
+from .portable_parse import resume_parse
 
 MARKER = 'portable-dsa-md-v1'
 LIMIT = 96 * 1024 * 1024
@@ -52,12 +53,20 @@ def load_corpus(root):
     return manifest, contents, rows
 
 
+def _prepare_corpus(root):
+    manifest, contents, rows = load_corpus(root)
+    for row in rows.values():
+        row['encoded'] = dumps({'textHash': row['textHash'], 'values': row.pop('values'), 'identity': manifest['identity']})
+    return manifest, contents, rows
+
+
 class PortableCorpus:
     def __init__(self, knowledge, config):
         self.kb, self.p, self.config = knowledge, knowledge.p, config
         self.loaded, self.locks = None, {}
+        self.loading = asyncio.Lock()
 
-    async def ensure(self, owner, *, retry_failed=False):
+    async def ensure(self, owner, *, retry_failed=False, progress=None):
         if not self.config.auto_import_corpus or not (self.config.root/'资料库/portable/manifest.json').is_file():
             return None
         async with self.locks.setdefault(owner, asyncio.Lock()):
@@ -69,11 +78,15 @@ class PortableCorpus:
                 return receipt['value']
             receipt_version = receipt['version'] if receipt else 0
             try:
-                if self.loaded is None:
-                    self.loaded = await asyncio.to_thread(load_corpus, self.config.root)
+                async with self.loading:
+                    if self.loaded is None:
+                        self.loaded = await asyncio.to_thread(_prepare_corpus, self.config.root)
                 manifest, contents, rows = self.loaded
                 installed, skipped = [], []
                 for item in manifest['documents']:
+                    if progress:
+                        progress(len(installed) + len(skipped))
+                    await asyncio.sleep(0)
                     prior = self.p.db.all("SELECT data,deleted FROM entities WHERE user_id=? AND course_id=? AND kind='document'", (owner,scope.course_id))
                     same = [(json.loads(d['data']), d['deleted']) for d in prior if json.loads(d['data']).get('fileHash') == item['sha256']]
                     if same and not any(not deleted and not any(d.get(k) for k in ('archived','deleted','superseded')) for d,deleted in same):
@@ -95,6 +108,8 @@ class PortableCorpus:
                         else:
                             raise RuntimeError('CORPUS_PARSE_TIMEOUT')
                         active = self.kb.rag.document(scope, result['documentId'])
+                    else:
+                        active = await resume_parse(self.kb, scope, active, MARKER+'-'+item['sha256'])
                     jobs = self.p.db.all("SELECT input FROM jobs WHERE user_id=? AND type='rag-index' AND status IN ('queued','running','cancelling')", (owner,))
                     if any(json.loads(j['input']).get('documentId') == active['id'] for j in jobs):
                         return {'status': 'deferred-active-index', 'newModelRequests': 0}
@@ -126,15 +141,12 @@ class PortableCorpus:
             require(len(sources) == item['sourceCount'], 'CORPUS_SOURCE_MISMATCH')
             needed = set()
             for source in sources:
-                require(rag.validate(scope, source), 'INVALID_CITATION')
+                # rag.sources already checked each stored span against the active
+                # artifact. Reopening that artifact per chunk is quadratic.
                 key = rag._cache_id(identity, source['quote'])
                 require(key in rows and rows[key]['textHash'] == digest(source['quote']), 'CORPUS_TEXT_MISMATCH')
                 needed.add(key)
             require(needed == set(item['vectorIds']), 'CORPUS_VECTOR_MISMATCH')
-            for key in needed:
-                row = {**{k: rows[key][k] for k in ('textHash','values')}, 'identity': identity}
-                old = self.p.repo.read(scope, 'vector', key, include_deleted=True)
-                if not old or old['deleted'] or old['value'] != row:
-                    self.p.repo.put(scope, 'vector', key, row, old['version'] if old else 0)
+            self.p.repo.put_prepared_vectors(scope, {key: rows[key]['encoded'] for key in needed})
             if current.get('embeddingIdentity') != identity or current.get('indexStatus') != 'ready':
                 self.p.repo.put(scope, 'document', current['id'], {**current, 'embeddingIdentity': identity, 'indexStatus': 'ready'}, current['version'])

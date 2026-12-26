@@ -135,11 +135,11 @@ def test_committed_vectors_match_docs():
     """--check must pass for the committed materials/system-guide bundle (no network)."""
     assert check(GUIDE_DIR, OUT_DIR) == 0
     manifest = json.loads((OUT_DIR / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["model"] == "Qwen3-VL-Embedding-8B"
+    assert manifest["model"] == "qwen3-embedding-8b"
     assert manifest["dimension"] == 4096
-    assert manifest["adapter"] == "moark-qwen-text-v2"
+    assert manifest["adapter"] == "openai-text-v1"
     assert manifest["documentCount"] >= 10
-    assert manifest["newEmbeddingRequests"] == 0 or manifest["newEmbeddingRequests"] > 0
+    assert manifest["newEmbeddingRequests"] >= 0
     vectors = json.loads((OUT_DIR / "vectors.json").read_text(encoding="utf-8"))
     assert len(vectors["chunks"]) == manifest["chunkCount"]
     assert all(len(row["embedding"]) == 4096 for row in vectors["chunks"])

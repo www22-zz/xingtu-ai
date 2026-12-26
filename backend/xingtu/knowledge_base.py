@@ -230,6 +230,8 @@ def install_knowledge_base(app):
             host.state.portable_knowledge = PortableKnowledge(host.state.knowledge, host.state.config)
             from .portable_corpus import PortableCorpus
             host.state.portable_corpus = PortableCorpus(host.state.knowledge, host.state.config)
+            from .portable_install import PortableInstall
+            host.state.portable_install = PortableInstall(host.state.portable_knowledge, host.state.portable_corpus)
             from .practice_generation import PracticeGeneration
             host.state.practice_generation = PracticeGeneration(host)
             def analysis_catalog(account):
@@ -243,6 +245,7 @@ def install_knowledge_base(app):
                 demo.start()
                 yield
             finally:
+                await host.state.portable_install.close()
                 await demo.close()
     app.router.lifespan_context = lifespan
     router = APIRouter(prefix='/api/platform/knowledge')

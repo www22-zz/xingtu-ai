@@ -1,0 +1,146 @@
+/* Shared typography and surfaces for the learning overview and practice landing. */
+.stitch-overview-view, .practice-hub {
+  --ov-ink: rgb(var(--stitch-color-on-surface));
+  --ov-muted: rgb(var(--stitch-color-on-surface-variant));
+  --ov-accent: rgb(var(--stitch-color-primary));
+  --ov-line: rgb(var(--stitch-color-outline-variant) / .45);
+  --ov-tint: rgb(var(--stitch-color-primary) / .08);
+  --ov-panel: rgb(var(--stitch-color-surface-container-lowest) / .86);
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--ov-ink);
+  padding-bottom: 32px;
+  overflow-wrap: anywhere;
+}
+.ov-focus, .ov-sources, .ov-ask, .ph-main, .practice-hub #practicePaths > a {
+  background: var(--ov-panel);
+  padding: clamp(18px, 2vw, 30px);
+  border-radius: 18px;
+  border: 1px solid var(--ov-line);
+  min-width: 0;
+}
+.ov-focus, .ph-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 392px);
+  align-items: center;
+  gap: 30px;
+  background: linear-gradient(115deg, var(--ov-tint), transparent 78%), var(--ov-panel);
+}
+.ov-focus .ov-heatmap-bar-label { color: var(--ov-ink); }
+.ov-focus .ov-hm-deck { height: 196px !important; }
+.ov-focus .ov-hm-layer {
+  background: linear-gradient(145deg, #33456a, #19253e 70%);
+  box-shadow: 0 6px 16px rgb(15 23 42 / .16), inset 0 1px 0 rgb(255 255 255 / .12);
+}
+.ov-focus .ov-hm-layer .ov-heatmap-foot, .ov-focus .ov-hm-layer .ov-heatmap-legend,
+.ov-focus .ov-hm-layer-head small { color: #cbd5e1; }
+.ov-date, .ov-details, .ph-main p, .practice-hub #practicePaths p, .ov-local p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ov-muted);
+}
+.ov-day-status { display: flex; align-items: baseline; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
+.ov-day-status span:first-child { font-weight: 700; color: var(--ov-accent); }
+.ov-day-status span:last-child, #overviewEngineBadge {
+  color: var(--ov-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.stitch-overview-view h1, .practice-hub h1 {
+  color: var(--ov-ink);
+  margin: 7px 0;
+  font-size: clamp(22px, 2vw, 32px);
+  line-height: 1.38;
+  font-weight: 700;
+  text-wrap: pretty;
+}
+.ov-actions { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; margin-top: 22px; }
+.ov-actions .ov-main-action, .ph-main .ov-main-action, .ov-ask .ov-compose button {
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 650;
+  color: rgb(var(--stitch-color-on-primary));
+  background: var(--ov-accent);
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  gap: 12px;
+  white-space: nowrap;
+}
+.ov-alt-action, .ov-local a, .ph-main a { color: var(--ov-accent); font-size: 14px; font-weight: 600; }
+.ov-alt-action:hover, .ov-local a:hover, .ph-main a:hover { text-decoration: underline; }
+.ov-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.stitch-overview-view h2, .practice-hub h2 { margin: 0; font-size: 18px; font-weight: 650; color: var(--ov-ink); }
+.ov-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+.ov-sources h2 { grid-column: 1 / -1; }
+.ov-sources a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border-top: 1px solid var(--ov-line);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.ov-sources small { display: block; color: var(--ov-muted); font-size: 12px; font-weight: 400; }
+.ov-sources .material-symbols-outlined, .practice-hub .material-symbols-outlined { color: var(--ov-accent); }
+.ov-ask header, .ov-local > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.ov-ask header { justify-content: space-between; }
+.ov-local { margin: 14px 0; }
+.ov-local strong { font-size: 15px; }
+.ov-local p { margin: 4px 0 8px; font-size: 13px; }
+.ov-compose {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  gap: 8px;
+  border: 1px solid var(--ov-line);
+  border-radius: 13px;
+}
+.ov-compose input {
+  flex: 1; min-width: 0; width: 0;
+  background: none; border: 0; padding: 9px;
+  color: inherit; font-size: 14px;
+}
+.ov-ask .ov-compose button { padding: 6px 16px; min-height: 36px; border-radius: 9px; }
+.ov-ask [data-ov-prompt-chips] { margin-top: 10px; display: grid; gap: 2px; }
+.ov-ask .overview-prompt-chip { text-align: left; color: var(--ov-muted); padding: 5px 0; font-size: 13px; }
+.ov-ask .overview-prompt-chip:hover, .ov-sources a:hover { color: var(--ov-accent); }
+.ov-local:not([hidden]) ~ [data-ov-prompt-chips] .overview-prompt-chip:not(:first-child) { display: none; }
+.stitch-overview-view :is(button, a, input):focus-visible, .practice-hub a:focus-visible {
+  outline: 2px solid var(--ov-accent);
+  outline-offset: 3px;
+}
+.ph-main p { margin-bottom: 14px; }
+.ph-hot { display: grid; gap: 12px; font-size: 14px; }
+.ph-hot progress { width: 100%; height: 9px; accent-color: var(--ov-accent); }
+.ph-hot a { justify-content: center; }
+.practice-hub #practicePaths { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.practice-hub #practicePaths a:hover { border-color: var(--ov-accent); }
+.practice-hub #practicePaths h2 { margin: 12px 0 4px; }
+@media (max-width: 1150px) {
+  .ov-focus, .ph-main { grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+  .ov-sources { column-gap: 10px; }
+  .ov-sources a { gap: 6px; font-size: 14px; }
+}
+@media (max-width: 820px) {
+  .ov-focus, .ov-tools, .ph-main, .practice-hub #practicePaths { grid-template-columns: minmax(0, 1fr); }
+  .ov-focus { gap: 26px; }
+  .ov-today { padding-inline: 4px; }
+  .ov-focus .ov-heatmap-stack { justify-self: center; }
+}
+@media (max-width: 480px) {
+  .ov-sources .material-symbols-outlined { display: none; }
+  .ov-heatmap-tabs-bar .ov-heatmap-bar-label { white-space: nowrap; }
+  .ov-heatmap-tabs-bar .ov-heatmap-tabs button { padding-inline: 6px; }
+  .ov-focus .ov-heatmap-foot { font-size: 10px; }
+}
+@media (max-width: 360px) {
+  .ov-heatmap-tabs-bar { flex-wrap: wrap; }
+  .ov-focus .ov-hm-layer .ov-heatmap-grid { grid-auto-columns: 10px !important; }
+  .ov-focus .ov-heatmap-legend { display: none; }
+}

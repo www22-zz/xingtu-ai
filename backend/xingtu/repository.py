@@ -94,11 +94,25 @@ class Repository:
             old = self.read(scope, kind, entity_id, include_deleted=True)
             version = old["version"] if old else 0
             require(expected_version is None or type(expected_version) is int and version == expected_version, "VERSION_CONFLICT")
-            at, data = utc_now(), dumps(value)
-            require(len(data.encode()) <= 16000000, "ENTITY_TOO_LARGE")
-            self.db.execute("INSERT INTO entities VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,course_id,kind,id) DO UPDATE SET version=excluded.version,data=excluded.data,updated_at=excluded.updated_at,deleted=excluded.deleted", (scope.user_id, scope.course_id, kind, entity_id, version+1, data, old["createdAt"] if old else at, at, int(deleted)))
-            self.db.execute("INSERT INTO revisions VALUES(?,?,?,?,?,?,?)", (scope.user_id, scope.course_id, kind, entity_id, version+1, data, at))
+            self._persist(scope, kind, entity_id, version+1, dumps(value), deleted)
             return {"version": version+1, "value": copy.deepcopy(value)}
+
+    def _persist(self, scope, kind, entity_id, version, data, deleted):
+        at = utc_now()
+        require(len(data.encode()) <= 16000000, "ENTITY_TOO_LARGE")
+        self.db.execute("INSERT INTO entities VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,course_id,kind,id) DO UPDATE SET version=excluded.version,data=excluded.data,updated_at=excluded.updated_at,deleted=excluded.deleted", (scope.user_id, scope.course_id, kind, entity_id, version, data, at, at, int(deleted)))
+        self.db.execute("INSERT INTO revisions VALUES(?,?,?,?,?,?,?)", (scope.user_id, scope.course_id, kind, entity_id, version, data, at))
+
+    def put_prepared_vectors(self, scope, vectors):
+        """Publish validated, pre-encoded cache entries in the document transaction."""
+        with self.db.transaction():
+            self.require_course(scope)
+            for key, data in vectors.items():
+                identifier(key)
+                old = self.db.one("SELECT version,data,deleted FROM entities WHERE user_id=? AND course_id=? AND kind='vector' AND id=?", (scope.user_id, scope.course_id, key))
+                if old and not old["deleted"] and old["data"] == data:
+                    continue
+                self._persist(scope, "vector", key, old["version"]+1 if old else 1, data, False)
 
     def all(self, scope, kind):
         self.require_course(scope, archived=True)
