@@ -290,7 +290,8 @@ def test_real_embedding_query_hits_algorithm_learning():
             assert len(vectors) == 1 and len(vectors[0]) == 4096
             return vectors[0]
 
-        knowledge = GuideKnowledge(ROOT, identity=embedding.identity, embed_query=embed_query)
+        # This opt-in test targets the live vector path even for strong keyword hits.
+        knowledge = GuideKnowledge(ROOT, identity=embedding.identity, embed_query=embed_query, lexical_gate=False)
         result = asyncio.run(knowledge.search("算法练习在哪里"))
         assert calls["count"] == 1
         assert result.status == "ok"

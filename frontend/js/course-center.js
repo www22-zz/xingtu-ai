@@ -500,6 +500,7 @@
       .then(function (value) {
         if (token !== S.token || !S.mounted) return null;
         var courses = (value.courses || []).filter(function (course) {
+          if (course.kind === 'personal_material' || String(course.id || '').indexOf('personal-import-') === 0) return false;
           if (course.visibility === 'personal') return true;
           return course.visibility === 'public' && course.status === 'published';
         });

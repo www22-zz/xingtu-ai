@@ -7,12 +7,37 @@
   <meta name="description" content="星途算法交互实验室：以确定性教学步骤演示 Hot100 官方参考解的数据结构变化。">
   <title>算法交互实验室 · 星途</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/algorithm-lab.css?v=20261226-20">
-  <script src="js/algorithm-lab-core.js?v=20261226-20" defer></script>
-  <script src="js/algorithm-lab-renderers-basic.js?v=20261226-20" defer></script>
-  <script src="js/algorithm-lab-renderers-graph.js?v=20261226-20" defer></script>
-  <script src="js/algorithm-lab-renderers-extra.js?v=20261226-20" defer></script>
-  <script src="js/algorithm-lab.js?v=20261226-20" defer></script>
+  <link rel="stylesheet" href="css/algorithm-lab.css?v=20261226-22">
+  <link rel="stylesheet" href="css/algorithm-lessons.css?v=20261227-03">
+  <link rel="stylesheet" href="css/algorithm-list-lessons.css?v=20261226-23">
+  <link rel="stylesheet" href="css/algorithm-branch-lessons.css?v=20261226-23">
+  <link rel="stylesheet" href="css/algorithm-structure-lessons.css?v=20261226-23">
+  <link rel="stylesheet" href="css/algorithm-practice.css?v=20261227-03">
+  <link rel="stylesheet" href="css/algorithm-practice-nodes.css?v=20261227-02">
+  <link rel="stylesheet" href="css/algorithm-practice-grid.css?v=20261227-02">
+  <link rel="stylesheet" href="css/algorithm-practice-stack.css?v=20261227-02">
+  <script src="js/algorithm-lab-core.js?v=20261226-21" defer></script>
+  <script src="js/algorithm-lab-renderers-basic.js?v=20261226-22" defer></script>
+  <script src="js/algorithm-lab-renderers-graph.js?v=20261226-22" defer></script>
+  <script src="js/algorithm-lab-renderers-extra.js?v=20261226-21" defer></script>
+  <script src="js/algorithm-concepts.js?v=20261226-22" defer></script>
+  <script src="js/algorithm-simulations.js?v=20261227-01" defer></script>
+  <script src="js/algorithm-array-lessons.js?v=20261226-23" defer></script>
+  <script src="js/algorithm-search-lessons.js?v=20261226-23" defer></script>
+  <script src="js/algorithm-trick-lessons.js?v=20261226-23" defer></script>
+  <script src="js/algorithm-tree-lessons.js?v=20261226-23" defer></script>
+  <script src="js/algorithm-backtrack-lessons.js?v=20261226-23" defer></script>
+  <script src="js/algorithm-list-lessons.js?v=20261226-23" defer></script>
+  <script src="js/algorithm-structure-lessons.js?v=20261226-23" defer></script>
+  <script src="js/algorithm-dp-lessons.js?v=20261226-23" defer></script>
+  <script src="js/algorithm-lesson-inputs.js?v=20261226-23" defer></script>
+  <script src="js/algorithm-practice.js?v=20261227-02" defer></script>
+  <script src="js/algorithm-practice-array.js?v=20261227-02" defer></script>
+  <script src="js/algorithm-practice-nodes.js?v=20261227-02" defer></script>
+  <script src="js/algorithm-practice-grid.js?v=20261227-02" defer></script>
+  <script src="js/algorithm-practice-stack.js?v=20261227-02" defer></script>
+  <script src="js/algorithm-lessons.js?v=20261226-24" defer></script>
+  <script src="js/algorithm-lab.js?v=20261227-03" defer></script>
 </head>
 <body>
   <main id="lab" class="lab" aria-busy="true">
@@ -21,6 +46,46 @@
       <p>正在读取原题示例…</p>
     </div>
   </main>
+  <template id="lesson-template">
+    <form data-edit hidden>
+      <fieldset></fieldset>
+      <div data-preview></div>
+      <p role="alert"></p>
+      <button type="submit" class="play-button">开始推演</button>
+      <button type="button" data-cancel>取消</button>
+    </form>
+    <section data-practice hidden aria-label="动手练习"></section>
+    <div class="ls-layout">
+      <section class="ls-stage" aria-label="原理演示">
+        <div class="ls-heading">
+          <span data-step-count></span>
+          <h2 data-step-title></h2>
+          <small data-key></small>
+        </div>
+        <div data-board></div>
+        <div class="ls-transport">
+          <input type="range" class="progress-scrubber" min="0" step="1" data-seek aria-label="教学步骤进度">
+          <div class="ls-controls">
+            <button data-prev-key>上一步</button>
+            <button data-run aria-pressed="false">播放</button>
+            <button data-next-key>下一步</button>
+            <button data-restart>重置</button>
+            <select aria-label="跳到教学步骤" data-jump></select>
+            <select aria-label="教学速度" data-tempo>
+              <option value="4400">慢速</option>
+              <option value="2500" selected>标准</option>
+              <option value="1200">快速</option>
+            </select>
+          </div>
+          <div class="ls-sub"><span data-source></span>
+            <label><input data-pause type="checkbox" checked> 判断题暂停</label>
+            <span data-run-hint role="status"></span>
+          </div>
+        </div>
+      </section>
+      <aside data-coach aria-live="polite" aria-label="随堂练习"></aside>
+    </div>
+  </template>
   <noscript>
     <p class="lab-noscript">算法交互演示需要启用 JavaScript 才能播放。</p>
   </noscript>

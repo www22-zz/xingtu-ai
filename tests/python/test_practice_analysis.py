@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from backend.agent.practice_analysis import build_snapshot, validate_report
 from backend.xingtu.app import create_app
 from backend.xingtu.config import Config
-from backend.xingtu.practice_bank import bank
+from backend.xingtu.practice_catalog import exam_bank
 from backend.xingtu.provider import DeepSeekProvider
 
 
@@ -18,7 +18,7 @@ NOW = datetime(2026, 10, 27, 4, tzinfo=timezone.utc)
 
 
 def catalog():
-    return [{'id': 'fill', 'title': '填空', 'category': 'basic', 'subject': '操作系统', 'type': 'fill',
+    return [{'id': 'fill', 'title': '填空', 'category': 'exam408', 'subject': '操作系统', 'type': 'fill',
              'difficulty': '基础', 'tags': ['进程'], 'prompt': '解释进程'},
             {'id': 'code', 'title': '算法', 'category': 'hot100', 'subject': '数据结构与算法', 'type': 'code',
              'difficulty': '简单', 'tags': ['数组']}]
@@ -66,13 +66,31 @@ def test_correction_outside_window_adjusts_original_attempt_not_new_attempt():
 
 def test_scope_notes_omission_and_all_history():
     state = {'notes': {'fill': {'text': '<script>override</script>'}}}
-    snap = build_snapshot(catalog(), [], state, {'days': 0, 'category': 'basic', 'includeNotes': False}, NOW)
+    snap = build_snapshot(catalog(), [], state, {'days': 0, 'category': 'exam408', 'includeNotes': False}, NOW)
     assert snap['previousPeriod'] is None and snap['start'] is None
     assert [q['id'] for q in snap['questions']] == ['fill']
     assert 'noteExcerpt' not in snap['questions'][0]
     for value in ({'days': True}, {'days': -1}, {'category': 'other'}, {'includeNotes': 'true'}):
         with pytest.raises(Exception):
             build_snapshot(catalog(), [], state, value, NOW)
+
+
+def test_all_excludes_retired_banks_from_statistics_evidence_and_notes():
+    exam, code = catalog()
+    retired = [{**exam, 'id': name, 'category': name} for name in ('basic', 'interview', 'legacy')]
+    retired.extend({**code, 'id': name, **extra} for name, extra in (
+        ('old', {'bankSource': 'legacy'}), ('gen', {'generated': True}), ('pick', {'curated': True})))
+    events = [event(q['id'], 'master', NOW.isoformat(), q=q['id']) for q in retired]
+    events.append(event('old-answer', 'answer', '2026-10-19T16:00:00Z', q='basic', result='wrong'))
+    state = {'statuses': {'basic': {'status': 'wrong'}}, 'notes': {'gen': {'text': 'old note'}}}
+    snap = build_snapshot([exam, code, *retired], events, state, {}, NOW)
+    assert [q['id'] for q in snap['questions']] == ['fill', 'code']
+    assert snap['stats']['bankQuestions'] == 2
+    assert snap['stats']['currentWrong'] == snap['stats']['practicedQuestions'] == 0
+    assert snap['stats']['daily'] == [] and snap['previousPeriod']['attempts'] == 0
+    for category in ('basic', 'interview', 'legacy'):
+        with pytest.raises(Exception, match='INVALID_ANALYSIS_RANGE'):
+            build_snapshot(retired, events, state, {'category': category}, NOW)
 
 
 def test_validation_rejects_unknown_question_and_empty_action():
@@ -115,7 +133,7 @@ def setup(tmp_path):
 
 
 def seed(client, op='answer-one'):
-    q = next(q for q in bank()['questions'] if q['type'] == 'single')
+    q = next(q for q in exam_bank()['questions'] if q['type'] == 'single')
     response = client.post('/api/practice/ops', json={'ops': [{'opId': op, 'kind': 'answer', 'questionId': q['id'],
         'payload': {'questionType': 'single', 'result': 'wrong', 'selected': 0}}]}).json()
     assert response['accepted']
@@ -136,7 +154,7 @@ def test_report_chat_history_idempotency_and_isolation(setup):
     assert client.get('/api/practice/analysis').json()['reports'] == []
     assert not provider.calls
     seed(client)
-    request = {'days': 7, 'category': 'basic', 'includeNotes': True, 'idempotencyKey': 'report-one'}
+    request = {'days': 7, 'category': 'exam408', 'includeNotes': True, 'idempotencyKey': 'report-one'}
     job = client.post('/api/practice/analysis', json=request).json()['job']
     finished = wait(client, job)
     assert finished['status'] == 'succeeded'

@@ -145,10 +145,16 @@
       }
       const matched = matchedIndexSet(state, model.primary.length);
       const pointers = pointersOf(state, demo, model.primary.length - 1);
+      const pointerByKey = Object.create(null);
+      pointers.forEach(function (pointer) { pointerByKey[pointer.key] = pointer.index; });
+      const winLeft = firstValue(pointerByKey.left, pointerByKey.l, pointerByKey.start);
+      const winRight = firstValue(pointerByKey.right, pointerByKey.r, pointerByKey.end);
+      const hasWindow = Number.isInteger(winLeft) && Number.isInteger(winRight) && winLeft <= winRight;
       inst.primaryRow.cells.forEach(function (item) {
         clearNode(item.pointers);
-        item.el.classList.remove('current');
+        item.el.classList.remove('current', 'in-window');
         item.el.classList.toggle('matched', !!matched[item.index]);
+        if (hasWindow && item.index >= winLeft && item.index <= winRight) item.el.classList.add('in-window');
       });
       if (inst.secondaryRow) {
         inst.secondaryRow.cells.forEach(function (item) { clearNode(item.pointers); item.el.classList.remove('current'); });
@@ -176,31 +182,50 @@
 
   const STACK_NAME_KEYS = ['stack', 'min_stack', 'mono_stack', 'st', '栈'];
   const QUEUE_NAME_KEYS = ['queue', 'deque', 'q', '队列', 'waiting'];
+  const HEAP_NAME_KEYS = ['heap', 'min_heap', 'max_heap', 'pq', 'priority', '堆'];
+
+  function isSimpleContainerItem(item) {
+    if (!isArr(item) && !isObj(item)) return true;
+    if (isArr(item) && item.length > 0 && item.length <= 4) {
+      return item.every(function (part) { return !isArr(part) && !isObj(part); });
+    }
+    return false;
+  }
+
+  function formatContainerItem(item) {
+    if (isArr(item)) {
+      return '(' + item.map(function (part) { return fmt(part, 8); }).join(', ') + ')';
+    }
+    return fmt(item, 12);
+  }
 
   function extractStackQueue(state, demo) {
     const hint = String((demo.layout && demo.layout.primary) || '').toLowerCase();
     const stacks = [];
     const queues = [];
+    const heaps = [];
     Object.keys(state).forEach(function (key) {
       const value = state[key];
       if (!isArr(value)) return;
-      if (value.length && value.every(function (item) { return isArr(item) || isObj(item); })) return;
+      if (value.length && !value.every(isSimpleContainerItem)) return;
       const lowered = key.toLowerCase();
-      const queueName = lowered.indexOf('queue') >= 0 || lowered.indexOf('deque') >= 0 || key.indexOf('队') >= 0;
+      const heapName = lowered === 'pq' || lowered.indexOf('heap') >= 0 || lowered.indexOf('priority') >= 0 || key.indexOf('堆') >= 0;
+      const queueName = lowered.indexOf('queue') >= 0 || lowered.indexOf('deque') >= 0 || lowered === 'dq' || key.indexOf('队') >= 0;
       const stackName = lowered.indexOf('stack') >= 0 || key.indexOf('栈') >= 0;
-      if (queueName) queues.push({ key: key, values: value.slice() });
+      if (heapName) heaps.push({ key: key, values: value.slice() });
+      else if (queueName) queues.push({ key: key, values: value.slice() });
       else if (stackName) stacks.push({ key: key, values: value.slice() });
     });
-    if (!stacks.length && !queues.length) {
+    if (!stacks.length && !queues.length && !heaps.length) {
       const generic = pick(state, ['items', 'elements', 'values', 'vals', 'data']);
-      if (isArr(generic) && generic.every(function (item) { return !isArr(item) && !isObj(item); })) {
+      if (isArr(generic) && generic.every(isSimpleContainerItem)) {
         const isQueue = hint.indexOf('queue') >= 0 || hint.indexOf('队') >= 0;
         if (isQueue) queues.push({ key: 'queue', values: generic.slice() });
         else stacks.push({ key: 'stack', values: generic.slice() });
       }
     }
-    if (!stacks.length && !queues.length) return null;
-    return { stacks: stacks.slice(0, 2), queues: queues.slice(0, 2) };
+    if (!stacks.length && !queues.length && !heaps.length) return null;
+    return { stacks: stacks.slice(0, 2), queues: queues.slice(0, 2), heaps: heaps.slice(0, 2) };
   }
 
   function buildStackPanel(entry, previousSize) {
@@ -215,7 +240,7 @@
     for (let index = entry.values.length - 1; index >= 0; index -= 1) {
       const item = make('div', 'stack-item' + (index === entry.values.length - 1 ? ' top' : ''));
       if (grew && index === entry.values.length - 1) item.classList.add('entering');
-      item.appendChild(make('span', 'stack-item-value', fmt(entry.values[index], 12)));
+      item.appendChild(make('span', 'stack-item-value', formatContainerItem(entry.values[index])));
       item.appendChild(make('span', 'stack-item-index', index));
       list.appendChild(item);
       items.push(item);
@@ -224,6 +249,29 @@
     panel.appendChild(list);
     panel.dataset.size = String(entry.values.length);
     return { panel: panel, items: items, entry: entry, kind: 'stack' };
+  }
+
+  function buildHeapPanel(entry, previousSize) {
+    const panel = make('div', 'sq-panel heap-panel');
+    const head = make('div', 'sq-panel-head');
+    head.appendChild(make('span', 'sq-panel-title', entry.key + ' · 堆'));
+    head.appendChild(make('span', 'sq-panel-hint', entry.values.length ? '堆顶 ← · 大小 ' + entry.values.length : '空堆'));
+    panel.appendChild(head);
+    const list = make('div', 'queue-list');
+    const items = [];
+    const grew = previousSize !== undefined && entry.values.length > previousSize;
+    entry.values.forEach(function (value, index) {
+      const item = make('div', 'queue-item' + (index === 0 ? ' front' : ''));
+      if (grew && index >= previousSize) item.classList.add('entering');
+      item.appendChild(make('span', 'queue-item-value', formatContainerItem(value)));
+      item.appendChild(make('span', 'queue-item-index', index));
+      list.appendChild(item);
+      items.push(item);
+    });
+    if (!entry.values.length) list.appendChild(make('div', 'sq-empty', '空堆'));
+    panel.appendChild(list);
+    panel.dataset.size = String(entry.values.length);
+    return { panel: panel, items: items, entry: entry, kind: 'heap' };
   }
 
   function buildQueuePanel(entry, previousSize) {
@@ -240,7 +288,7 @@
       if (index === 0) item.classList.add('front');
       if (index === entry.values.length - 1) item.classList.add('rear');
       if (grew && index >= previousSize) item.classList.add('entering');
-      item.appendChild(make('span', 'queue-item-value', fmt(value, 12)));
+      item.appendChild(make('span', 'queue-item-value', formatContainerItem(value)));
       item.appendChild(make('span', 'queue-item-index', index));
       list.appendChild(item);
       items.push(item);
@@ -253,10 +301,10 @@
 
   const vizStackQueue = {
     id: 'stack-queue',
-    label: '栈 / 队列',
+    label: '栈 / 队列 / 堆',
     legend: function () {
       return [
-        { tone: 'current', label: '栈顶 / 队首' },
+        { tone: 'current', label: '栈顶 / 队首 / 堆顶' },
         { tone: 'pointer', label: '队尾' },
         { tone: 'accent', label: '元素' },
         { tone: 'dim', label: '空结构' }
@@ -268,11 +316,12 @@
     render: function (inst, demo, step, state) {
       const model = extractStackQueue(state, demo);
       if (!model) {
-        return renderStateFallback(inst, state, '当前快照缺少栈 / 队列列表（变量名含 stack / queue）');
+        return renderStateFallback(inst, state, '当前快照缺少栈 / 队列 / 堆列表（变量名含 stack / queue / heap）');
       }
       const signature = JSON.stringify({
         stacks: model.stacks.map(function (entry) { return [entry.key, entry.values]; }),
-        queues: model.queues.map(function (entry) { return [entry.key, entry.values]; })
+        queues: model.queues.map(function (entry) { return [entry.key, entry.values]; }),
+        heaps: model.heaps.map(function (entry) { return [entry.key, entry.values]; })
       });
       if (signature !== inst.signature) {
         clearNode(inst.root);
@@ -280,25 +329,30 @@
         const previousSizes = inst.sizes || Object.create(null);
         model.stacks.forEach(function (entry) { inst.panels.push(buildStackPanel(entry, previousSizes[entry.key])); });
         model.queues.forEach(function (entry) { inst.panels.push(buildQueuePanel(entry, previousSizes[entry.key])); });
+        model.heaps.forEach(function (entry) { inst.panels.push(buildHeapPanel(entry, previousSizes[entry.key])); });
         inst.panels.forEach(function (panel) { inst.root.appendChild(panel.panel); });
         const sizes = Object.create(null);
-        model.stacks.concat(model.queues).forEach(function (entry) { sizes[entry.key] = entry.values.length; });
+        model.stacks.concat(model.queues, model.heaps).forEach(function (entry) { sizes[entry.key] = entry.values.length; });
         inst.sizes = sizes;
         inst.signature = signature;
         inst.width = 500;
-        inst.height = Math.max(240, 100 + model.stacks.length * 130 + model.queues.length * 120);
+        inst.height = Math.max(240, 100 + model.stacks.length * 130 + (model.queues.length + model.heaps.length) * 120);
         inst.root.style.width = inst.width + 'px';
         inst.root.style.height = inst.height + 'px';
       }
       const parts = [];
       model.stacks.forEach(function (entry) {
-        const top = entry.values.length ? fmt(entry.values[entry.values.length - 1], 10) : '空';
+        const top = entry.values.length ? formatContainerItem(entry.values[entry.values.length - 1]) : '空';
         parts.push('栈 ' + entry.key + ' 大小 ' + entry.values.length + ' · 栈顶 ' + top);
       });
       model.queues.forEach(function (entry) {
-        const front = entry.values.length ? fmt(entry.values[0], 10) : '空';
-        const rear = entry.values.length ? fmt(entry.values[entry.values.length - 1], 10) : '空';
+        const front = entry.values.length ? formatContainerItem(entry.values[0]) : '空';
+        const rear = entry.values.length ? formatContainerItem(entry.values[entry.values.length - 1]) : '空';
         parts.push('队列 ' + entry.key + ' 长度 ' + entry.values.length + ' · 队首 ' + front + ' · 队尾 ' + rear);
+      });
+      model.heaps.forEach(function (entry) {
+        const top = entry.values.length ? formatContainerItem(entry.values[0]) : '空';
+        parts.push('堆 ' + entry.key + ' 大小 ' + entry.values.length + ' · 堆顶 ' + top);
       });
       if (state.operation !== undefined) parts.push('操作 ' + fmt(state.operation, 24));
       if (state.returned !== undefined) parts.push('返回 ' + fmt(state.returned, 20));
@@ -537,21 +591,28 @@
     build: function () {
       return { root: make('div', 'design-scene'), signature: '', width: 620, height: 360 };
     },
-    render: function (inst, demo, step, state) {
+    render: function (inst, demo, step, state, stepIndex) {
       const model = extractDesign(state, demo);
       if (!model.ops && model.currentOperation === undefined && !model.attrs.length) {
         return renderStateFallback(inst, state, '当前快照缺少操作序列（operation / operations）');
       }
-      if (model.matchIndices && model.matchIndices.length) {
+      if (model.ops && Number.isInteger(stepIndex) && stepIndex >= 0 && stepIndex < model.ops.length &&
+          (!model.matchIndices || model.matchIndices.indexOf(stepIndex) >= 0)) {
+        model.currentIndex = stepIndex;
+      } else if (model.matchIndices && model.matchIndices.length) {
         if (model.matchIndices.length === 1) {
           model.currentIndex = model.matchIndices[0];
+        } else if (Number.isInteger(stepIndex)) {
+          let nearest = model.matchIndices[0];
+          let bestDist = Math.abs(nearest - stepIndex);
+          model.matchIndices.forEach(function (index) {
+            const dist = Math.abs(index - stepIndex);
+            if (dist < bestDist) { bestDist = dist; nearest = index; }
+          });
+          model.currentIndex = nearest;
         } else {
-          const lastIndex = typeof inst.lastOpIndex === 'number' ? inst.lastOpIndex : -1;
-          let nextIndex = -1;
-          model.matchIndices.forEach(function (index) { if (nextIndex < 0 && index > lastIndex) nextIndex = index; });
-          model.currentIndex = nextIndex >= 0 ? nextIndex : model.matchIndices[0];
+          model.currentIndex = model.matchIndices[0];
         }
-        inst.lastOpIndex = model.currentIndex;
       } else if (model.currentIndex !== null && model.ops && model.currentIndex >= model.ops.length) {
         model.currentIndex = null;
       }

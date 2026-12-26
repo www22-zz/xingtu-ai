@@ -12,22 +12,25 @@
   }
 
   function treeFromLevelOrder(values) {
-    const slots = [];
-    values.forEach(function (value, index) {
-      if (value === null || value === undefined) { slots.push(null); return; }
-      slots.push({ id: 't' + index, val: value, ids: ['t' + index, String(index), String(value)], children: [] });
-    });
-    const nodes = slots.filter(function (node) { return !!node; });
-    for (let index = 0; index < slots.length; index += 1) {
-      const node = slots[index];
-      if (!node) continue;
-      const left = slots[index * 2 + 1];
-      const right = slots[index * 2 + 2];
-      if (left) node.children.push(left);
-      if (right) node.children.push(right);
+    if (!isArr(values) || !values.length || values[0] === null || values[0] === undefined) return null;
+    const root = { id: 't0', val: values[0], ids: ['t0', '0', String(values[0])], children: [] };
+    const nodes = [root];
+    const queue = [root];
+    let cursor = 1;
+    while (queue.length && cursor < values.length) {
+      const parent = queue.shift();
+      for (let side = 0; side < 2 && cursor < values.length; side += 1) {
+        const value = values[cursor];
+        const idx = cursor;
+        cursor += 1;
+        if (value === null || value === undefined) continue;
+        const child = { id: 't' + idx, val: value, ids: ['t' + idx, String(idx), String(value)], children: [] };
+        parent.children.push(child);
+        nodes.push(child);
+        queue.push(child);
+      }
     }
-    if (!nodes.length) return null;
-    return { nodes: nodes, root: slots[0] || nodes[0] };
+    return { nodes: nodes, root: root };
   }
 
   function flattenTreeRoot(rootValue) {
@@ -477,7 +480,7 @@
       }
       const parts = ['链表 ' + chains[0].label + ' · ' + chains[0].values.length + ' 个节点'];
       if (chains[0].cycle) parts.push('有环');
-      if (chains.length > 1) parts.push('另显示 ' + (chains.length - 1) + ' 条链');
+      if (chains.length > 1) parts.push('按指针分别展开，同一节点可能出现多次');
       return { caption: parts.join(' · ') };
     }
   };

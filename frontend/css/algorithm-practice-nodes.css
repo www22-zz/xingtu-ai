@@ -1,0 +1,46 @@
+/* Stable node ids stay with each object, even when values repeat. */
+.pn-line {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;width:100%}
+.pn-chain {--link:16px}
+.pn-chain>.pn-node:not(:last-child) {position:relative;margin-right:var(--link)}
+.pn-chain>.pn-node:not(:last-child)::after {
+  content:'→';position:absolute;top:50%;left:100%;transform:translateY(-50%);
+  width:calc(var(--link) + 6px);text-align:center;font:18px/1 Consolas,monospace;color:#a7c3e9
+}
+.pn-node {display:grid;justify-items:center;align-items:center;gap:3px;min-width:42px}
+.pn-node small {line-height:17px;font-size:12px;min-height:17px;color:#a4bad9;white-space:nowrap}
+.pn-node button,.pn-node>b {
+  box-sizing:border-box;display:grid;place-items:center;min-width:42px;height:42px;padding:3px;
+  font:600 16px/1 Consolas,"Microsoft YaHei",sans-serif;border-radius:50%;border:1px solid #6c98cb;
+  background:#183654;color:#f4f8ff;
+}
+.pn-node>b {background:#13243e;border-color:#344969}
+.pn-node.hit :is(b,button) {background:#145047;color:#adffdf;border-color:#49cdad}
+.pn-node.now :is(b,button) {background:#ffd580;color:#102239;border-color:#ffdc82}
+.pn-node.now small {color:#ffdc82}
+.pn-node button:enabled:hover {outline:2px solid #98d4ff;outline-offset:2px;cursor:pointer}
+.pn-node button:disabled {opacity:1;cursor:default}
+.pn-viewport {width:100%;container-type:inline-size}
+.pn-tree {width:100%;overflow-x:auto;scrollbar-color:#567ea8 #0f213b;scrollbar-width:thin}
+.pn-frame {box-sizing:border-box;margin:auto;padding:0 26px;min-width:calc(52px + 22px * var(--steps));width:min(100%,calc(80px + 67px * var(--steps)))}
+.pn-layout {position:relative;height:100%;width:100%}
+.pn-layout svg {position:absolute;left:0;top:0;stroke:#779ac3;stroke-width:2}
+.pn-pan {display:none;color:#b4d5f5;font-size:12px}
+@container (width < 316px) {.pn-pan-12 {display:block}}
+@container (width < 294px) {.pn-pan-11 {display:block}}
+@container (width < 272px) {.pn-pan-10 {display:block}}
+@container (width < 250px) {.pn-pan-9 {display:block}}
+.pn-tree .pn-node {position:absolute;transform:translate(-50%,-50%)}
+.pn-tree .pn-node small {background:#0e1f35ec;padding:0 3px;border-radius:3px}
+.pn-tree .pn-node small:last-child {color:#a7ffdf}
+.pn-tree .pn-node small:empty {background:transparent}
+@container (width < 435px) {
+  .pn-tree .pn-node small {font-size:11px;padding:0 1px}
+  .pn-tree .pn-node :is(b,button) {font-size:14px;white-space:nowrap}
+}
+@media(max-width:620px) {
+  .pn-line {gap:4px}
+  .pn-node {min-width:36px}
+  .pn-node button,.pn-node>b {min-width:36px;height:36px;padding:2px;font-size:15px}
+  .pn-chain {--link:12px}
+  .pn-chain>.pn-node:not(:last-child)::after {width:16px;font-size:14px}
+}

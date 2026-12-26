@@ -235,9 +235,13 @@ def _route_ok(route: str) -> bool:
 ROUTE_HINTS = (
     ("错题", "#space/review"),
     ("算法", "#space/practice/hot100"),
-    ("模拟考试", "#space/exams"),
-    ("模拟", "#space/exams"),
-    ("408", "#space/exams"),
+    ("学情分析", "#space/analysis"),
+    ("课程题库", "#space/learn/bank"),
+    ("音视频工坊", "#space/knowledge"),
+    ("历年真题", "#space/exam408/years"),
+    ("模拟考试", "#space/exam408/papers"),
+    ("模拟", "#space/exam408/papers"),
+    ("408", "#space/exam408"),
     ("个性化学习", "#space/materials/plan"),
     ("学习计划", "#space/analysis/plans"),
     ("计划", "#space/analysis/plans"),
@@ -246,11 +250,11 @@ ROUTE_HINTS = (
     ("资料", "#space/knowledge"),
     ("知识框架", "#space/frameworks"),
     ("框架", "#space/frameworks"),
-    ("视频", "#space/courses"),
-    ("课程", "#space/courses"),
+    ("视频", "#space/learn/videos"),
+    ("课程", "#space/learn"),
     ("分析", "#space/analysis"),
     ("签到", "#space/materials"),
-    ("图谱", "#space/materials/corpus"),
+    ("图谱", "#space/learn"),
 )
 
 

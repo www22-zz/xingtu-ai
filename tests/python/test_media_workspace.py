@@ -16,6 +16,7 @@ from backend.agent.media_audio import assemble_wav, split_wav, wav_info
 from backend.xingtu.app import create_app
 from backend.xingtu.common import AppError
 from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
 
 
 def wav(seconds=1, rate=8000):
@@ -47,11 +48,13 @@ def test_account_protects_g5_and_preserves_unassigned_legacy_course_data(media_c
 
 @pytest.fixture
 def media_client(tmp_path):
-    app = create_app(Config(data_dir=tmp_path/'g5', api_key='controlled-only', api_slots=1,
+    config = Config(data_dir=tmp_path/'g5', api_key='controlled-only', api_slots=1,
                             image_model='mimo-v2.6-flash', image_base_url='https://controlled.invalid/v1',
-                            image_api_key='controlled-image-only'))
+                            image_api_key='controlled-image-only')
     calls, controls = [], {'failAt': None, 'blockAt': None}
     async def handler(request):
+        if controls.get('summary') and json.loads(request.content).get('model') == config.model:
+            return controls['summary'](request)
         value = json.loads(request.content); calls.append(value)
         if controls['blockAt'] == len(calls):
             await asyncio.sleep(30)
@@ -63,8 +66,8 @@ def media_client(tmp_path):
         elif model != 'mimo-v2.5-asr':
             message = {'content': json.dumps({'observations': ['画面中有方块'], 'uncertainties': [], 'inferences': [], 'recognizedProblem': '画面说明'})}
         return httpx.Response(200, json={'model': model, 'choices': [{'message': message, 'finish_reason': 'stop'}], 'usage': {'total_tokens': 4}})
+    app = create_app(config, provider=DeepSeekProvider(config, transport=httpx.MockTransport(handler)))
     with TestClient(app, base_url='http://127.0.0.1') as c:
-        app.state.provider.transport = httpx.MockTransport(handler)
         c.h = {'X-Xingtu-Token': c.get('/api/platform/bootstrap').json()['token']}
         c.p = app.state.platform; c.calls = calls; c.controls = controls
         scope = c.p.scope()
@@ -151,6 +154,93 @@ def test_upload_transcribe_review_import_and_original_links(media_client):
     assert len(catalog['links']) == 3 and catalog['links'][0]['kind'] == 'library-media-link'
     source = c.get('/api/platform/library/media-original?id='+media['content']['id']+'&version=1', headers={**c.h, 'Range': 'bytes=0-43'})
     assert source.status_code == 206 and source.content[:4] == b'RIFF'
+
+
+def test_audio_summary_index_and_cross_library_cleanup(media_client, verify_media_index):
+    c = media_client
+    media, prepared = prepare(c)
+    row = finish(c, start_transcript(c, media, prepared))
+    def post(path, value):
+        return call(c, path, value)
+    items = [dict(id=p['id'], text=p['text'], reviewed=True) for p in row['content']['items']]
+    items[1]['text'] = '调度算法课堂示例'
+    row = post('transcript/save', dict(id=row['id'], revision=row['revision'], items=items,
+                                       confirmed=True, operationId='review-summary'))
+    req = dict(id=row['id'], revision=row['revision'], confirmed=True, operationId='summarize', maxCalls=1)
+    call(c, 'transcribe/summary', req, status=400)
+    requests = []
+    def respond(request):
+        messages = json.loads(request.content)['messages']
+        requests.append(messages)
+        return httpx.Response(200, json={'choices': [{'message': {'content': '## 核心结论\n\n队首优先取出元素。'},
+                                                      'finish_reason': 'stop'}]})
+    c.controls['summary'] = respond
+    req['allowApi'] = True
+    job = post('transcribe/summary', req)['job']
+    for _ in range(300):
+        current = c.p.jobs.get(job['id'], c.p.user_id)
+        if current['status'] not in ('running', 'queued'):
+            assert current['status'] == 'succeeded', current
+            break
+        time.sleep(.02)
+    assert post('transcribe/summary', req)['ready'] and len(requests) == 1
+    assert '待核对' in requests[0][0]['content'] and '调度算法课堂示例' in requests[0][1]['content']
+    row = call(c, 'result?id='+row['id'])
+    value = dict(id=row['id'], revision=row['revision'], confirmed=True, operationId='save-audio')
+    library, doc = verify_media_index(c, c.h, post, value, '队首优先', '调度算法课堂示例')
+    linked = call(c, 'workspace')['linkedDocuments']['byRunId'][row['id']][0]
+    assert linked['libraryName'] == '未分类' and linked['vectorReady']
+    assert post('transcript/import', dict(value, libraryId=library))['documentId'] == doc
+    call(c, 'transcript/import', dict(value, libraryId='missing-library'), status=400)
+    items[1]['text'] = '已更正的讲解'
+    changed = post('transcript/save', dict(value, items=items, operationId='edit'))
+    assert 'audioSummary' not in changed['content']
+    assert doc in post('media/delete', {'id': media['id']})['deletedDocumentIds']
+    assert not c.p.repo.all(c.p.scope(library), 'source')
+    assert not c.p.repo.all(c.p.scope(library), 'vector')
+
+
+def test_summary_failure_keeps_transcript_and_never_resends_automatically(media_client):
+    c = media_client
+    media, prepared = prepare(c, seconds=2)
+    row = finish(c, start_transcript(c, media, prepared))
+    requests = []
+    def truncated(request):
+        requests.append(request)
+        return httpx.Response(200, json={'choices': [{'message': {'content': '不完整结论'}, 'finish_reason': 'length'}]})
+    c.controls['summary'] = truncated
+    req = dict(id=row['id'], revision=row['revision'], confirmed=True, operationId='short-summary',
+               maxCalls=1, allowApi=True)
+    job = call(c, 'transcribe/summary', req)['job']
+    for _ in range(300):
+        current = c.p.jobs.get(job['id'], c.p.user_id)
+        if current['status'] not in ('queued', 'running'):
+            break
+        time.sleep(.02)
+    assert current['status'] == 'unknown' and current['error'] == 'AI_TRUNCATED'
+    assert call(c, 'transcribe/summary', req)['job']['id'] == job['id']
+    assert call(c, 'result?id='+row['id']) == row
+    assert len(requests) == 1 and current['attempts'] == 1
+
+
+def test_unrelated_library_does_not_gain_media_access(media_client):
+    c = media_client
+    media, prepared = prepare(c, seconds=2)
+    row = finish(c, start_transcript(c, media, prepared))
+    saved = call(c, 'transcript/save', dict(id=row['id'], revision=row['revision'], confirmed=True,
+                 items=[dict(id=p['id'], reviewed=True, text=p['text']) for p in row['content']['items']],
+                 operationId='review-target'))
+    req = dict(id=row['id'], revision=saved['revision'], confirmed=True, operationId='file-target')
+    api = '/api/platform/knowledge/'
+    target = c.post(api+'create', headers=c.h, json={'name': '读书笔记', 'independent': True,
+                    'idempotencyKey': 'reading'}).json()['base']
+    original = c.get('/api/platform/library/media-original', headers=c.h, params={
+        'courseId': target['id'], 'id': media['content']['id'], 'version': media['revision']})
+    assert original.status_code == 404 and original.json()['error'] == 'MEDIA_NOT_FOUND'
+    assert c.post(api+'delete-base', headers=c.h, json={'libraryId': target['id'], 'version': target['version'],
+                  'confirmed': True}).status_code == 200
+    assert call(c, 'transcript/import', dict(req, libraryId=target['id']), status=400)['error'] == 'LIBRARY_NOT_FOUND'
+    assert not c.p.repo.all(c.p.scope(target['id']), 'document')
 
 
 def test_script_confirm_incremental_synthesis_export_and_ledger(media_client):

@@ -126,12 +126,22 @@
       const rowIndex = asNum(firstValue(state.i, state.row, state.r));
       const colIndex = asNum(firstValue(state.j, state.col, state.c));
       if (!current && rowIndex !== null && colIndex !== null) current = [rowIndex, colIndex];
+      const cols = grid[0].length;
+      const flatMid = asNum(state.mid);
+      const flatLeft = asNum(state.left);
+      const flatRight = asNum(state.right);
+      const hasFlatRange = flatMid !== null && flatLeft !== null && flatRight !== null && cols > 0;
+      if (!current && flatMid !== null && cols > 0 && flatMid >= 0 && flatMid < grid.length * cols) {
+        current = [Math.floor(flatMid / cols), flatMid % cols];
+      }
       const focusRow = asNum(firstValue(state.row, state.r, rowIndex));
       const focusCol = asNum(firstValue(state.col, state.c, colIndex));
       inst.cells.forEach(function (cellInfo) {
         const classes = ['cube', 'matrix-cube'];
         const key = cellInfo.key;
+        const flatIndex = cellInfo.row * cols + cellInfo.col;
         if (visited[key]) classes.push('visited');
+        if (hasFlatRange && (flatIndex < flatLeft || flatIndex > flatRight)) classes.push('excluded');
         if (focusRow !== null && cellInfo.row === focusRow) classes.push('focus-line');
         if (focusCol !== null && cellInfo.col === focusCol) classes.push('focus-line');
         if (current && current[0] === cellInfo.row && current[1] === cellInfo.col) classes.push('current');
@@ -217,13 +227,13 @@
   const vizArray = {
     id: 'array',
     label: '数组与指针',
-    legend: function () {
-      return [
-        { tone: 'current', label: '当前 / 中点' },
-        { tone: 'pointer', label: '指针 left / right / i / j' },
-        { tone: 'accent', label: '数组元素' },
-        { tone: 'dim', label: '数组边界' }
-      ];
+    legend: function (demo = {}, state = {}) {
+      const items = [{ tone: 'current', label: '当前下标' }, { tone: 'accent', label: '数组元素' }];
+      if (demo.layout?.pointers?.length) items.push({tone:'pointer', label:'指针'});
+      if (has(state.left) || has(state.l) || has(state.lo) || has(state.start)) {
+        items.push({tone:'visited', label:'当前区间'});
+      }
+      return items;
     },
     build: function () {
       return { root: make('div', 'array-scene'), cells: [], endpoint: null, values: null, signature: '', cell: 64, width: 320, height: 214 };
@@ -242,7 +252,17 @@
       }
       inst.values = values;
       const pointers = pointersOf(state, demo, count);
-      inst.cells.forEach(function (item) { clearNode(item.pointers); item.cell.classList.remove('current'); });
+      const pointerByKey = Object.create(null);
+      pointers.forEach(function (pointer) { pointerByKey[pointer.key] = pointer.index; });
+      const rangeLeft = firstValue(pointerByKey.left, pointerByKey.l, pointerByKey.lo, pointerByKey.start);
+      const rangeRight = firstValue(pointerByKey.right, pointerByKey.r, pointerByKey.hi, pointerByKey.end);
+      const isBinarySearch = demo.topic === '二分查找' || pointerByKey.mid !== undefined;
+      const halfOpen = isBinarySearch && ([34,35].includes(demo.number) || rangeRight === count);
+      const hasRange = Number.isInteger(rangeLeft) && Number.isInteger(rangeRight) && rangeLeft <= rangeRight;
+      inst.cells.forEach(function (item) {
+        clearNode(item.pointers);
+        item.cell.classList.remove('current', 'excluded', 'in-range');
+      });
       if (inst.endpoint) clearNode(inst.endpoint.pointers);
       const currentIndex = pointers.find(pointer => pointer.index < count)?.index;
       pointers.forEach(function (pointer) {
@@ -254,6 +274,11 @@
       });
       inst.cells.forEach(function (item) {
         item.cell.classList.toggle('current', currentIndex === item.index);
+        if (hasRange) {
+          const outside = item.index < rangeLeft || (halfOpen ? item.index >= rangeRight : item.index > rangeRight);
+          if (isBinarySearch && outside) item.cell.classList.add('excluded');
+          else if (!outside && currentIndex !== item.index) item.cell.classList.add('in-range');
+        }
       });
       const parts = ['数组长度 ' + count];
       if (has(state.target)) parts.push('target = ' + fmt(state.target, 20));
@@ -364,7 +389,14 @@
       return { root: make('div', 'dp-scene'), cells: [], rows: 0, cols: 0, cell: 44, signature: '', width: 360, height: 240, prevValues: null };
     },
     render: function (inst, demo, step, state) {
-      const table = extractDpTable(state, demo, inst.table);
+      if (demo.number === 70 || demo.number === 198) {
+        const names = demo.number === 70 ? ['n','a','b'] : ['x','prev2','prev1'];
+        const values = Object.fromEntries(names.filter(key => has(state[key])).map(key => [key,state[key]]));
+        const why = demo.number === 70 && state.n <= 2 ? '基础情形，直接返回阶数' : '滚动递推，只保留相邻两步的状态';
+        renderStateFallback(inst,values,why);
+        return {caption: why};
+      }
+      const table = extractDpTable(state, demo, null);
       if (!table) {
         return renderStateFallback(inst, state, '当前快照缺少 DP 表（该步可能尚未初始化状态数组）');
       }

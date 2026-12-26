@@ -485,7 +485,7 @@ body.in-ask .space-content {
   border: 1px solid rgb(var(--stitch-color-outline-variant) / 0.9) !important;
   border-radius: 0.75rem !important;
   font-size: 13px !important;
-  transition: all 0.2s ease !important;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease !important;
 }
 
 .workspace-chat .composer textarea:focus {

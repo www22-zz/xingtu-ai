@@ -15,10 +15,12 @@ from fastapi.responses import JSONResponse, Response
 from backend.agent.media_audio import MAX_ORIGINAL, VOICES, assemble_wav, make_script, split_wav, srt_timestamp, validate_script, wav_info
 from backend.core import DomainError, clone, fingerprint, now_iso
 from .common import AppError, identifier, require
+from .invocation_context import active_job
+from .personal_libraries import PersonalLibraries
 from .rag_api import borrowed_api_permit
 from .video_study import (MAX_CALLS as VIDEO_MAX_CALLS, MAX_DURATION_MS, MAX_VIDEO_BYTES, MODEL as VIDEO_MODEL,
                           TASKS as VIDEO_TASKS, credentials as video_credentials, media_tools, prepare_video,
-                          synthesis_messages, transcript_markdown, validate_video)
+                          audio_messages, synthesis_messages, transcript_markdown, validate_video)
 
 AUDIO_ORIGINAL_MIMES = (
     'audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/m4a', 'audio/mp4a-latm',
@@ -54,6 +56,7 @@ class MediaWorkspace:
         self.h, self.p = host, host.p
         self.p.jobs.register('media-segment-prepare', self.prepare)
         self.p.jobs.register('media-segment-api', self.execute)
+        self.p.jobs.register('media-audio-summary', self.summarize_audio)
         for course in self.p.repo.courses(self.p.scope_user_id):
             if course['archived']:
                 continue
@@ -63,6 +66,8 @@ class MediaWorkspace:
 
     def identity(self, course=None, mode=None, video_task=None):
         c = self.h.app.state.config
+        if mode == 'audio-summary':
+            return fingerprint([c.base_url, c.model, fingerprint(c.api_key)])
         if mode == 'video-summary':
             summarizer = self.h.pages.video_summarizer(course)
             video_identity = getattr(summarizer, 'identity', 'video-study-v2')
@@ -89,6 +94,21 @@ class MediaWorkspace:
         self.p.repo.put(scope, 'artifact', entity_id, current['value'], current['version'], deleted=True)
         return True
 
+    def media_documents(self, scope):
+        # Read only the owner's imports originating in this workspace. Legacy imports were local.
+        return self.p.db.all("""
+            SELECT course_id AS libraryId,id,version,json_extract(data,'$.name') AS name,
+                   json_extract(data,'$.origin.mediaId') AS mediaId,
+                   json_extract(data,'$.origin.processingMediaId') AS processingMediaId,
+                   json_extract(data,'$.origin.runId') AS runId,
+                   json_extract(data,'$.origin.runRevision') AS runRevision,
+                   json_extract(data,'$.archived') AS archived,json_extract(data,'$.superseded') AS superseded,
+                   json_extract(data,'$.indexStatus') AS indexStatus,json_extract(data,'$.embeddingIdentity') AS identity
+            FROM entities WHERE user_id=? AND kind='document' AND deleted=0
+            AND json_extract(data,'$.origin.type') IN ('media-video-summary','media-transcript','media-sampled-frame-notes')
+            AND COALESCE(json_extract(data,'$.origin.sourceCourseId'),course_id)=?
+        """, (scope.user_id, scope.course_id))
+
     def _linked_documents(self, scope, *, media_ids=None, run_ids=None):
         mids = set(media_ids or ())
         rids = set(run_ids or ())
@@ -97,15 +117,12 @@ class MediaWorkspace:
             for art in self.p.repo.all(scope, 'artifact'):
                 if art.get('kind') == 'library-media-link' and art.get('mediaId') in mids and art.get('documentId'):
                     linked_doc_ids.add(art['documentId'])
-        matched = []
-        for doc in self.p.repo.all(scope, 'document'):
-            if doc.get('deleted'):
-                continue
-            origin = doc.get('origin') or {}
-            if (doc['id'] in linked_doc_ids
-                    or (mids and (origin.get('mediaId') in mids or origin.get('processingMediaId') in mids))
-                    or (rids and origin.get('runId') in rids)):
-                matched.append(doc)
+        matched = [d for d in self.media_documents(scope) if d['mediaId'] in mids
+                   or d['processingMediaId'] in mids or d['runId'] in rids]
+        for doc_id in linked_doc_ids.difference(d['id'] for d in matched):
+            doc = self.p.repo.read(scope, 'document', doc_id)
+            if doc:
+                matched.append({'id': doc_id, 'version': doc['version'], 'libraryId': scope.course_id})
         return matched
 
     def _cancel_run_job(self, run_content):
@@ -191,7 +208,7 @@ class MediaWorkspace:
         deleted_doc_ids = []
         for doc in linked_docs:
             try:
-                self.h.app.state.rag.remove(scope, doc['id'], doc['version'])
+                self.h.app.state.rag.remove(self.p.scope(doc['libraryId']), doc['id'], doc['version'])
                 deleted_doc_ids.append(doc['id'])
             except Exception as error:
                 logging.getLogger(__name__).warning('post-delete rag.remove failed (%s): %s', doc.get('id'), type(error).__name__)
@@ -227,7 +244,7 @@ class MediaWorkspace:
         deleted_doc_ids = []
         for doc in linked_docs:
             try:
-                self.h.app.state.rag.remove(scope, doc['id'], doc['version'])
+                self.h.app.state.rag.remove(self.p.scope(doc['libraryId']), doc['id'], doc['version'])
                 deleted_doc_ids.append(doc['id'])
             except Exception as error:
                 logging.getLogger(__name__).warning('post-delete rag.remove failed (%s): %s', doc.get('id'), type(error).__name__)
@@ -580,6 +597,80 @@ class MediaWorkspace:
         content.update(parents=parents, omittedSourceCount=max(0, len(sources)-6))
         return {'content': content, 'sources': sources[:6], 'paidCalls': 0}
 
+    async def request_summary(self, course, value):
+        require(value.get('confirmed') is True and value.get('allowApi') is True
+                and value.get('maxCalls') == 1, 'API_CONFIRMATION_REQUIRED')
+        row = await self.get(course, value.get('id'), 'media-run')
+        c = row['content']
+        require(c['mode'] == 'transcribe' and c['status'] == 'completed', 'TRANSCRIPT_REVIEW_REQUIRED')
+        require(any(p['text'].strip() for p in c['items']), 'EMPTY_TRANSCRIPT')
+        await self.media(course, c['mediaId'], c['mediaVersion'])
+        if c.get('audioSummary'):
+            return {'ready': True}
+        require(self.h.app.state.config.api_key, 'MEDIA_PROVIDER_NOT_CONFIGURED')
+        require(value.get('revision') == row['revision'], 'ARTIFACT_CONFLICT')
+        args = {'runId': row['id'], 'revision': row['revision'], 'identity': self.identity(mode='audio-summary')}
+        scope = self.p.scope(course)
+        with self.p.db.transaction():
+            active = self.p.db.one(
+                "SELECT id FROM jobs WHERE user_id=? AND course_id=? AND type='media-audio-summary' "
+                "AND status IN ('queued','running','cancelling') AND json_extract(input,'$.runId')=?",
+                (scope.user_id, course, row['id']))
+            if active:
+                return {'job': self.p.jobs.get(active['id'], scope.user_id)}
+            job = self.p.jobs.submit(scope.user_id, {
+                'type': 'media-audio-summary', 'courseId': course, 'resource': 'api', 'maxAttempts': 1,
+                'idempotencyKey': identifier(value.get('operationId')), 'input': args})
+            self.p.db.execute('INSERT OR IGNORE INTO meta(key,value) VALUES(?,?)',
+                              ('media-summary-consent:'+job['id'], fingerprint(args)))
+        return {'job': job}
+
+    async def summarize_audio(self, scope, args, *, progress, checkpoint, commit):
+        # The public job queue cannot authorize a model call or replay a consumed consent.
+        job_id = active_job.get()['id']
+        with self.p.db.transaction():
+            consent = self.p.db.execute('DELETE FROM meta WHERE key=? AND value=?',
+                                        ('media-summary-consent:'+job_id, fingerprint(args)))
+            job = self.p.jobs.get(job_id, scope.user_id)
+            require(consent.rowcount == 1 and job['resource'] == 'api' and job['attempts'] == 1, 'NOT_SENT')
+        course = scope.course_id
+        row = await self.get(course, args['runId'], 'media-run')
+        c = row['content']
+        require(row['revision'] == args['revision'] and c['mode'] == 'transcribe' and c['status'] == 'completed'
+                and not c.get('audioSummary')
+                and args['identity'] == self.identity(mode='audio-summary'), 'NOT_SENT')
+        await self.media(course, c['mediaId'], c['mediaVersion'])
+        config = self.h.app.state.config
+        progress({'percent': 10, 'label': '正在整理课堂重点'})
+        options = {'thinking': {'type': 'disabled'}} if config.model.startswith('deepseek-') else {}
+        with borrowed_api_permit(self.p):
+            answer = await self.h.app.state.provider.generate(audio_messages(c['items']), scope=scope, timeout=65,
+                temperature=.1, max_output_tokens=min(4096, config.max_output_tokens), **options)
+        text = answer.get('content')
+        require(isinstance(text, str) and 0 < len(text.strip()) <= 40000, 'INVALID_SUMMARY')
+        await self.media(course, c['mediaId'], c['mediaVersion'])
+        def publish():
+            current = self.p.repo.read(scope, 'artifact', self.h.repo.key(row['id']))
+            require(current and current['value']['revision'] == args['revision'], 'ARTIFACT_CONFLICT')
+            saved = self.save(course, row['id'], 'media-run', {**c, 'audioSummary': text.strip()})
+            return {'runId': row['id'], 'revision': saved['revision']}
+        return commit(publish)
+
+    def import_target(self, course, value):
+        bases = PersonalLibraries(self.p)
+        owner = self.p.scope_user_id
+        if 'libraryName' in value:
+            name = value['libraryName']
+            require(isinstance(name, str) and len(name.strip()) <= 60, 'INVALID_KNOWLEDGE_NAME')
+            name = name.strip() or '未分类'
+            match = next((b for b in bases.list(owner, count=False) if b['name'] == name), None)
+            if not match:
+                match = bases.create(owner, {'name': name, 'idempotencyKey': 'media-'+identifier(value['operationId'])})
+        else:
+            # Existing clients without a picker import in the current course.
+            match = bases.resolve(owner, value.get('libraryId', course), count=False)
+        return self.p.scope(match['id'])
+
     async def import_transcript(self, course, value):
         row = await self.get(course, value.get('id'), 'media-run'); c = row['content']
         require(c['mode'] in ('transcribe', 'video', 'video-summary') and c['status'] == 'completed' and value.get('confirmed') is True, 'TRANSCRIPT_REVIEW_REQUIRED')
@@ -599,24 +690,44 @@ class MediaWorkspace:
                 text += '\n\n## MiMo ASR 课堂转写\n\n' + transcript
             doc_title = (media['content']['name'][:154] + ' 视频研读').strip()
             origin_type = 'media-video-summary'
-            precision = 'full-video'
+            precision = 'segment' if transcript else 'full-video'
         else:
             label = '人工核对片段转写' if c['mode'] == 'transcribe' else '人工核对采样画面说明，非完整视频转写'
-            def segment_text(item):
-                return item['text'] if item['text'].strip() else '（此段无转写文字）'
-            text = '# '+media['content']['name']+'（'+label+'）\n\n'+'\n\n'.join(f"## {p.get('startMs', p.get('timeMs', 0))/1000:.3f} 秒\n{segment_text(p)}" for p in c['items'])
-            doc_title = media['content']['name'] + ' 转写'
+            text = '# '+media['content']['name']+'（'+label+'）\n\n'
+            if c['mode'] == 'transcribe':
+                if c.get('audioSummary'):
+                    text += '## AI 学习概要\n\n' + c['audioSummary'] + '\n\n'
+                text += '## 完整转写\n\n' + transcript_markdown([{'kind': 'asr', **p} for p in c['items']])
+            else:
+                text += '\n\n'.join(f"## {p['timeMs']/1000:.3f} 秒\n{p['text']}" for p in c['items'])
+            doc_title = media['content']['name'][:157] + ' 转写'
             origin_type = 'media-transcript' if c['mode'] == 'transcribe' else 'media-sampled-frame-notes'
             precision = 'segment' if c['mode'] == 'transcribe' else 'sampled-frame'
         library = self.h.app.state.library
         with self.p.db.transaction():
-            job = library.text_import(self.p.scope(course), {'text': text, 'title': doc_title, 'chapter': str(value.get('chapter', ''))[:160],
-                'idempotencyKey': 'g5-import-'+operation}, {'type': origin_type, 'mediaId': media['content']['id'], 'mediaVersion': media['revision'],
+            target = self.import_target(course, value)
+            # A revision can be filed in several libraries, but only once in each.
+            prior = self.p.db.one("""
+                SELECT j.id,e.id AS docId FROM entities e JOIN jobs j
+                  ON j.user_id=e.user_id AND j.course_id=e.course_id AND j.type='rag-parse'
+                  AND json_extract(j.input,'$.documentId')=e.id
+                WHERE e.user_id=? AND e.course_id=? AND e.kind='document' AND e.deleted=0
+                  AND COALESCE(json_extract(e.data,'$.superseded'),0)=0
+                  AND json_extract(e.data,'$.origin.runId')=? AND json_extract(e.data,'$.origin.runRevision')=?
+                  AND COALESCE(json_extract(e.data,'$.origin.sourceCourseId'),e.course_id)=?
+                ORDER BY j.rowid DESC LIMIT 1
+            """, (target.user_id, target.course_id, row['id'], row['revision'], course))
+            if prior:
+                return {'job': self.p.jobs.get(prior['id'], target.user_id), 'documentId': prior['docId'],
+                        'libraryId': target.course_id, 'existing': True}
+            job = library.text_import(target, {'text': text, 'title': doc_title, 'chapter': str(value.get('chapter', ''))[:160],
+                'idempotencyKey': 'g5-import-'+operation}, {'type': origin_type, 'sourceCourseId': course,
+                'mediaId': media['content']['id'], 'mediaVersion': media['revision'],
                 'processingMediaId': c['mediaId'], 'processingMediaVersion': c['mediaVersion'],
                 'runId': row['id'], 'runRevision': row['revision'], 'contentHash': signature, 'timestampPrecision': precision})
             payload = json.loads(self.p.db.one('SELECT input FROM jobs WHERE id=?', (job['id'],))['input'])
-            doc = library.rag.document(self.p.scope(course), payload['documentId'])
-        return {'job': job, 'documentId': doc['id']}
+            doc = library.rag.document(target, payload['documentId'])
+        return {'job': job, 'documentId': doc['id'], 'libraryId': target.course_id}
 
     async def dispatch(self, path, request, course):
         if not path.startswith('media-workspace/'):
@@ -681,20 +792,27 @@ class MediaWorkspace:
                     video_ready = video_reason is None
                     active_docs = [d for d in self.p.repo.all(self.p.scope(course), 'document') if not any(d.get(k) for k in ('archived', 'superseded', 'deleted'))]
                     docs_by_media, docs_by_run = {}, {}
-                    for doc in active_docs:
-                        origin = doc.get('origin') or {}
-                        entry = {'id': doc['id'], 'name': doc.get('name') or doc['id']}
-                        if origin.get('mediaId'):
-                            docs_by_media.setdefault(origin['mediaId'], []).append(entry)
-                        if origin.get('runId'):
-                            docs_by_run.setdefault(origin['runId'], []).append(entry)
+                    bases = PersonalLibraries(self.p).list(self.p.scope_user_id, count=False)
+                    names = {b['id']: b['name'] for b in bases}
+                    embedding = self.h.app.state.rag.embedding
+                    for doc in self.media_documents(self.p.scope(course)):
+                        if doc['archived'] or doc['superseded'] or doc['libraryId'] not in names:
+                            continue
+                        ready = bool(embedding and doc['indexStatus'] == 'ready'
+                                     and json.loads(doc['identity'] or 'null') == embedding.identity)
+                        entry = {'id': doc['id'], 'name': doc['name'] or doc['id'], 'libraryId': doc['libraryId'],
+                                 'libraryName': names[doc['libraryId']], 'vectorReady': ready, 'runRevision': doc['runRevision']}
+                        docs_by_media.setdefault(doc['mediaId'], []).append(entry)
+                        docs_by_run.setdefault(doc['runId'], []).append(entry)
                     result = {'media': [r for r in rows if r['kind'] == 'media'], 'runs': [r for r in rows if r['kind'] == 'media-run'],
                         'scripts': [r for r in rows if r['kind'] == 'review-script'], 'documents': active_docs,
                         'linkedDocuments': {'byMediaId': docs_by_media, 'byRunId': docs_by_run},
                         'parents': [{'id': r['id'], 'kind': r['kind'], 'revision': r['revision']} for r in rows if r['kind'] in ('note', 'memory-card', 'template-result')],
                         'cards': [r for r in rows if r['kind'] == 'memory-card'],
                         'voices': VOICES, 'speechConfigured': bool(media_service.asr or media_service.tts or getattr(self.h.app.state, 'learning_media_factory', None)),
-                        'capabilities': {'asr': bool(media_service.asr), 'tts': bool(media_service.tts),
+                        'libraries': [{'id': b['id'], 'name': b['name']} for b in bases],
+                        'capabilities': {'audioSummary': bool(self.h.app.state.config.api_key), 'embedding': bool(embedding),
+                                         'asr': bool(media_service.asr), 'tts': bool(media_service.tts),
                                          'image': bool(media_service.image_model), 'video': video_ready,
                                          'audioTranscode': bool(media_tools()[0]),
                                          'videoAudio': video_ready and bool(media_service.asr and self.h.app.state.config.api_key)},
@@ -725,7 +843,9 @@ class MediaWorkspace:
             else:
                 value = await json_body(request, 1048576)
                 require('courseId' not in value or value['courseId'] == course, 'COURSE_MISMATCH')
-                if operation in ('prepare', 'transcribe', 'video', 'video-summary', 'synthesize'):
+                if operation == 'transcribe/summary':
+                    result = await self.request_summary(course, value)
+                elif operation in ('prepare', 'transcribe', 'video', 'video-summary', 'synthesize'):
                     result = await self.start(course, value, operation)
                 elif operation == 'audio/convert':
                     result = await self.convert_audio(course, value)
@@ -754,6 +874,8 @@ class MediaWorkspace:
                                 and isinstance(edit.get('reviewed'), bool), 'TRANSCRIPT_REVIEW_REQUIRED')
                         if not partial:
                             require(edit['text'].strip() and edit['reviewed'], 'TRANSCRIPT_REVIEW_REQUIRED')
+                        if actual.get('text') != edit['text']:
+                            c.pop('audioSummary', None)
                         actual.update(text=edit['text'], reviewed=edit['reviewed'])
                     await self.media(course, c['mediaId'], c['mediaVersion'])
                     result = await self.h.pages.commit(course, row['id'], 'media-run', c, {**value, 'expectedRevision': row['revision']})
@@ -764,19 +886,27 @@ class MediaWorkspace:
                     require(row['revision'] == value.get('revision') and c['mode'] in ('transcribe', 'video', 'video-summary') and c['status'] == 'completed'
                             and all(p.get('reviewed') for p in c['items']) and value.get('confirmed') is True, 'TRANSCRIPT_REVIEW_REQUIRED')
                     original = await self.original(course, await self.media(course, c['mediaId'], c['mediaVersion']))
-                    scope = self.p.scope(course)
-                    doc = self.h.app.state.rag.document(scope, value.get('documentId'), active=True)
+                    scope = self.import_target(course, {'libraryId': value.get('libraryId', course)})
+                    rag = self.h.app.state.rag
+                    doc = rag.document(scope, value.get('documentId'), active=True)
                     origin = doc.get('origin', {})
-                    require(doc.get('activeArtifact') and origin.get('runId') == row['id'] and origin.get('runRevision') == row['revision'], 'TRANSCRIPT_DOCUMENT_MISMATCH')
+                    require(doc.get('activeArtifact') and origin.get('runId') == row['id'] and origin.get('runRevision') == row['revision']
+                            and origin.get('sourceCourseId', scope.course_id) == course
+                            and origin.get('mediaId') == original['content']['id'], 'TRANSCRIPT_DOCUMENT_MISMATCH')
+                    parts = [p for p in c.get('videoStages', []) if p['kind'] == 'asr'] or c['items']
                     with self.p.db.transaction():
-                        for i, part in enumerate(c['items']):
+                        for i, part in enumerate(parts):
                             key = 'library-link-'+fingerprint([doc['id'], doc.get('contentRevision'), i])[:40]
                             duration = original['content'].get('durationMs', 0)
                             link = {'kind': 'library-media-link', 'documentId': doc['id'], 'documentVersion': doc['version'], 'documentContentRevision': doc.get('contentRevision'),
-                                    'mediaId': original['content']['id'], 'mediaVersion': original['revision'], 'location': {'startMs': part.get('startMs', part.get('timeMs', 0)), 'endMs': part.get('endMs', min(part.get('timeMs', 0)+1, duration))}, 'confirmedByUser': True}
+                                    'sourceCourseId': course, 'mediaId': original['content']['id'], 'mediaVersion': original['revision'], 'location': {'startMs': part.get('startMs', part.get('timeMs', 0)), 'endMs': part.get('endMs', min(part.get('timeMs', 0)+1, duration))}, 'confirmedByUser': True}
                             if not self.p.repo.read(scope, 'artifact', key):
                                 self.p.repo.put(scope, 'artifact', key, link, 0)
-                    result = {'linkedSegments': len(c['items']), 'documentId': doc['id']}
+                    ready = bool(rag.embedding and doc.get('indexStatus') == 'ready' and doc.get('embeddingIdentity') == rag.embedding.identity)
+                    result = {'linkedSegments': len(parts), 'documentId': doc['id'], 'vectorReady': ready}
+                    if not ready and value.get('confirmedExternal') is True and rag.embedding:
+                        key = 'media-index-' + fingerprint([doc['id'], doc['version'], rag.embedding.identity])
+                        result['indexJob'] = rag.submit(scope, 'rag-index', doc['id'], key, expected_version=doc['version'])
                 elif operation == 'script/draft':
                     result = await self.build_script(course, value)
                 elif operation == 'script/save':

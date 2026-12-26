@@ -108,7 +108,8 @@ class AgentLearningMixin:
                                 plan = await session.call("build_review_plan")
                                 tool_result(plan)
                             yield mark("plan", "复习计划预览已生成" if plan.get("days") else "考试日期已过或暂无任务，请检查学习设置", "completed")
-                    ordered = [key for key in ("progress", "wrong_questions", "review_queue", "graph") if key in data_intents]
+                    ordered = [key for key in ("progress", "wrong_questions", "review_queue", "graph")
+                               if key in data_intents and not (key == "progress" and stats is not None)]
                     for key in ordered:
                         name = {"progress": "analyze_progress", "wrong_questions": "list_wrong_questions",
                                 "review_queue": "get_review_queue", "graph": "get_course_graph"}[key]
@@ -147,6 +148,7 @@ class AgentLearningMixin:
         else:
             tool_error = "PLATFORM_UNAVAILABLE"
 
+        sections, extra = [], {}
         if study:
             if stats is None:
                 try:
@@ -159,18 +161,14 @@ class AgentLearningMixin:
                     yield finish("暂时无法读取学习记录，未生成学情结论或计划预览。", answerStatus="unavailable",
                                  reason=tool_error or "LEARNING_DATA_UNAVAILABLE")
                     return
-            text = L.study_text(intent, stats, plan, base_date)
-            yield mark("validate", "学习数据和预测由服务端只读工具给出", "completed")
-            yield finish(text, artifacts={"progress": stats, **({"plan": plan} if plan is not None else {})})
-            return
-
-        if not details:
+            sections.append(L.study_text(intent, stats, plan, base_date))
+            extra["artifacts"] = {"progress": stats, **({"plan": plan} if plan is not None else {})}
+        elif not details:
             yield mark("analyze", "暂时无法读取学习记录", "degraded")
             yield finish("暂时无法读取你的学习记录，因此不能判断错题、进度或知识图谱。请稍后重试，不会用推测替代真实记录。",
                          answerStatus="unavailable", reason=tool_error or "LEARNING_DATA_UNAVAILABLE")
             return
 
-        sections = []
         if "progress" in details:
             sections.append(L.study_text("review", details["progress"], None, base_date))
         if "wrong_questions" in details:
@@ -179,7 +177,8 @@ class AgentLearningMixin:
             if not items:
                 sections.append("当前没有记录到错题（最近一次作答均为正确，或还没有作答记录）。")
             else:
-                lines = ["当前记录到 %d 道错题（按最近一次作答结果，共读取 %d 道）：" % (len(items), min(len(items), 20))]
+                more = "，还有更多错题" if isinstance(raw, dict) and raw.get("nextCursor") else ""
+                lines = [f"按最近一次作答结果，本次读取到 {len(items)} 道错题{more}，展示 {min(len(items), 12)} 道："]
                 for item in items[:12]:
                     if isinstance(item, dict):
                         topic = str(item.get("topic") or "课程重点")[:40]
@@ -206,7 +205,7 @@ class AgentLearningMixin:
         text = "\n\n".join(section for section in sections if section)
         if text:
             yield mark("validate", "已整理服务端只读工具结果", "completed")
-            yield finish(text)
+            yield finish(text, **extra)
         else:
             yield finish("服务端只读工具没有返回可用结果，暂时无法判断你的学习数据。", answerStatus="unavailable", reason="LEARNING_DATA_EMPTY")
 

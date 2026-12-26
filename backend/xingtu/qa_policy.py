@@ -256,6 +256,7 @@ KNOWN_PAGE_HASHES = frozenset("""
 #space/practice #space/practice/hot100 #space/practice/exam408 #space/practice/foundation
 #space/practice/interview #space/practice/legacy #space/practice/ai
 #space/review #space/review/materials #space/review/algorithms #space/review/exams
+#space/learn/bank #space/exam408 #space/exam408/papers #space/exam408/years #space/exam408/special #space/exam408/analysis
 #space/exams #space/knowledge #space/analysis #space/analysis/plans
 #space/frameworks #space/media
 """.split())

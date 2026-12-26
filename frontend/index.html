@@ -25,12 +25,12 @@
   })();
   </script>
   <script src="js/comfort-preferences.js"></script>
-  <script>window.XINGTU_UI_BUILD='2026-12-26-ux-polish-10';</script>
+  <script>window.XINGTU_UI_BUILD='2026-12-27-analysis-03';</script>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <!-- Icon font is multi-MB; start it before the render-blocking stylesheets. -->
   <link rel="preload" href="assets/material-symbols-outlined.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/workbench.css?v=20261226-20"><link rel="stylesheet" href="css/workspace.css?v=20261226-20"><link rel="stylesheet" href="css/learning.css">
+  <link rel="stylesheet" href="css/workbench.css?v=20261226-media1"><link rel="stylesheet" href="css/workspace.css?v=20261226-20"><link rel="stylesheet" href="css/learning.css">
   <link rel="stylesheet" href="css/experience.css"><link rel="stylesheet" href="css/preferences.css?v=20261226-20"><link rel="stylesheet" href="css/theme-surfaces.css">
   <link rel="stylesheet" href="css/composer-input.css">
   <link rel="stylesheet" href="css/chat-history-layout.css">
@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="css/knowledge-base.css">
   <link rel="stylesheet" href="css/practice.css">
   <link rel="stylesheet" href="css/practice-hub.css">
-  <link rel="stylesheet" href="css/analysis.css">
+  <link rel="stylesheet" href="css/analysis.css?v=20261227-03">
   <link rel="stylesheet" href="css/ui-feedback.css?v=20261226-20">
   <link rel="stylesheet" href="css/courses.css?v=20261226-20">
   <link rel="stylesheet" href="css/utilities.css">
@@ -120,14 +120,14 @@
   <script src="js/practice-view.js?v=20261226-20" defer></script>
   <script src="js/practice-hub.js?v=20261226-20" defer></script>
   <script src="js/filter-select.js" defer></script>
-  <script src="js/analysis-view.js" defer></script>
+  <script src="js/analysis-view.js?v=20261227-03" defer></script>
   <script src="js/motion.js" defer></script>
   <script src="js/visual.js" defer></script>
   <script src="js/home-motion.js?v=20261226-20" defer></script>
   <script src="js/home-demo.js" defer></script>
   <script src="js/home-practice.js" defer></script>
   <script src="js/search-workspace.js" defer></script>
-  <script src="js/media-workspace.js?v=20261226-20" defer></script>
+  <script src="js/media-workspace.js?v=20261226-media1" defer></script>
   <script src="js/workbench-ui.js?v=20261226-20" defer></script>
   <script src="js/library-workspace.js" defer></script>
   <script src="js/knowledge-base.js?v=20261226-20" defer></script>
@@ -165,7 +165,7 @@
   <script src="js/exam408-exam.js?v=20261226-20" defer></script>
   <script src="js/exam408-center.js?v=20261226-20" defer></script>
 <script src="js/interaction-fx.js?v=20261226-20" defer></script>
-<script src="js/app.js?v=20261226-20" defer></script>
+<script src="js/app.js?v=20261227-03" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -347,7 +347,7 @@
               <a class="route-card" href="#space/review" aria-label="回看错题：打开错题本"><span class="route-step">05 · 回看</span><div class="route-title"><span class="route-icon" data-icon="refresh"></span><h3>回看错题</h3></div><p>按学习类别找到错题、原作答和解析。</p></a>
             </li>
             <li class="route-stop route-stop-down" style="--dot-y:42%">
-              <a class="route-card" href="#space/materials/plan" aria-label="制定学习计划：进入定制计划"><span class="route-step">06 · 下一步</span><div class="route-title"><span class="route-icon" data-icon="calendar"></span><h3>制定学习计划</h3></div><p>按目标生成并核对草稿，采用后再查看执行计划。</p></a>
+              <a class="route-card" href="#space/analysis/plans" aria-label="制定学习计划：进入定制计划"><span class="route-step">06 · 下一步</span><div class="route-title"><span class="route-icon" data-icon="calendar"></span><h3>制定学习计划</h3></div><p>按目标生成并核对草稿，采用后再查看执行计划。</p></a>
             </li>
           </ol>
         </div>
@@ -503,6 +503,7 @@
               <a href="#space/practice/hot100" data-view="algorithms" class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant"><span class="material-symbols-outlined">code</span><span class="sidebar-text">算法学习</span></a>
               <a href="#space/exam408" data-view="exam408" class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant"><span class="material-symbols-outlined">quiz</span><span class="sidebar-text">408考研学习</span></a>
               <a href="#space/review" data-view="review" class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant"><span class="material-symbols-outlined">edit_note</span><span class="sidebar-text">错题本</span></a>
+              <a href="#space/analysis" data-view="analysis" class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant"><span class="material-symbols-outlined">insights</span><span class="sidebar-text">AI 学情分析</span></a>
               <a href="#space/knowledge" data-view="knowledge" class="sidebar-nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant"><span class="material-symbols-outlined">folder</span><span class="sidebar-text">个人资料库</span><span id="documentCount" class="font-code-sm">…</span></a>
             </nav>
           </section>

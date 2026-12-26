@@ -10,6 +10,7 @@
   /* ================= 页面状态与页面外壳 ================= */
 
   const root = document.getElementById('lab');
+  let lesson = null;
   const app = {
     id: '',
     sample: 0,
@@ -68,9 +69,10 @@
 
   function setBusy(busy) {
     if (root) root.setAttribute('aria-busy', busy ? 'true' : 'false');
+    root.inert = busy;
     if (!app.els) return;
     app.els.stage.classList.toggle('loading', !!busy);
-    [app.els.prev, app.els.next, app.els.play, app.els.reset, app.els.sample, app.els.speed].forEach(function (el) {
+    [app.els.prev, app.els.next, app.els.play, app.els.reset, app.els.sample, app.els.speed, app.els.progress].forEach(function (el) {
       if (el) el.disabled = !!busy;
     });
   }
@@ -89,6 +91,11 @@
 
   function showError(error) {
     stopTimer();
+    lesson?.dispose();
+    lesson = null;
+    app.els = null;
+    app.instance = null;
+    root.inert = false;
     if (app.controller) {
       try { app.controller.abort(); } catch (ignore) { /* 忽略重复取消 */ }
       app.controller = null;
@@ -105,8 +112,7 @@
       detail ? '<p class="lab-error-detail">接口信息：' + esc(detail) + '</p>' : '',
       '<div class="lab-error-actions">',
       (error && error.code === 'AUTH_REQUIRED' ? '<a class="button" href="/#space/overview">前往登录星途</a>' : ''),
-      '<a class="button" href="' + RETURN_LIST + '">返回 Hot100</a>',
-      '<a class="button button-ghost" href="' + origin + '">返回原题</a>',
+      '<a class="button" href="' + origin + '">返回原题</a>',
       '<button type="button" class="button button-ghost" data-retry>重新加载</button>',
       '</div>',
       '<p class="footnote">演示只展示后端生成的确定性教学步骤，不会执行用户提交的代码。</p>',
@@ -138,7 +144,7 @@
     if (!app.els) return;
     const sample = isObj(demo.sample) ? demo.sample : {};
     if (app.els.exampleInput) app.els.exampleInput.textContent = fmt(firstValue(sample.input, ''), 400);
-    if (app.els.exampleOutput) app.els.exampleOutput.textContent = '预期输出 ' + fmt(firstValue(sample.output, ''), 80);
+    if (app.els.exampleOutput) app.els.exampleOutput.textContent = '';
     if (app.els.exampleNote) app.els.exampleNote.textContent = has(sample.explanation) ? String(sample.explanation) : '';
     if (app.els.result) {
       app.els.result.textContent = demo.result !== undefined ? '演示结果：' + fmt(demo.result, 60) : '';
@@ -203,18 +209,20 @@
       badges.length ? '<div class="lab-badges">' + badges.join('') + '</div>' : '',
       '</div>',
       '<div class="lab-actions">',
+      '<div class="ls-modes"><button data-mode="learn">原理演示</button><button data-mode="debug">逐行调试</button><button data-mode="practice">动手练习</button></div>',
       '<a class="button" href="' + origin + '">返回原题 ↗</a>',
-      '<a class="button button-ghost" href="' + RETURN_LIST + '">返回 Hot100</a>',
       '</div>',
       '</header>',
       '<div class="lab-warnings" data-warnings hidden></div>',
       '<section class="example" aria-label="示例输入与预期输出">',
-      '<label class="sample-picker">原题示例 <select data-sample>' + sampleOptions + '</select></label>',
+      '<label class="sample-picker"><select data-sample aria-label="原题示例">' + sampleOptions + '</select></label>',
       '<code class="example-input" data-example-input></code>',
+      '<button data-restore hidden>恢复原题</button><button data-custom hidden>修改输入</button>',
       '<strong class="example-output" data-example-output></strong>',
       '<span class="result-chip" data-result></span>',
       '<p class="example-note" data-example-note></p>',
       '</section>',
+      '<section data-lesson></section>',
       '<div class="lab-layout">',
       '<section class="stage-area">',
       '<div class="stage-title"><span data-viz-name>' + esc(vizLabel) + '</span><span class="stage-hint">拖动旋转 · 滚轮缩放 · 双击复位</span></div>',
@@ -230,7 +238,7 @@
       '<button type="button" data-next>下一步</button>',
       '<button type="button" data-reset>重置</button>',
       '<label class="speed-picker">速度 <select data-speed>' + speedOptions + '</select></label>',
-      '<div class="progress" aria-hidden="true"><span class="progress-bar" data-progress></span></div>',
+      '<div class="progress"><input type="range" class="progress-scrubber" data-progress min="0" max="0" value="0" step="1" aria-label="演示步骤进度"></div>',
       '</div>',
       '</section>',
       '<aside class="trace" aria-label="执行轨迹">',
@@ -244,6 +252,7 @@
       '</div>',
       '</section>'
     ].join('');
+    root.querySelector('[data-lesson]').append(document.getElementById('lesson-template').content.cloneNode(true));
     app.els = {
       sample: root.querySelector('[data-sample]'),
       exampleInput: root.querySelector('[data-example-input]'),
@@ -287,6 +296,16 @@
       app.speed = Number(event.target.value) || DEFAULT_SPEED;
       if (app.timer) restartTimer();
     });
+    if (app.els.progress) {
+      app.els.progress.addEventListener('input', function (event) {
+        if (!app.steps.length) return;
+        const next = clampNum(Math.round(Number(event.target.value) || 0), 0, app.steps.length - 1);
+        stopTimer();
+        if (next === app.index) return;
+        app.index = next;
+        draw();
+      });
+    }
     bindStage();
   }
 
@@ -377,7 +396,9 @@
     if (!box) return;
     const layoutLegend = app.demo && app.demo.layout && isArr(app.demo.layout.legend) ? app.demo.layout.legend : null;
     let entries = null;
-    if (layoutLegend && layoutLegend.length) {
+    if (app.renderer && typeof app.renderer.legend === 'function') {
+      entries = app.renderer.legend(app.demo, state) || [];
+    } else if (layoutLegend && layoutLegend.length) {
       const tones = ['current', 'visited', 'accent', 'dim', 'pointer'];
       entries = layoutLegend.map(function (item, index) {
         if (isObj(item)) {
@@ -388,8 +409,6 @@
         }
         return { tone: tones[index % tones.length], label: fmt(item, 80) };
       });
-    } else if (app.renderer && typeof app.renderer.legend === 'function') {
-      entries = app.renderer.legend(app.demo, state) || [];
     }
     box.innerHTML = (entries || []).map(function (entry) {
       const swatch = SWATCH_CLASS[entry.tone] || 'swatch-accent';
@@ -426,8 +445,13 @@
     }
     if (app.els.reset) app.els.reset.disabled = false;
     if (app.els.progress) {
-      const ratio = total > 1 ? app.index / (total - 1) : 1;
-      app.els.progress.style.width = (ratio * 100).toFixed(2) + '%';
+      const maxIndex = Math.max(0, total - 1);
+      const ratio = total > 1 ? app.index / maxIndex : 1;
+      app.els.progress.max = String(maxIndex);
+      app.els.progress.value = String(app.index);
+      app.els.progress.disabled = total <= 1;
+      app.els.progress.style.setProperty('--progress', (ratio * 100).toFixed(2) + '%');
+      app.els.progress.setAttribute('aria-valuetext', '第 ' + (app.index + 1) + ' / ' + total + ' 步');
     }
   }
 
@@ -478,7 +502,7 @@
     updateCode(step);
     syncControls();
     applyPose();
-    if (app.els.result) app.els.result.classList.toggle('done', app.index >= app.steps.length - 1);
+    if (app.els.result) app.els.result.hidden = app.index < app.steps.length - 1;
     if (app.els.vizTag && app.demo) app.els.vizTag.textContent = 'viz · ' + app.viz;
   }
 
@@ -595,16 +619,24 @@
       if (!target) return;
       const tag = String(target.tagName || '').toUpperCase();
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A' || target.isContentEditable) return;
+      if (!app.els || root.inert || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (lesson?.active()) {
+        if (['ArrowLeft','ArrowRight','Home','End',' '].includes(event.key)) {
+          event.preventDefault();
+          lesson.key(event.key);
+        }
+        return;
+      }
       if (event.key === 'ArrowLeft') { event.preventDefault(); stopTimer(); moveStep(-1); }
       else if (event.key === 'ArrowRight') { event.preventDefault(); stopTimer(); moveStep(1); }
       else if (event.key === ' ' || event.key === 'Spacebar') { event.preventDefault(); togglePlay(); }
       else if (event.key === 'Home') { event.preventDefault(); resetAll(); }
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) stopTimer();
+      if (document.hidden) { stopTimer(); lesson?.stop(); }
     });
     window.addEventListener('resize', function () {
-      if (!app.instance) return;
+      if (!app.instance || lesson?.active()) return;
       const previousFit = app.fitZoom;
       app.fitZoom = computeFit(app.instance.width, app.instance.height);
       if (Math.abs(app.zoom - previousFit) < 0.002) {
@@ -619,6 +651,7 @@
   /** 页面隐藏 / 卸载时停表、中止在途请求，避免定时器泄漏。 */
   function cleanup() {
     stopTimer();
+    lesson?.stop();
     app.requestSeq += 1;
     if (app.controller) {
       try { app.controller.abort(); } catch (ignore) { /* 忽略 */ }
@@ -664,6 +697,9 @@
     app.index = 0;
     const sampleIndexRaw = asNum(demo.sampleIndex);
     app.sample = sampleIndexRaw !== null ? Math.max(0, Math.round(sampleIndexRaw)) : requestedSample;
+    const mode = lesson?.currentMode();
+    lesson?.dispose();
+    root.classList.remove('is-learning');
     renderShell(demo);
     buildScene(demo);
     const pose = DEFAULT_POSES[app.viz] || DEFAULT_POSES.scalar;
@@ -676,11 +712,21 @@
     updateUrl();
     setBusy(false);
     syncControls();
-    app.els.stage.focus({ preventScroll: true });
+    lesson = window.XingtuAlgoLab.mountLesson(root, demo, {
+      mode,
+      stop: stopTimer,
+      debug(raw) {
+        if (Number.isInteger(raw)) app.index = raw;
+        draw();
+        app.fitZoom = computeFit(app.instance.width, app.instance.height);
+        resetView();
+      }
+    });
   }
 
   async function loadSample(sampleIndex) {
     stopTimer();
+    lesson?.stop();
     app.requestSeq += 1;
     const seq = app.requestSeq;
     if (app.controller) {

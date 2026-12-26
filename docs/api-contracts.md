@@ -500,12 +500,14 @@ P3–P5 增量：创建可带 `sourceIds`（1–48 个当前服务器来源 id�
 
 > `POST /api/topics`、`POST /api/questions` 的接口契约保持不变；AI 生成题目入口已按产品要求移除，服务端能力仍在，不影响既有契约调用方。
 
-### AI 学习分析 /api/practice/analysis（2026-10-27）
+### AI 学情分析 /api/practice/analysis
+
+筛选范围 category=course 读取当前账号可见、版本匹配的课程题库作答，category=all 仅汇总课程题、固定 Hot100 和固定 408 题库。待评不计对错，重做按次统计，当前错题按最新结果确定。新报告的课程题证据携带 courseId、nodeId 和题目 id，供前端回到原题，历史报告不重算。
 
 沿用练习接口的同源、本机 Host、令牌与账号会话鉴权。所有报告、快照、作业和追问按账号隔离，跨课程共享。仅明确提交生成或追问时调用外部模型，每个任务最多调用一次，无自动付费重试。
 
 - `GET /api/practice/analysis` → `{ok:true, available, reports:[{id,createdAt,filters,title,cutoff,serverSeq}], jobs:[Job]}`。返回最近30份报告摘要及最近20个分析/追问任务。读取不调用模型。
-- `POST /api/practice/analysis` 请求 `{days:7|30|0, category:'all'|'hot100'|'basic'|'interview', includeNotes:boolean, idempotencyKey:string}` → `{ok:true,job:Job}`。默认最近7天、全部题库、附带随手记摘录；0为全部历史。服务器从当前账号的已同步权威记录制作快照，不接受客户端传入统计或其他账号。无练习记录返回 `ANALYSIS_NO_RECORDS`，不发起模型调用。
+- `POST /api/practice/analysis` 请求 `{days:7|30|0, category:'all'|'hot100'|'exam408'|'course', includeNotes:boolean, idempotencyKey:string}` → `{ok:true,job:Job}`。默认最近7天、全部题库、附带随手记摘录；0为全部历史。服务器从当前账号的已同步权威记录制作快照，不接受客户端传入统计或其他账号。无练习记录返回 `ANALYSIS_NO_RECORDS`，不发起模型调用。
 - `GET /api/practice/analysis/reports/{reportId}` → `{ok:true,report:{id,kind:'practice-analysis',createdAt,filters,cutoff,serverSeq,title,model,analysis,snapshot,conversation}}`。`analysis` 为 `{title,summary,findings:[{kind,title,detail,questionIds}],recommendations:[{title,reason,questionIds}],limitations}`；kind取weakness/progress/pattern/coverage。题目ID必须属于快照范围，前端以纯文本安全展示模型输出。
 - `POST /api/practice/analysis/reports/{reportId}/chat` 请求 `{message:string,idempotencyKey:string}` → `{ok:true,job:Job}`。message为1～1000字，结合报告快照与最近6条对话回答。会话保留最近30条消息，不重新读取最新学习记录。
 - `GET /api/practice/analysis/jobs/{jobId}` → `{ok:true,job:Job}`。使用主平台 JobQueue 状态与字段，成功结果为 `{reportId}`。异步生成可在刷新后恢复，同一账号同时仅有一个分析或追问任务。
@@ -798,3 +800,9 @@ POST /plan/adopt继续要求confirmed=true、业务expectedRevision及operationI
 - `POST /api/learning/media-workspace/video/upload?name=…&durationMs=…` 接受原始 MP4 或 WebM 字节。当前限制为 14 MiB、500 秒。服务器校验后保存原件，返回现有媒体记录结构。
 - `POST /api/learning/media-workspace/video-summary` 接受 `mediaId`、`mediaVersion`、`operationId`、`confirmed`、`allowApi`、`maxCalls`、`task` 和可选 `focus`。`task` 支持 `summary`、`key-points`、`outline`、`visuals` 和 `qa`。`qa` 必须提交问题。原视频画面由 Kimi 研读。除 `visuals` 外，服务器提取音轨交给 MiMo ASR，并用现有文本模型整理两路证据。
 - 使用既有 `result`、`cancel`、`video/save`、`transcript/import` 和 `transcript/link` 查看进度、取消、修订和入库。`videoProgress` 和 `videoStages` 提供阶段信息。入库 Markdown 包含最终研读结果和分段转写。每个阶段最多自动发送一次，失败通过既有状态和错误字段返回。旧版抽帧 API 与历史记录继续可读。
+
+### 录音概要与音视频分类入库
+
+- `POST /api/learning/media-workspace/transcribe/summary` 接受已完成的转写任务 `id`、`revision`、`operationId`、`confirmed:true`、`allowApi:true` 和 `maxCalls:1`。返回 `job` 或已有概要的 `ready:true`。任务成功后重新读取 `result` 获取新修订及 `content.audioSummary`。只整理已有转写，不重复识别。修改转写文字会清除过期概要，仅勾选核对不会清除。旧录音也可使用。
+- `workspace` 增加 `libraries`、`capabilities.audioSummary` 和 `capabilities.embedding`。前端默认选“未分类”。`transcript/import` 可传 `libraryId` 选择本人已有分类或 `libraryName` 按名称复用或新建，旧客户端省略两者时沿用原课程。返回值增加目标 `libraryId`，同一分类重复导入同一任务修订复用文档并返回 `existing:true`。
+- 解析成功后用原课程请求 `transcript/link`，传入目标 `libraryId` 和 `documentId`。有音轨的研读按实际转写段关联。返回 `vectorReady`，仅显式传入 `confirmedExternal:true` 且已配置向量服务、当前索引未就绪时提交 `rag-index` 并返回 `indexJob`。索引结果未知时不自动重试。未建向量索引仍可按关键词检索。

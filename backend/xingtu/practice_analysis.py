@@ -6,6 +6,7 @@ from uuid import uuid4
 from backend.agent.practice_analysis import build_snapshot, filters, report_messages, validate_report, SYSTEM
 from .common import AppError, dumps, identifier, require, utc_now
 from .practice_bank import bank
+from .practice_catalog import exam_bank
 from .practice_state import PracticeState
 from .rag_api import borrowed_api_permit
 
@@ -53,10 +54,17 @@ class PracticeAnalysis:
         return None
 
     def capture(self, account, request, now=None, window_start=None):
-        from .analysis_sources import enrich, source_options
+        from .analysis_sources import enrich, source_options, workspace_owner
+        from .course_attempts import course_bank, course_events
         scope=self.scope(account)
-        generated=getattr(self,'generated_catalog',lambda account:[])(account)
-        snapshot=build_snapshot(bank()['questions']+generated,self.practice.events(scope),self.practice.state(account),request,now,window_start)
+        catalog = bank()['questions'] + exam_bank()['questions']
+        events = list(self.practice.events(scope))
+        if self.config.catalog_enabled and request.get('category', 'all') in ('all', 'course'):
+            owner = workspace_owner(self.p, account)
+            courses = course_bank(self.p.db, owner)
+            catalog.extend(courses.values())
+            events.extend(course_events(self.p.db, owner, courses))
+        snapshot=build_snapshot(catalog,events,self.practice.state(account),request,now,window_start)
         snapshot=enrich(self.p,account,snapshot,source_options(request))
         snapshot['filters']=request
         return snapshot
@@ -118,7 +126,7 @@ class PracticeAnalysis:
 
     async def execute_report(self, scope, args, *, progress, checkpoint, commit):
         snapshot = args['snapshot']
-        progress({'label': 'AI 正在分析真实练习记录', 'reportId': args['reportId']})
+        progress({'label': 'AI 正在分析真实练习记录', 'reportId': args['reportId'], 'filters': snapshot['filters']})
         result = await self.generate(scope, report_messages(snapshot), structured=True)
         analysis = validate_report(result['content'], snapshot)
         report = {'id': args['reportId'], 'kind': REPORT_JOB, 'createdAt': utc_now(),

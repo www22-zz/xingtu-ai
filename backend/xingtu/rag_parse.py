@@ -250,6 +250,10 @@ def structured_chunks(parsed, document, *, size=600, overlap=80):
         if block["type"] == "heading":
             level = block.get("level", 1)
             path = path[:level-1] + [re.sub(r"^#+\s*", "", block["text"])]
+            # Media timestamps locate the following evidence, but have no searchable content alone.
+            if ((document.get("origin") or {}).get("type") in ("media-transcript", "media-video-summary", "media-sampled-frame-notes")
+                    and re.fullmatch(r"(?:\d+(?:\.\d+)? 秒|\d+:\d{2}–\d+:\d{2})", path[-1])):
+                continue
         atomic = block["type"] in ("table", "code", "formula", "image")
         # Oversize atomic blocks remain intact and are omitted from embedding if over budget.
         starts = [block["start"]] if atomic else range(block["start"], block["end"], size-overlap)

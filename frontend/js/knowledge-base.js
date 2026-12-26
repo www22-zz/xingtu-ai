@@ -1143,11 +1143,10 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
  function openUploadDialog(){
   if(!uploadDialog){
    uploadDialog=document.createElement('dialog');uploadDialog.id='kbUploadDialog';uploadDialog.className='kb-upload-dialog';
-   uploadDialog.setAttribute('aria-labelledby','kbUploadTitle');uploadDialog.setAttribute('aria-describedby','kbUploadIntro');
+   uploadDialog.setAttribute('aria-labelledby','kbUploadTitle');
    uploadDialog.innerHTML=`<header class="kbu-header"><div><span class="kbu-eyebrow">个人资料库</span><h2 id="kbUploadTitle">上传学习资料</h2></div><button type="button" class="kbu-close" data-kb="upload-close" aria-label="关闭上传窗口">×</button></header>
-    <form id="kbUploadForm"><p id="kbUploadIntro">选择或拖拽文件到下方虚线框，点击“开始上传”后加入个人资料库。</p>
-     <label class="kbu-picker"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></svg><strong>选择或拖拽文件</strong><span>支持多选或直接拖入，也可直接拖到主列表免弹窗上传</span><input id="kbFiles" type="file" multiple autofocus accept=".pdf,.pptx,.docx,.txt,.md" aria-label="选择要上传的学习资料" aria-describedby="kbUploadLimits"></label>
-     <p id="kbUploadLimits" class="kbu-hint">PDF ≤ 64 MB · PPTX / DOCX ≤ 10 MB · TXT / Markdown ≤ 1 MB</p>
+    <form id="kbUploadForm">
+     <label class="kbu-picker"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></svg><strong>选择或拖拽文件</strong><span>支持多选或直接拖入，也可直接拖到主列表免弹窗上传</span><input id="kbFiles" type="file" multiple autofocus accept=".pdf,.pptx,.docx,.txt,.md" aria-label="选择要上传的学习资料"></label>
      <div id="kbUploadSelection" class="kbu-selection" aria-live="polite"></div>
      <div class="kbu-cat-group">
       <div class="kbu-cat-head"><label for="kbUploadCategory">所属分类</label><span>输入新名称可自动创建</span></div>
@@ -1155,7 +1154,6 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
       <div id="kbUploadCatChips" class="kbu-cat-chips" role="group" aria-label="已有分类"></div>
       <p id="kbUploadCatHint" class="kbu-cat-hint" aria-live="polite" hidden></p>
      </div>
-     <p class="kbu-hint">文件上传后在后台处理。状态变为「可问答」后，即可打开研读助手。</p>
      <div id="kbUploadProgress" aria-live="polite"></div><p id="kbUploadMessage" role="status" aria-live="polite"></p>
      <footer class="kbu-footer"><button type="button" class="button button-outline" data-kb="upload-close" id="kbUploadCancel">取消</button><button type="submit" class="button button-blue" id="kbUploadStart" disabled>开始上传</button></footer></form>`;
    document.body.append(uploadDialog);

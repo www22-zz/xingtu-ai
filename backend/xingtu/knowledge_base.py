@@ -234,10 +234,6 @@ def install_knowledge_base(app):
             host.state.portable_install = PortableInstall(host.state.portable_knowledge, host.state.portable_corpus)
             from .practice_generation import PracticeGeneration
             host.state.practice_generation = PracticeGeneration(host)
-            def analysis_catalog(account):
-                from .practice_catalog import exam_bank
-                return host.state.practice_generation.catalog(account, history=True)['questions'] + exam_bank()['questions']
-            host.state.practice_analysis.generated_catalog = analysis_catalog
             from .demo_import import DemoImport
             demo = DemoImport(host.state.knowledge, host.state.config)
             host.state.knowledge.demo = demo

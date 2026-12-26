@@ -199,7 +199,9 @@ def test_supported_questions_cover_all_hot100():
     ('h100-15', 'array', ['i']),       # k is the window size
     ('h100-21', 'array', []),          # cur is the running sum
     ('h100-63', 'array', ['mid', 'left', 'right']),
+    ('h100-64', 'matrix', []),
     ('h100-71', 'array', []),          # p is a price
+    ('h100-74', 'array', ['i', 'store', 'left', 'right', 'pivot']),
 ])
 def test_only_sequence_indices_are_drawn(qid, viz, indices):
     demo = algorithm_demo.trace(qid)
@@ -207,6 +209,23 @@ def test_only_sequence_indices_are_drawn(qid, viz, indices):
     assert demo['layout']['pointers'] == indices
     if qid == 'h100-01':
         assert any(step['state'].get('x') == 2 for step in demo['steps'])
+
+
+def test_annotate_aligns_line_with_post_execution_state_and_folds_return():
+    raw = [
+        {'line': 1, 'depth': 0, 'state': {}},
+        {'line': 2, 'depth': 0, 'state': {'a': 1}},
+        {'line': 3, 'depth': 0, 'state': {'a': 1, 'b': 3}},
+        {'line': 3, 'depth': 0, 'state': {'a': 1, 'b': 3}, 'returned': 3},
+    ]
+    annotated = algorithm_demo._annotate(raw)
+    assert len(annotated) == 3
+    assert annotated[0]['line'] == 1 and annotated[0]['state'] == {'a': 1}
+    assert annotated[0]['changed'] == ['a']
+    assert annotated[1]['line'] == 2 and annotated[1]['state'] == {'a': 1, 'b': 3}
+    assert annotated[1]['changed'] == ['b']
+    assert annotated[2]['line'] == 3 and annotated[2]['hasReturn'] is True
+    assert annotated[2]['returned'] == 3
 
 
 def test_representative_trace_per_visualisation():
@@ -451,7 +470,7 @@ def test_all_samples_trace_verifies():
     summary = run_coverage()
     assert summary['failedSamples'] == 0, summary
     assert summary['okQuestions'] == summary['totalQuestions'] == 100
-    assert summary['okSamples'] == summary['totalSamples'] == 213
+    assert summary['okSamples'] == summary['totalSamples'] == 239
 
 
 if __name__ == '__main__':

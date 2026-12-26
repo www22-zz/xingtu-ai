@@ -104,10 +104,27 @@ def install_library(app):
         require(not PersonalLibraries(p).is_deleted(scope.user_id, scope.course_id), 'LIBRARY_NOT_FOUND')
         p.repo.require_course(scope, archived=True)
         post = request.method == 'POST'
+        async def linked_original(link):
+            source = link.get('sourceCourseId')
+            if not source or source == scope.course_id:
+                return None
+            document = p.repo.read(scope, 'document', link['documentId'])
+            origin = document['value'].get('origin', {}) if document else {}
+            if (origin.get('sourceCourseId') != source or origin.get('mediaId') != link['mediaId']
+                    or PersonalLibraries(p).is_deleted(scope.user_id, source)):
+                return None
+            return await app.state.learning.repo.get(source, 'media:'+link['mediaId'])
+
         if operation == 'catalog' and not post:
             rows = [d for d in p.repo.all(scope, 'document') if not d.get('superseded')]
             media = [{'id': r['content']['id'], 'revision': r['revision'], 'durationMs': r['content'].get('durationMs') or (r['content']['endMs']-r['content'].get('startMs', 0) if 'endMs' in r['content'] else None), **{k: r['content'][k] for k in ('kind', 'mime', 'name') if k in r['content']}} for r in app.state.learning.repo.all(scope.course_id) if r.get('kind') == 'media']
             links = [r for r in p.repo.all(scope, 'artifact') if r.get('kind') == 'library-media-link']
+            known = {m['id'] for m in media}
+            for link in links:
+                if link['mediaId'] not in known and (row := await linked_original(link)):
+                    known.add(link['mediaId'])
+                    media.append({'id': link['mediaId'], 'revision': row['revision'],
+                                  **{k: row['content'].get(k) for k in ('kind', 'mime', 'name', 'durationMs')}})
             return success(documents=rows, profile=library.profile(scope), media=media, links=links, courses=p.repo.courses(p.scope_user_id))
         if operation == 'profile' and post:
             allowed = ('description', 'goals', 'prerequisites', 'examScope')
@@ -188,6 +205,12 @@ def install_library(app):
             return success(link=link)
         if operation == 'media-original' and not post:
             media = await app.state.learning.repo.get(scope.course_id, 'media:'+str(q.get('id')))
+            if not media:
+                for link in p.repo.all(scope, 'artifact'):
+                    if link.get('kind') == 'library-media-link' and link.get('mediaId') == q.get('id'):
+                        media = await linked_original(link)
+                        if media:
+                            break
             require(media and media['kind'] == 'media' and str(media['revision']) == q.get('version'), 'MEDIA_NOT_FOUND')
             content = p.files.read(media['content']['fileHash'])
             headers = {'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store'}

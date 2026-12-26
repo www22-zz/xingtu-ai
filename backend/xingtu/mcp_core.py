@@ -185,6 +185,30 @@ def course_registry(context=None):
     return registry
 
 
+def _with_course_attempts(platform, scope, context):
+    """Add learning-center history only to the owner's default study space."""
+    if scope.course_id != 'course-default':
+        return context
+    from .course_attempts import course_attempts
+    rows = course_attempts(platform.db, scope.user_id)
+    if not rows:
+        return context
+    questions = {q['id']: q for q in context['questions']}
+    records = list(context['records'])
+    # Browser snapshots may already contain a copy of a submitted attempt.
+    existing = {(r['questionId'], r.get('createdAt'), r.get('correct')) for r in records}
+    for row in rows:
+        if not isinstance(row['correct'], bool):
+            continue
+        qid = row['questionId']
+        questions[qid] = {'id': qid, 'topic': (row['topic'] or row['subject'] or '课程练习')[:80],
+                          'prompt': row['prompt'][:240]}
+        if (qid, row['createdAt'], row['correct']) not in existing:
+            records.append({key: row[key] for key in ('questionId', 'createdAt', 'correct')})
+    return {**context, 'questions': list(questions.values()),
+            'records': sorted(records, key=lambda r: r.get('createdAt', ''))}
+
+
 def platform_registry(platform, scope, *, context=None, reference=False, rag=None, learning=None):
     repo, registry = platform.repo, Registry()
     from .rag_scope_adapter import ScopeAdapter
@@ -277,6 +301,9 @@ def platform_registry(platform, scope, *, context=None, reference=False, rag=Non
     registry.add('list_wrong_questions', PAGE, wrong)
 
     def study_context():
+        return _with_course_attempts(platform, scope, workspace_context())
+
+    def workspace_context():
         if context is not None and not learning:
             return context
         ws = repo.get_workspace(scope.user_id)

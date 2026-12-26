@@ -401,22 +401,67 @@ select {
 .speed-picker { display: inline-flex; align-items: center; gap: 8px; color: var(--lab-muted-2); font-size: 13px; }
 
 .progress {
-  flex: 1 1 120px;
-  min-width: 90px;
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(139, 183, 255, 0.14);
-  overflow: hidden;
+  flex: 1 1 160px;
+  min-width: 110px;
+  display: flex;
+  align-items: center;
   margin-left: auto;
 }
 
-.progress-bar {
-  display: block;
-  height: 100%;
-  width: 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #4584d4, var(--lab-visited));
-  transition: width 0.18s ease;
+.progress-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: linear-gradient(
+    90deg,
+    var(--lab-visited) 0%,
+    #4584d4 var(--progress, 0%),
+    rgba(139, 183, 255, 0.16) var(--progress, 0%),
+    rgba(139, 183, 255, 0.16) 100%
+  );
+  outline: none;
+}
+
+.progress-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--lab-current);
+  border: 2px solid #0c1628;
+  box-shadow: 0 0 0 2px rgba(255, 220, 101, 0.35);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.progress-scrubber::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 4px rgba(255, 220, 101, 0.45);
+}
+
+.progress-scrubber::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--lab-current);
+  border: 2px solid #0c1628;
+  box-shadow: 0 0 0 2px rgba(255, 220, 101, 0.35);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.progress-scrubber:focus-visible {
+  outline: 3px solid #e9c657;
+  outline-offset: 4px;
+}
+
+.progress-scrubber:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* ================= 右侧执行轨迹 ================= */
@@ -618,6 +663,7 @@ select {
 .cube.water .top { color: #7490b4; }
 .cube.neutral { --cube: #3c6ea0; }
 .cube.matrix-cube { --cube: #3f7bb4; }
+.cube.excluded { opacity: 0.28; }
 .cube.focus-line { --cube: #5f9ed0; }
 .cube.visited { --cube: var(--lab-visited); }
 .cube.visited .top { color: #06251b; }
@@ -688,6 +734,12 @@ select {
   color: #10192b;
   border-color: #fff3c4;
   box-shadow: 0 6px 0 #a8872a, 0 0 22px rgba(255, 220, 101, 0.6);
+}
+
+.array-cell.in-range .array-value {
+  border-color: var(--lab-visited);
+  background: linear-gradient(180deg, #276359, #183d38);
+  box-shadow: 0 6px 0 #102a27, 0 10px 18px rgba(83, 201, 161, 0.22);
 }
 
 .array-cell.excluded { opacity: 0.35; }
@@ -973,6 +1025,11 @@ select {
 
 .string-index { position: absolute; bottom: 2px; color: #91a7c6; font: 10px/1 Consolas, monospace; }
 
+.string-cell.in-window {
+  background: linear-gradient(180deg, #23595c, #15383c);
+  border-color: rgba(83, 201, 161, 0.85);
+  box-shadow: 0 5px 14px rgba(83, 201, 161, 0.25);
+}
 .string-cell.matched { background: linear-gradient(180deg, #2b735f, #184236); border-color: var(--lab-visited); }
 .string-cell.current { background: linear-gradient(180deg, #ffe98f, #f2c94c); color: #10192b; border-color: #fff3c4; }
 

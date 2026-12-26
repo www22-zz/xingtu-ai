@@ -1,0 +1,43 @@
+/* 栈、堆与 DP 教学画板。保持栈顶、堆顶和当前递推位置使用同一强调色。 */
+.ls-pair {display:flex;align-items:flex-start;justify-content:center;gap:clamp(10px,4vw,42px);width:100%}
+.ls-pair>div {min-width:0;flex:1 1 0}
+.ls-pair .ls-tree {margin-top:6px}
+.ls-tower {max-width:230px}
+.ls-tower>div:last-child {
+  display:grid;gap:4px;padding:4px;margin:8px auto 0;min-width:114px;
+  border:solid #759ac9;border-width:0 2px 2px;border-radius:0 0 9px 9px
+}
+.ls-tower b,.ls-pascal b,.ls-rail b,.ls-sums b {
+  display:grid;place-items:center;color:#e3f0ff;background:#1c3557;border:1px solid #46678e;
+  border-radius:6px;font:600 clamp(14px,1.3vw,19px)/1.2 Consolas,monospace
+}
+.ls-tower b {padding:5px 14px;min-width:0}
+.ls-rail,.ls-sums,.ls-pascal>div {display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.ls-rail span {display:grid;gap:4px;min-width:0}
+.ls-rail small,.ls-hist small {font:14px/1.4 Consolas,monospace;color:#acc9ec}
+.ls-rail b {padding:7px;min-width:clamp(30px,3vw,44px);min-height:38px}
+.ls-pascal {display:grid;gap:4px}
+.ls-pascal>div {flex-wrap:nowrap}
+.ls-pascal b {width:clamp(28px,5vw,51px);min-height:clamp(30px,4vw,41px)}
+.ls-sums {max-height:220px;overflow:auto}
+.ls-sums b {min-width:36px;padding:6px}
+.ls-pascal .hit,.ls-rail .hit b,.ls-sums .hit {color:#9cffe1;background:#153e40;border-color:#43cba7}
+.ls-tower b:first-child,.ls-pascal .now,.ls-rail .now b {color:#242214;background:#ffdc82;border-color:#ffedbc}
+
+.ls-hist {display:flex;align-items:flex-end;position:relative;height:156px;width:min(100%,490px);margin:24px 0 28px;border-bottom:1px solid #89aad0}
+.ls-hist>div {height:100%;flex:1;display:flex;align-items:flex-end;position:relative;justify-content:center}
+.ls-hist b {position:relative;width:90%;background:#35598a;border-radius:4px 4px 0 0;min-height:3px}
+.ls-hist b span,.ls-hist small {position:absolute;left:50%;transform:translateX(-50%)}
+.ls-hist b span {bottom:100%;color:#deedff;font:600 16px/1.5 Consolas,monospace}
+.ls-hist small {top:100%;padding-top:4px}
+.ls-hist .hit b {background:#2f887b}
+.ls-hist .now b {background:#ffdc82}
+.ls-hist .now b span,.ls-hist .now small {color:#ffdc82}
+.ls-hist i {position:absolute;bottom:0;border:2px solid #ffdc82;background:#ffcf5c33;pointer-events:none}
+
+@media(max-width:560px) {
+  .ls-pascal b {font-size:12px;width:clamp(22px,6vw,30px)}
+  .ls-pascal>div {gap:2px}
+  .ls-rail b {min-width:25px;min-height:32px;padding:4px}
+  .ls-hist b span {font-size:13px}
+}

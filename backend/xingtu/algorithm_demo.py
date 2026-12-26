@@ -328,6 +328,7 @@ _SEQUENCE_INDICES = {
     'h100-62': ('mid', 'left', 'right', 'start'),
     'h100-63': ('mid', 'left', 'right'),
     'h100-65': ('mid', 'left', 'right'),
+    'h100-74': ('i', 'store', 'left', 'right', 'pivot'),
     'h100-75': ('i',),
     'h100-76': ('i', 'cur_end'),
     'h100-77': ('i', 'start', 'end'),
@@ -362,12 +363,50 @@ def _state_signature(state) -> str:
 
 
 def _annotate(raw_steps: list) -> list:
-    """Attach per-step changed-variable metadata, computed against the real
-    previous executed line (not against a sampled subset)."""
+    """Attach per-step changed-variable metadata aligned to post-line state.
+
+    Python's sys.settrace fires 'line' events *before* executing the line, so
+    raw_steps[k]['state'] holds locals before line k runs while the next event
+    at the same call depth holds locals right after line k finishes.  Aligning
+    each line event with the following same-depth snapshot (and folding a
+    same-line 'return' event into it) keeps the highlighted code line in sync
+    with the variable mutations it actually produced.
+    """
+    aligned = []
+    total = len(raw_steps)
+    index = 0
+    while index < total:
+        step = raw_steps[index]
+        line = int(step.get('line') or 0)
+        depth = int(step.get('depth') or 0)
+        has_return = 'returned' in step
+        returned = step.get('returned')
+        state = step.get('state') or {}
+        if not has_return and index + 1 < total:
+            nxt = raw_steps[index + 1]
+            nxt_depth = int(nxt.get('depth') or 0)
+            nxt_line = int(nxt.get('line') or 0)
+            nxt_has_return = 'returned' in nxt
+            if nxt_depth == depth:
+                state = nxt.get('state') or state
+                if nxt_has_return and nxt_line == line:
+                    has_return = True
+                    returned = nxt.get('returned')
+                    index += 1
+        aligned.append({
+            'line': line,
+            'depth': depth,
+            'state': state,
+            'returned': returned,
+            'hasReturn': has_return,
+            'index': len(aligned),
+        })
+        index += 1
+
     annotated = []
     previous: dict = {}
-    for index, step in enumerate(raw_steps):
-        state = step.get('state') or {}
+    for item in aligned:
+        state = item['state']
         current = {}
         changed = []
         for name, value in state.items():
@@ -378,15 +417,8 @@ def _annotate(raw_steps: list) -> list:
         for name in previous.keys():
             if name not in state:
                 changed.append(name)
-        annotated.append({
-            'line': int(step.get('line') or 0),
-            'depth': int(step.get('depth') or 0),
-            'state': state,
-            'returned': step.get('returned'),
-            'hasReturn': 'returned' in step,
-            'changed': [name for name in changed if name in state][:8],
-            'index': index,
-        })
+        item['changed'] = [name for name in changed if name in state][:8]
+        annotated.append(item)
         previous = current
     return annotated
 
@@ -512,8 +544,14 @@ def _infer_viz(q: dict, case: dict, inputs: dict) -> str:
     topic = q.get('topic') or ''
     if topic == '图论':
         return 'grid' if 'grid' in inputs else 'graph'
+    if 'matrix' in inputs and isinstance(inputs.get('matrix'), list):
+        return 'matrix'
     if topic == '多维动态规划' and 'grid' in inputs:
         return 'matrix'
+    if topic == '堆' and isinstance(inputs.get('nums'), list):
+        source = (q.get('solutions') or {}).get('python') or ''
+        if 'heap' not in source:
+            return 'array'
     if topic in ('滑动窗口', '子串') and isinstance(inputs.get('nums'), list):
         return 'array'
     if topic in ('滑动窗口', '子串'):

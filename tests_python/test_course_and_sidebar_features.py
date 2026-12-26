@@ -7,7 +7,7 @@ from backend.xingtu.config import Config
 
 
 def assert_learning_navigation(html):
-    """Check the five unified learning links approved on 2026-11-12."""
+    """Check learning-center links in display order."""
     class Sidebar(HTMLParser):
         def __init__(self):
             super().__init__()
@@ -48,6 +48,7 @@ def assert_learning_navigation(html):
         ('#space/practice/hot100', 'algorithms', '算法学习'),
         ('#space/exam408', 'exam408', '408考研学习'),
         ('#space/review', 'review', '错题本'),
+        ('#space/analysis', 'analysis', 'AI 学情分析'),
         ('#space/knowledge', 'knowledge', '个人资料库'),
     ]
     assert 'data-view="frameworks"' not in html
@@ -86,7 +87,7 @@ def test_courses_and_sidebar_assets_exist():
     assert "getInitialCourseSuggestions" in wv_text, "getInitialCourseSuggestions must be defined"
     assert "sidebarAskPanel" in wv_text, "sidebarAskPanel must be defined"
     assert "chatSidebarAskPanel" in wv_text, "chatSidebarAskPanel markup must be present"
-    assert "用户可能会提问的问题" in wv_text, "Follow-up questions title must be present"
+    assert "你可能会继续追问" in wv_text, "Follow-up questions title must be present"
     assert "猜你想问" in wv_text, "Suggested questions must be present"
 
     # 4. Verify workspace-controller.js event handling

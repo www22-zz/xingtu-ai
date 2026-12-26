@@ -175,6 +175,43 @@ def test_image_question_streams_augmented_markdown_and_records_image_ledger(tmp_
         assert len(captured) == 1
 
 
+@pytest.mark.parametrize('question,scope,grounded', [
+    ('读这张图片，告诉我两个输入单词、黄色格对应哪两个前缀。请只给一步提示。', 'default', False),
+    ('请读出图中两个前缀。', 'none', False),
+    ('结合教材解释图中树状数组的前缀和。', 'default', True),
+    ('看图解释树状数组的前缀和。', 'explicit', True),
+])
+def test_image_uses_only_requested_evidence(tmp_path, question, scope, grounded):
+    prompts = []
+    def upstream(request):
+        parts = json.loads(request.content)['messages'][-1]['content']
+        assert parts[-1]['type'] == 'image_url'
+        prompts.append(parts[0]['text'])
+        return sse_text('树状数组支持前缀和[1]。' if grounded else '从图中可见，黄色格对应 h 和 r。')
+
+    config = Config(data_dir=tmp_path/'data', api_key='test', image_model='mimo-v2.6-flash',
+                    image_base_url='https://image.invalid/v1', image_api_key='test')
+    app = create_app(config, provider=DeepSeekProvider(config, transport=httpx.MockTransport(upstream)))
+    with TestClient(app, base_url='http://127.0.0.1') as client:
+        headers = {'X-Xingtu-Token': client.get('/api/platform/bootstrap').json()['token']}
+        source = {'id': 'tree', 'title': '树状数组', 'quote': '树状数组支持前缀和。', 'keywords': ['树状数组', '前缀']}
+        app.state.platform.repo.put(app.state.platform.scope('course-default'), 'source', 'tree', source, 0)
+        media = client.post('/api/learning/media/upload?name=dp.png', content=b'controlled-image',
+                            headers={**headers, 'Content-Type': 'image/png'}).json()['result']
+        payload = {'question': question, 'media': [{'id': media['id'], 'version': media['version']}],
+                   'scopeKind': scope, 'sources': [source]}
+        if not grounded and scope == 'default':
+            payload['documentIds'] = ['synced-doc']
+        response = client.post('/api/learning/chat/respond', json=payload, headers=headers)
+        assert response.status_code == 200, response.text[:300]
+        result = response.json()['result']
+        assert len(prompts) == 1
+        assert ('树状数组支持前缀和' in prompts[0]) == grounded
+        assert result['sources'] == (['tree'] if grounded else [])
+        if not grounded:
+            assert prompts[0] == question and result['verification'] == 'image-not-course-verified'
+
+
 def test_unconfigured_image_chat_reports_error_without_calling_model(client):
     response = client.post('/api/learning/chat/respond', headers=client.platform_headers, json={'question': 'test', 'media': [{'id': 'missing', 'version': 1}]})
     assert response.status_code == 400

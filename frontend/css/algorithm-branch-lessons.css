@@ -1,0 +1,22 @@
+.ls-word-search span {position:relative}
+.ls-word-search span small {position:absolute;right:5%;top:0;font-size:11px}
+.ls-word-search [data-pick] {padding:0;aspect-ratio:1;font:600 19px Consolas,monospace}
+.ls-pal-table {
+  display:grid;grid-template-columns:1.5fr repeat(var(--size),minmax(0,1fr));
+  width:min(100%,calc((var(--size) + 1.5) * 44px));align-items:center;gap:3px
+}
+.ls-pal-table i {font:14px Consolas,"Microsoft YaHei",sans-serif;color:#adcaed}
+.ls-pal-table b {display:grid;place-items:center;aspect-ratio:1;border-radius:5px;color:#84a9d7;background:#203857}
+.ls-pal-table .empty {background:transparent}
+.ls-pal-table .yes {color:#94f9dc;background:#194b49}
+.ls-keypad {display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:min(310px,100%)}
+.ls-keypad b {border:1px solid #446185;background:#193454;border-radius:10px;display:grid;font:600 21px/1.25 Consolas,monospace;padding:5px}
+.ls-keypad small {letter-spacing:.15em;font-size:14px}
+.ls-pal-table .now,.ls-keypad .now {background:#ffdc82;color:#20202a}
+.ls-balance line {stroke:#355276;stroke-dasharray:2 3}
+.ls-balance text {text-anchor:middle;fill:#cae3fa;font:10px Consolas,monospace}
+.ls-balance polyline {stroke:#66d8ba;fill:none;stroke-width:1.5}
+.ls-balance circle {fill:#ffdc82}
+.ls-sum-bar {width:min(100%,580px);display:flex;gap:2px}
+.ls-sum-bar>* {padding:9px 0;background:#15554c;border:1px solid #45ae9b;border-radius:6px;color:#b2ffde;min-width:1.1em}
+.ls-sum-bar span {background:#13243b;border:1px dashed #8eadd4;color:#bed8eb}

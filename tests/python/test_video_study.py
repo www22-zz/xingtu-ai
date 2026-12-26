@@ -35,7 +35,7 @@ def mp4(tmp_path_factory):
     return target.read_bytes()
 
 
-def test_video_study_persists_audio_and_visual_evidence_and_indexes_result(tmp_path, mp4):
+def test_video_study_persists_audio_and_visual_evidence_and_indexes_result(tmp_path, mp4, verify_media_index):
     config = Config(data_dir=tmp_path/'app', api_key='test-text', audio_api_key='test-audio',
                     audio_base_url='https://audio.invalid/v1', require_local_token=True)
     received = []
@@ -127,6 +127,14 @@ def test_video_study_persists_audio_and_visual_evidence_and_indexes_result(tmp_p
                              json={'query': 'violet kangaroo', 'mode': 'lexical'})
         assert result.status_code == 200, result.text
         assert imported['documentId'] in result.text and 'violet kangaroo' in result.text.lower()
+        verify_media_index(client, headers, post, value, '13 × 7', 'violet kangaroo')
+
+        received.clear()
+        visuals = post('video-summary', {**request, 'task': 'visuals', 'maxCalls': 1, 'operationId': 'only-visuals'})
+        row = wait(lambda: client.get(prefix+'result?id='+visuals['id'], headers=headers).json()['result']['content'],
+                   {'completed', 'failed', 'unknown'})
+        assert row['status'] == 'completed' and received == [MODEL]
+        assert [stage['kind'] for stage in row['videoStages']] == ['visuals']
 
         received.clear()
         video_status = 402

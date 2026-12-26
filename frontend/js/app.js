@@ -268,7 +268,7 @@
   const practiceStore=window.XingtuPracticeStore?.createStore({storage,accountId:window.XingtuAccountId||'local'});
   const practiceUI=window.XingtuPracticeView?.createPracticeView({store:practiceStore,client:practiceClient,toast,navigate:hash=>{location.hash=hash;}});
   const analysisUI=window.XingtuAnalysis?.create({client:practiceClient,store:practiceStore,navigate:hash=>{location.hash=hash;},accountId:window.XingtuAccountId||'local'});
-  titles.analysis='AI 学习分析';
+  titles.analysis='AI 学情分析';
   titles.courses='课程学习';
   titles.learn='课程学习';
   renders.learn=()=>'<div id="learnHub"></div>';
@@ -276,7 +276,7 @@
   renders.exam408=()=>'<div id="exam408Center"></div>';
   const coursesUI=window.XingtuCourses?.create({state,store,toast,ask,render,navigate:hash=>{location.hash=hash;}});
   renders.courses=()=>coursesUI?coursesUI.render():'<div class="courses-empty">课程模块加载中…</div>';
-  renders.analysis=()=>'<div class="view-heading"><div><h1>从练习，看见下一步。</h1><p>AI 学习分析 · 基于你的真实记录</p></div></div><div id="analysisModule"></div>';
+  renders.analysis=()=>'<div id="analysisModule"></div>';
   // analysis link is in static HTML
 
   const workbench=window.XingtuPlatform?.available?window.XingtuWorkbench?.create({state,store,toast}):null;
@@ -446,6 +446,7 @@
   function route(){const parts=location.hash.replace(/^#/,'').split('/');
     // Legacy learning entry points now forward to the confirmed three-tab shell.
     if(parts[0]==='space'&&parts[1]==='plan'){try{history.replaceState(null,'','#space/analysis/plans');}catch{}parts[1]='analysis';parts[2]='plans';parts.length=3;}
+    if(parts[0]==='space'&&parts[1]==='materials'&&parts[2]==='plan'){try{history.replaceState(null,'','#space/analysis/plans');}catch{}parts[1]='analysis';parts[2]='plans';parts.length=3;}
     if(parts[0]==='space'&&parts[1]==='materials'){try{history.replaceState(null,'','#space/learn');}catch{}parts[1]='learn';}
     if(parts[0]==='space'&&parts[1]==='courses'){try{history.replaceState(null,'','#space/learn/videos');}catch{}parts[1]='learn';parts[2]='videos';parts.length=3;}if(parts[0]==='space'&&parts[1]==='algorithms'){parts[1]='practice';parts[2]='hot100';if(location.hash!=='#space/practice/hot100'){try{history.replaceState(null,'','#space/practice/hot100');}catch{}}}
     if(parts[0]==='space'&&parts[1]==='library'&&parts[2]!=='manage'&&window.XingtuPlatform?.available)parts[1]='knowledge';const space=parts[0]==='space';$('#homePage').hidden=space;$('#spacePage').hidden=!space;document.body.classList.toggle('in-space',space);document.body.classList.toggle('in-ask',space&&state.view==='ask');if(space){state.view=titles[parts[1]]?parts[1]:'ask';syncEngineStatus();const activeView=state.view==='practice'?({hot100:'algorithms',exam408:'exams',legacy:'materials',foundation:'materials',interview:'materials',ai:'materials'})[parts[2]]||'materials':state.view==='courses'?'materials':state.view==='media'?'knowledge':state.view;$$('[data-view]').forEach(a=>{a.classList.toggle('active',a.dataset.view===activeView);a.dataset.view===activeView?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});render();void window.XingtuPlatform?.preloadLearningPages?.();document.title=`${titles[state.view]} · 星途`;if(!initialRoute){scrollTo({top:0,behavior:'instant'});$('#spaceContent').focus({preventScroll:true});}}else{document.title='星途 — 让知识，真正连起来';if(['possibilities','evidence','rhythm','learning-path'].includes(parts[0]))requestAnimationFrame(()=>document.getElementById(parts[0]).scrollIntoView());else if(!initialRoute)scrollTo({top:0,behavior:'instant'});}initialRoute=false;}
