@@ -461,6 +461,12 @@
     }
     return workspace.openSource(source);
   }
+  function focusChatInput(){
+    if(state.view!=='ask'||$('#spacePage')?.hidden)return;
+    const input=$('#chatInput');
+    if(!input||input.disabled)return;
+    try{input.focus({preventScroll:true});input.setSelectionRange(input.value.length,input.value.length);}catch{}
+  }
   function syncComposerQueueDom(focusEditId=''){
     const dock=$('#chatQueueDock');
     if(!dock||typeof renderQueueDockHtml!=='function')return;
@@ -505,7 +511,7 @@
       const input=$('#chatInput');
       if(input)input.value='';
       if(state.view!=='ask')location.hash='space/ask';
-      else syncComposerQueueDom();
+      else{syncComposerQueueDom();focusChatInput();}
       return true;
     }
     startAsk(clean,{fromQueue:false,sessionId:sid});
@@ -638,6 +644,7 @@
       if(state.view!=='ask')location.hash='space/ask';else render();
       if(state.view==='ask')renderHold={view:state.view,sessionId:requestContext.sessionId};
       chatScroll?.startAnswer(ai.id,requestContext.sessionId);
+      focusChatInput();
     }
     const thinkStart=Date.now();
     let thinkingDuration=null,thinkingCollapsed=false,thinkingAutoScroll=true,lastThinkingContent='',paintRafId=null,paintDirty=false,thinkTickId=null;
@@ -998,10 +1005,12 @@
           else{const item=list.find(entry=>String(entry.id)===String(itemId));if(item)item.text=nextText;}
           editingQueueId='';
           syncComposerQueueDom();
+          focusChatInput();
         }else if(event.key==='Escape'){
           event.preventDefault();
           editingQueueId='';
           syncComposerQueueDom();
+          focusChatInput();
         }
         return;
       }
@@ -1064,16 +1073,19 @@
         else{const item=(queuedAsks.get(sid)||[]).find(entry=>String(entry.id)===itemId);if(item)item.text=nextText;}
         editingQueueId='';
         syncComposerQueueDom();
+        focusChatInput();
         return;
       }
       if('queueCancelEdit'in d){
         editingQueueId='';
         syncComposerQueueDom();
+        focusChatInput();
         return;
       }
       if(d.queueDelete){
         removeQueuedItem(String(state.sessionId||''),d.queueDelete);
         syncComposerQueueDom();
+        focusChatInput();
         return;
       }
       if('closeDialog'in d)b.closest('dialog').close();if(d.citation)openSource(sourceById(d.citation));if(d.document)showDocument(d.document);if('upload'in d)$('#fileInput').click();if(d.prompt)ask(d.prompt);
