@@ -74,7 +74,7 @@
       }).join('');
       var range = years.length ? years[0] + ' — ' + years[years.length - 1] : '';
       rt.target.innerHTML = `<div class="e4-root e4-past-hub e4-archive">
-        ${pageHead({ title: '历年真题', sub: sub, back: { href: ROUTES.home, label: '备考中心' }, actions: tabs })}
+        ${pageHead({ title: '历年真题', sub: sub, actions: tabs + '<a class="e4-drill-hub-back" href="' + ROUTES.home + '"><span aria-hidden="true">←</span> 备考中心</a>' })}
         <section class="e4-desk" aria-label="真题练习方式">
           <div class="e4-sky" aria-hidden="true">
             <canvas width="2000" height="1000"></canvas>

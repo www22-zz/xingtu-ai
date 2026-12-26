@@ -794,6 +794,31 @@
       renderAnalysis();
     }).catch(function (error) { if (guard(token)) renderFailure(error.message); });
   }
+  function plainPromptPreview(raw, maxLen) {
+    var text = String(raw || '')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<\/?(?:br|p|div|li|tr|h[1-6]|blockquote)\b[^>]*>/gi, ' ')
+      .replace(/<\/?(?:span|strong|em|b|i|u|code|pre|sub|sup|ul|ol|table|thead|tbody|th|td|hr|img|a)\b[^>]*>/gi, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+      .replace(/\s+/g, ' ')
+      .trim();
+    var limit = maxLen || 110;
+    return text.length > limit ? text.slice(0, limit) + '…' : text;
+  }
+  function formatAnalysisExamTitle(exam, mockIndex) {
+    var rawTitle = String((exam && (exam.title || exam.name)) || '').trim();
+    if (rawTitle && !/[a-z0-9]+-[a-z0-9-]+/i.test(rawTitle)) return rawTitle;
+    var yr = (exam && exam.exam_year) || (String((exam && exam.id) || '').match(/(?:^|[^0-9])(20\d{2})(?:[^0-9]|$)/) || [])[1];
+    if (yr && (exam.exam_year || exam.mode === 'past_exam' || exam.mode === 'past_paper' || /^past-/i.test(String(exam.id || '')))) {
+      return yr + ' 年真题';
+    }
+    return '模拟卷 ' + mockIndex;
+  }
   function renderAnalysis() {
     var data = state.analysis || {};
     var mastery = data.mastery || {}, review = data.review || {}, exams = data.exams || [];
@@ -824,30 +849,33 @@
         '<div class="e4-subject-links"><a class="e4-list-link" href="#space/learn/' + encodeURIComponent(subject.id) + '/graph">知识图谱</a>' +
         '<a class="e4-list-link" href="' + ROUTES.special + '/' + encodeURIComponent(subject.id) + '">专项练习</a></div></div>';
     }).join('');
-    var examRows = exams.slice(0, 6);
+    var examRows = exams.slice(0, 20);
+    var mockSeq = 0;
     var examHtml = examRows.length ? '<ul class="e4-list">' + examRows.map(function (exam) {
+      var isPast = Boolean(exam.exam_year || exam.mode === 'past_exam' || exam.mode === 'past_paper' || /^past-/i.test(String(exam.id || '')));
+      if (!isPast) mockSeq += 1;
+      var title = formatAnalysisExamTitle(exam, mockSeq);
       var action = exam.status === 'submitted' ? '查看报告' : (exam.status === 'running' ? '继续考试' : '进入考试');
       var href = exam.status === 'submitted' ? '#space/exam408/report/' + encodeURIComponent(exam.id) : '#space/exam408/paper/' + encodeURIComponent(exam.id);
       var score = exam.score != null ? '得分 ' + number(exam.score) + ' / ' + number(exam.total_score) : paperStatusLabel(exam.status);
-      return '<li class="e4-list-row"><div class="e4-list-main"><span class="e4-list-title">' + (exam.mode === 'ai_original' ? 'AI 原创卷' : '标准模拟卷') + ' · ' + escapeHtml(shortId(exam.id)) + '</span>' +
+      return '<li class="e4-list-row"><div class="e4-list-main"><span class="e4-list-title">' + escapeHtml(title) + '</span>' +
         '<span class="e4-meta">' + escapeHtml(score) + ' · ' + escapeHtml(fmtDateTime(exam.submitted_at || exam.created_at)) + '</span></div>' +
         '<a class="e4-list-link" href="' + href + '">' + action + '</a></li>';
     }).join('') + '</ul>' : emptyState('event_note', '还没有考试记录', '完成一次模拟考试后，这里会显示真实成绩。', '<a class="e4-btn e4-btn-primary" href="' + ROUTES.papers + '">去模拟考试</a>');
-    var reviewHtml = reviewList.length ? '<div class="e4-review-list">' + reviewList.slice(0, 10).map(function (item) {
+    var reviewHtml = reviewList.length ? '<div class="e4-review-list">' + reviewList.slice(0, 30).map(function (item) {
       var subject = item.courseId ? subjectByCourse(item.courseId) : courseBySubject(item.subject || '');
       var href = item.nodeId && item.courseId ? '#space/exam408/special/' + encodeURIComponent(item.courseId) + '/' + encodeURIComponent(item.nodeId) : (subject ? ROUTES.special + '/' + encodeURIComponent(subject.id) : ROUTES.special);
       return '<div class="e4-review-row"><div class="e4-review-main"><span class="e4-list-title">' + escapeHtml(item.nodeTitle || item.topic || '待巩固题') + '</span>' +
         '<span class="e4-meta">' + escapeHtml(subject ? subject.name : '408 题池') + ' · 错 ' + number(item.wrongCount) + ' 次 · 最近 ' + escapeHtml(fmtDate(item.lastAttempt && item.lastAttempt.createdAt)) + '</span>' +
-        '<span class="e4-review-prompt">' + escapeHtml(String(item.prompt || '').slice(0, 110)) + (String(item.prompt || '').length > 110 ? '…' : '') + '</span></div>' +
+        '<span class="e4-review-prompt">' + escapeHtml(plainPromptPreview(item.prompt, 110)) + '</span></div>' +
         '<a class="e4-list-link" href="' + href + '">去巩固</a></div>';
     }).join('') + '</div>' : emptyState('task_alt', '暂无待巩固错题', '完成练习或考试后，答错的题会在这里按真实记录汇总。', '<a class="e4-btn" href="' + ROUTES.special + '">去考点专项</a>');
     rt.target.innerHTML = '<div class="e4-root">' +
       pageHead({
         eyebrow: 'LEARNING DIAGNOSIS · REAL DATA',
         title: '备考学情分析',
-        back: { href: ROUTES.home, label: '备考中心' },
-        sub: '只汇总真实作答、试卷与待巩固错题；未学习显示未学习，不生成虚构 AI 诊断。',
-        actions: linkButton(ROUTES.papers, '开始模拟') + linkButton(ROUTES.special, '考点专项')
+        actions: linkButton(ROUTES.papers, '开始模拟') + linkButton(ROUTES.special, '考点专项') +
+          '<a class="e4-drill-hub-back" href="' + ROUTES.home + '"><span aria-hidden="true">←</span> 备考中心</a>'
       }) +
       '<div class="e4-metrics">' +
         metric('已交卷', submitted.length + ' 次', '真实判分报告', 'ok') +
@@ -858,13 +886,12 @@
       '<section class="e4-panel"><div class="e4-panel-head"><h2>四科画像</h2><span class="e4-meta">按课程与考点统计，未作答不预填</span></div>' +
         '<div class="e4-subject-grid">' + courseCards + '</div></section>' +
       '<div class="e4-analysis-grid">' +
-        '<section class="e4-panel"><div class="e4-panel-head"><h2>最近考试</h2><a class="e4-list-link" href="' + ROUTES.papers + '">全部</a></div>' + examHtml +
+        '<section class="e4-panel e4-analysis-card"><div class="e4-panel-head"><h2>最近考试</h2><a class="e4-list-link" href="' + ROUTES.papers + '">全部</a></div>' +
+          '<div class="e4-analysis-scroll">' + examHtml + '</div>' +
           (running.length ? '<p class="e4-footnote">' + running.length + ' 套考试进行中，服务器计时仍在继续。</p>' : '') + '</section>' +
-        '<section class="e4-panel"><div class="e4-panel-head"><h2>待巩固错题</h2><span class="e4-meta">按最近一次作答</span></div>' + reviewHtml + '</section>' +
-      '</div>' +
-      '<section class="e4-panel e4-note-panel"><div class="e4-panel-head"><h2>口径说明</h2></div>' +
-        '<p>掌握 = 最近一次作答满分；正确率 = 已评分且答对的题目 / 已作答题数。408 题池与课程题分开统计，考试与专项记录分别计入。</p>' +
-        '<p class="e4-meta">AI 诊断 / 自动归因未接入：本页不生成模型结论，也不推测未作答考点的水平。</p></section></div>';
+        '<section class="e4-panel e4-analysis-card"><div class="e4-panel-head"><h2>待巩固错题</h2><span class="e4-meta">按最近一次作答</span></div>' +
+          '<div class="e4-analysis-scroll">' + reviewHtml + '</div></section>' +
+      '</div></div>';
   }
 
   if (typeof document !== 'undefined') {

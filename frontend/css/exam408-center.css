@@ -927,7 +927,12 @@ body.e4-sitting-active .e4-root.e4-sit { padding-bottom: 0; }
 .e4-weak-row small { color: var(--e4-muted); font-size: 10.5px; white-space: nowrap; }
 .e4-weak-empty { margin: 8px 0; }
 .e4-subject-links { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
-.e4-analysis-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-bottom: 18px; align-items: start; }
+.e4-analysis-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-bottom: 18px; align-items: stretch; }
+.e4-analysis-card { display: flex; flex-direction: column; height: 430px; min-height: 0; }
+.e4-analysis-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 6px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(167, 179, 224, .32) transparent; }
+.e4-analysis-scroll::-webkit-scrollbar { width: 6px; }
+.e4-analysis-scroll::-webkit-scrollbar-thumb { background: rgba(167, 179, 224, .28); border-radius: 999px; }
+.e4-analysis-scroll::-webkit-scrollbar-track { background: transparent; }
 .e4-review-list { display: flex; flex-direction: column; gap: 2px; }
 .e4-review-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--e4-line); }
 .e4-review-row:last-child { border-bottom: 0; }
