@@ -66,9 +66,8 @@ def test_composer_web_search_copy_is_plain_opt_in() -> None:
     assert ">联网搜索</span>" in views
     assert "联网搜索已开启（结合互联网与课程知识库）" in views
     assert "开启联网搜索（结合互联网与课程知识库）" in views
-    # 开关状态只认严格 true；首次 undefined 不会渲染成开启，显式资料范围或仅资料模式下自动关闭联网。
-    assert "const webBlocked=Boolean(explicitLibraryScope||state.strictSources);" in views
-    assert "const webActive=Boolean(state.webSearch&&!webBlocked);" in views
+    # 开关状态只认严格 true；首次 undefined 不会渲染成开启，显式资料范围或仅资料模式下自动关闭联网但不锁定按钮。
+    assert "const webActive=Boolean(state.webSearch&&!explicitLibraryScope&&!state.strictSources);" in views
     assert 'aria-pressed="${webActive}"' in views
     # 旧文案不应残留（否则用户仍会以为默认混合检索）。
     for legacy in ("全网 + 课程知识库混合检索", "全网搜索已开启", "开启全网搜索", "联网获取最新信息"):
@@ -77,11 +76,10 @@ def test_composer_web_search_copy_is_plain_opt_in() -> None:
 
 def test_controller_defaults_web_search_off_and_toast_copy() -> None:
     controller = read(CONTROLLER)
-    # 首次进入 undefined 或任何非 true 值都归一为关闭；本页会话内用户开启仍保留。
+    # 首次进入 undefined 或任何非 true 值都归一为关闭；点击开关直接切换，不弹窗打扰。
     assert "if(state.webSearch!==true)state.webSearch=false;" in controller
-    assert "state.webSearch=!Boolean(state.webSearch);" in controller
-    assert "联网搜索已开启（课程知识库始终参与检索）" in controller
-    assert "联网搜索已关闭（课程知识库始终参与检索）" in controller
+    assert "const next=!Boolean(state.webSearch);" in controller
+    assert "if(next&&state.strictSources)state.strictSources=false;" in controller
     assert "全网搜索已开启" not in controller
 
 

@@ -176,18 +176,18 @@ function createWorkspace(ctx){
   }
   function toggleStrictSources(){
     const next=!Boolean(state.strictSources);
-    const turnedOffWeb=next&&Boolean(state.webSearch);
     state.strictSources=next;
-    if(turnedOffWeb)state.webSearch=false;
+    if(next&&state.webSearch)state.webSearch=false;
     persist();render();
-    toast(state.strictSources?(turnedOffWeb?'仅资料已开启（已自动关闭联网搜索）：只依据课程资料与系统指南回答，不联网、不补充外部知识':'仅资料已开启：只依据课程资料与系统指南回答，不联网、不补充外部知识'):'仅资料已关闭：结合课程资料回答，资料不足时可补充通用知识');
   }
   const actions={
     toggleWebSearch:()=>{
-      if(!state.webSearch&&state.strictSources){toast('已开启“仅资料”，请先在「资料范围」中关闭“仅资料”后再启用联网搜索');return;}
-      state.webSearch=!Boolean(state.webSearch);persist();render();toast(state.webSearch?'联网搜索已开启（课程知识库始终参与检索）':'联网搜索已关闭（课程知识库始终参与检索）');
+      const next=!Boolean(state.webSearch);
+      state.webSearch=next;
+      if(next&&state.strictSources)state.strictSources=false;
+      persist();render();
     },
-    toggleDeepThink:()=>{state.deepThink=!state.deepThink;persist();render();toast(state.deepThink?'深度思考已开启：模型会先推理再回答，速度较慢':'深度思考已关闭：直接综合资料回答，更快');},
+    toggleDeepThink:()=>{state.deepThink=!state.deepThink;persist();render();},
     toggleStrictSources:()=>toggleStrictSources(),
     toggleStrict:()=>toggleStrictSources(),
     newSession:()=>{store.newSession();ctx.syncPendingState?.();render();},clearChat:()=>{store.newSession();ctx.syncPendingState?.();render();},refreshSuggestions:()=>{if(window.XueyaPromptRecs?.refresh)window.XueyaPromptRecs.refresh(state.sessionId);else state.suggestionOffset=((state.suggestionOffset||0)+4);render();},session:d=>{store.selectSession(d.session);ctx.syncPendingState?.();render();},

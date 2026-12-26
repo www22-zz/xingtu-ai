@@ -157,7 +157,8 @@ test('chat messages enforce allowed links, show notices/links and suppress sugge
   assert.doesNotMatch(off,/data-toggle-strict/);
   const on=viewsFor({...stateFor(),strictSources:true}).renders.chat();
   assert.match(on,/data-library-chat-scope/);assert.match(on,/data-strict-active="true"/);assert.match(on,/资料范围 · 仅资料/);assert.match(on,/仅资料已开启/);
-  assert.match(on,/data-toggle-web-search[^>]*disabled/);
+  assert.match(on,/data-toggle-web-search[^>]*aria-pressed="false"/);
+  assert.doesNotMatch(on,/data-toggle-web-search[^>]*disabled/);
 
   const linkHtml=messageHtml({id:'m1',role:'ai',engine:'资料增强回答',answerStatus:'answered',text:'[允许](https://example.com/a) [拒绝](https://evil.example/x)',sources:[{id:'web-1',title:'网页',location:'https://example.com/a',url:'https://example.com/a',isWeb:true}]});
   assert.match(linkHtml,/<a href="https:\/\/example\.com\/a"/);assert.doesNotMatch(linkHtml,/href="https:\/\/evil\.example/);
@@ -207,13 +208,14 @@ test('controller toggles strict sources and clears removed document ids from sta
     state.webSearch=true;
     workspace.handleClick({dataset:{toggleStrict:''}});
     assert.equal(state.strictSources,true);assert.equal(state.webSearch,false,'enabling strict auto-disables webSearch');
-    assert.match(toasts.at(-1),/仅资料已开启/);assert.match(toasts.at(-1),/不联网/);assert.match(toasts.at(-1),/不补充外部知识/);
+    assert.equal(toasts.length,0,'toggles stay quiet without toast spam');
     workspace.handleClick({dataset:{toggleWebSearch:''}});
-    assert.equal(state.webSearch,false,'webSearch stays off while strictSources is enabled');
+    assert.equal(state.webSearch,true,'clicking webSearch switches directly without locking');
+    assert.equal(state.strictSources,false,'enabling webSearch auto-disables strictSources');
     workspace.handleClick({dataset:{toggleStrictSources:''}});
-    assert.equal(state.strictSources,false);assert.match(toasts.at(-1),/仅资料已关闭/);
-    workspace.handleClick({dataset:{toggleWebSearch:''}});
-    assert.equal(state.webSearch,true,'webSearch can be enabled once strictSources is off');
+    assert.equal(state.strictSources,true);assert.equal(state.webSearch,false);
+    workspace.handleClick({dataset:{toggleStrictSources:''}});
+    assert.equal(state.strictSources,false);
     workspace.removeDocumentFromScopes('doc-1');
     assert.deepEqual(state.selectedDocuments,['doc-2']);
     assert.deepEqual(state.sessions[0].scopeDocumentIds,['doc-2']);

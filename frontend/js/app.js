@@ -875,10 +875,8 @@
         if(session)void window.XueyaLibraryChatScope?.open({scope:session.libraryScope,strictSources:Boolean(state.strictSources),startsNewChat:Boolean(state.messages.length),escape:e,onApply(scope,options){
           if(state.sessionId!==session.id)return;
           const nextStrict=options&&typeof options.strictSources==='boolean'?options.strictSources:Boolean(state.strictSources);
-          const strictChanged=nextStrict!==Boolean(state.strictSources);
-          const turnedOffWeb=nextStrict&&Boolean(state.webSearch);
           state.strictSources=nextStrict;
-          if(turnedOffWeb)state.webSearch=false;
+          if(nextStrict&&state.webSearch)state.webSearch=false;
           const changed=JSON.stringify(session.libraryScope||{mode:'auto'})!==JSON.stringify(scope);
           const target=changed&&state.messages.length?store.newSession():session;
           if(changed){
@@ -887,7 +885,6 @@
             try{localStorage.removeItem((window.XueyaDataKey||((key)=>key))('xueya-c-learning:'+state.courseId+':scope:'+target.id));}catch{}
           }
           state.mode='ask';persist();render();
-          if(strictChanged)toast(nextStrict?(turnedOffWeb?'仅资料已开启（已自动关闭联网搜索）：只依据课程资料与系统指南回答':'仅资料已开启：只依据课程资料与系统指南回答，不联网、不补充外部知识'):'仅资料已关闭：结合课程资料回答，资料不足时可补充通用知识');
           $('[data-library-chat-scope]')?.focus();
         }});
         return;

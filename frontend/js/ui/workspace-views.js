@@ -154,10 +154,9 @@ function createViews(ctx,base){
     const explicitLibraryScope=libraryScope?.mode==='libraries'||libraryScope?.mode==='files';
     const baseScopeLabel=libraryScope?.mode==='libraries'?`${libraryScope.libraryIds.length} 个资料库`:libraryScope?.mode==='files'?`${libraryScope.files.length} 份文件`:'资料范围';
     const libraryLabel=state.strictSources?`${baseScopeLabel} · 仅资料`:baseScopeLabel;
-    const webBlocked=Boolean(explicitLibraryScope||state.strictSources);
-    const webActive=Boolean(state.webSearch&&!webBlocked);
-    const webTitle=state.strictSources?'仅资料模式下不联网，请先在「资料范围」中关闭仅资料':explicitLibraryScope?'指定资料范围时仅检索所选资料':state.webSearch?'联网搜索已开启（结合互联网与课程知识库）':'开启联网搜索（结合互联网与课程知识库）';
-    const scopeTitle=state.strictSources?'仅资料已开启：只依据课程资料与系统指南回答，不联网、不补充外部知识':'选择资料范围，或开启仅资料（严格依据课程/指南回答，不联网、不补充外部知识）';
+    const webActive=Boolean(state.webSearch&&!explicitLibraryScope&&!state.strictSources);
+    const webTitle=explicitLibraryScope?'指定资料范围时仅检索所选资料':webActive?'联网搜索已开启（结合互联网与课程知识库）':'开启联网搜索（结合互联网与课程知识库）';
+    const scopeTitle=state.strictSources?'仅资料已开启：只依据课程资料与系统指南回答，不联网、不补充外部知识':'选择资料范围（默认自动），也可按需开启仅在资料内提问';
     const noteText=currentPending?'生成中 · 可继续输入排队追加或新建对话':(getAttachments().length&&!window.XueyaPlatform?.available?'启动本地服务后可发送附件':'');
     const voice=ctx.getVoiceState?.()||{phase:'idle'},recording=voice.phase==='recording',voiceBusy=['requesting','recording','transcribing'].includes(voice.phase),locked=currentPending||voiceBusy;
     const mic='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg>';
@@ -174,7 +173,7 @@ function createViews(ctx,base){
         `<div class="composer-tools">`+
           `<button type="button" class="composer-icon-button composer-add p-1.5 rounded-lg hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface transition-colors" data-add-images aria-label="添加文件或图片" title="添加文件或图片（PDF、Word、TXT、Markdown）" ${locked?'disabled':''}>${plusIcon}</button>`+
           `<button type="button" class="composer-icon-button composer-mic p-1.5 rounded-lg hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface transition-colors ${recording?'is-recording':''}" data-add-audio aria-label="${recording?'停止录音并识别':voice.phase==='transcribing'?'正在识别语音':'开始录音'}" title="录音停止后识别为文字，核对后发送" aria-pressed="${recording}" ${currentPending||['requesting','transcribing'].includes(voice.phase)?'disabled':''}>${recording?'<span class="record-stop" aria-hidden="true"></span>':mic}</button>`+
-          `<button type="button" class="composer-web ${webActive?'is-active':''}" data-toggle-web-search aria-label="联网搜索（开启后结合互联网与课程知识库）" title="${webTitle}" aria-pressed="${webActive}" ${locked||webBlocked?'disabled':''}>`+
+          `<button type="button" class="composer-web ${webActive?'is-active':''}" data-toggle-web-search aria-label="联网搜索（开启后结合互联网与课程知识库）" title="${webTitle}" aria-pressed="${webActive}" ${locked||explicitLibraryScope?'disabled':''}>`+
             `<span class="text-sm">🌐</span> <span class="web-search-text">联网搜索</span>`+
           `</button>`+
           `<button type="button" class="composer-web composer-fast ${state.deepThink?'is-active':''}" data-toggle-deep-think aria-label="深度思考" title="${state.deepThink?'深度思考已开启：模型先推理再回答，速度较慢':'开启深度思考：模型先推理再回答，适合复杂问题'}" aria-pressed="${Boolean(state.deepThink)}" ${locked?'disabled':''}>`+

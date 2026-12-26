@@ -16,22 +16,49 @@ async function open({scope,strictSources=false,onApply,startsNewChat=false,escap
   const opener=document.activeElement;
   const controller=new AbortController();
   const hasRemoteScope=Boolean(root.XueyaPlatform?.personalLibraryScope&&root.XueyaPlatform?.token);
+  const initialMode=hasRemoteScope&&(scope?.mode==='libraries'||scope?.mode==='files')?scope.mode:'auto';
   const dialog=document.createElement('dialog');
   dialog.id='libraryChatScope';
   dialog.className='editor-dialog library-chat-scope';
   dialog.setAttribute('aria-labelledby','libraryChatScopeTitle');
   dialog.innerHTML=`<form class="library-chat-scope-form">
-    <header><h2 id="libraryChatScopeTitle">资料范围与回答边界</h2><button type="button" class="subtle-button" data-close-scope aria-label="关闭">×</button></header>
-    <label class="library-chat-scope-strict" style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--line,#d8deeb);border-radius:12px;cursor:pointer;">
-      <input type="checkbox" name="strictSources" data-scope-strict ${strictSources?'checked':''} style="margin-top:3px">
-      <span><strong style="display:block;font-size:13px">仅依据所选资料（严格模式）</strong><small style="display:block;font-size:12px;opacity:.8;margin-top:2px">只依据课程资料与系统指南回答，自动关闭联网搜索，不补充外部知识</small></span>
+    <header class="lcs-header">
+      <div>
+        <h2 id="libraryChatScopeTitle">资料范围</h2>
+        <p class="lcs-subtitle">不限定时默认自动检索，也可指定资料库或文件范围</p>
+      </div>
+      <button type="button" class="lcs-close" data-close-scope aria-label="关闭">×</button>
+    </header>
+    ${hasRemoteScope?`<div class="lcs-segment" role="radiogroup" aria-label="检索范围">
+      <label class="lcs-seg-item"><input type="radio" name="mode" value="auto" ${initialMode==='auto'?'checked':''}><span>自动</span></label>
+      <label class="lcs-seg-item"><input type="radio" name="mode" value="libraries" ${initialMode==='libraries'?'checked':''}><span>指定资料库</span></label>
+      <label class="lcs-seg-item"><input type="radio" name="mode" value="files" ${initialMode==='files'?'checked':''}><span>指定文件</span></label>
+    </div>`:`<input type="hidden" name="mode" value="auto">`}
+    <div class="library-chat-scope-choices" aria-label="可选资料">${hasRemoteScope?'':'<p class="lcs-hint-box">本地模式下自动使用当前课程已选资料范围。</p>'}</div>
+    <label class="lcs-strict-row">
+      <input type="checkbox" class="lcs-strict-input" name="strictSources" data-scope-strict ${strictSources?'checked':''}>
+      <span class="lcs-strict-switch" aria-hidden="true"></span>
+      <span class="lcs-strict-copy">
+        <strong>仅在资料内提问 <em class="lcs-opt-tag">可选</em></strong>
+        <small>不选为自动模式；勾选后仅依据所选资料与系统指南作答，不补充外部知识</small>
+      </span>
     </label>
-    ${hasRemoteScope?'<label class="form-field">检索方式<select name="mode"><option value="auto">自动</option><option value="libraries">指定资料库</option><option value="files">指定文件</option></select></label><div class="library-chat-scope-choices" aria-label="可选资料"></div>':'<input type="hidden" name="mode" value="auto"><div class="library-chat-scope-choices" aria-label="可选资料">本地模式下使用当前已选课程资料范围。</div>'}
     <p class="library-chat-scope-status" role="status"></p>
-    <footer>${startsNewChat&&hasRemoteScope?'<small>变更资料范围会开启新对话；仅切换“仅资料”不重置当前对话。</small>':''}<button type="submit" class="button button-blue">应用设置</button></footer>
+    <footer class="lcs-footer">
+      <small class="lcs-footer-note">${startsNewChat&&hasRemoteScope?'变更资料库或文件范围将开启新对话':''}</small>
+      <div class="lcs-footer-actions">
+        <button type="button" class="lcs-btn-cancel" data-close-scope>取消</button>
+        <button type="submit" class="lcs-btn-confirm">确定</button>
+      </div>
+    </footer>
   </form>`;
   document.body.append(dialog);
-  const form=dialog.querySelector('form'),mode=form.elements.mode,strictBox=form.elements.strictSources;
+  const form=dialog.querySelector('form'),strictBox=form.elements.strictSources;
+  const getMode=()=>{
+    if(!hasRemoteScope)return 'auto';
+    const checked=form.querySelector('input[name="mode"]:checked');
+    return checked?checked.value:'auto';
+  };
   const choices=dialog.querySelector('.library-chat-scope-choices');
   const status=dialog.querySelector('.library-chat-scope-status');
   const selectedLibraries=new Set(scope?.libraryIds||[]);
@@ -40,11 +67,10 @@ async function open({scope,strictSources=false,onApply,startsNewChat=false,escap
   let loadFailed=false;
   let renderId=0;
   const fileCache=new Map();
-  if(hasRemoteScope)mode.value=scope?.mode||'auto';
 
   async function filesInto(detail,base,revision){
     const list=detail.querySelector('.library-chat-scope-files');
-    list.textContent='正在读取文件…';
+    list.innerHTML='<p class="lcs-loading">正在读取文件…</p>';
     try{
       if(!fileCache.has(base.id))fileCache.set(base.id,read('catalog',new URLSearchParams({courseId:base.courseId||base.id}),controller.signal));
       const result=await fileCache.get(base.id);
@@ -52,11 +78,11 @@ async function open({scope,strictSources=false,onApply,startsNewChat=false,escap
       const documents=(result.documents||[]).filter(doc=>!doc.archived&&doc.sourceCount>0&&doc.reviewReady!==false&&!doc.review?.pendingPages?.length&&doc.originalAvailable!==false);
       list.innerHTML=documents.length?documents.map(doc=>{
         const key=JSON.stringify([base.id,doc.id]);
-        return `<label><input type="checkbox" data-file="${e(key)}" ${selectedFiles.has(key)?'checked':''}> ${e(doc.name)}</label>`;
-      }).join(''):'<p>暂无可问答文件。</p>';
+        return `<label class="lcs-check-row"><input type="checkbox" data-file="${e(key)}" ${selectedFiles.has(key)?'checked':''}><span class="lcs-row-name">${e(doc.name)}</span></label>`;
+      }).join(''):'<p class="lcs-empty">暂无可问答文件</p>';
     }catch{
       fileCache.delete(base.id);
-      if(list.isConnected)list.textContent='无法读取文件，收起后可重试。';
+      if(list.isConnected)list.innerHTML='<p class="lcs-empty">无法读取文件，收起后可重试</p>';
       delete detail.dataset.loaded;
     }
   }
@@ -64,19 +90,20 @@ async function open({scope,strictSources=false,onApply,startsNewChat=false,escap
   function draw(){
     const revision=++renderId;
     status.textContent='';
-    if(mode.value==='auto'){
-      choices.textContent='由 AI 按问题决定是否查找资料。';
+    const currentMode=getMode();
+    if(currentMode==='auto'){
+      choices.innerHTML='<p class="lcs-hint-box">自动模式：AI 会按问题自动决定是否检索课程资料，并正常结合通用知识解答。</p>';
       return;
     }
     if(!bases.length){
-      choices.textContent=loadFailed?'无法加载资料库。':'还没有可选资料库。';
+      choices.innerHTML=`<p class="lcs-hint-box">${loadFailed?'无法加载资料库，请稍后重试。':'还没有可选的个人资料库。'}</p>`;
       return;
     }
-    if(mode.value==='libraries'){
-      choices.innerHTML=bases.map(base=>`<label><input type="checkbox" data-library="${e(base.id)}" ${selectedLibraries.has(base.id)?'checked':''}> ${e(base.name)} <small>${Number(base.documentCount)||0} 份</small></label>`).join('');
+    if(currentMode==='libraries'){
+      choices.innerHTML=`<div class="lcs-list">${bases.map(base=>`<label class="lcs-check-row"><input type="checkbox" data-library="${e(base.id)}" ${selectedLibraries.has(base.id)?'checked':''}><span class="lcs-row-name">${e(base.name)}</span><span class="lcs-count-badge">${Number(base.documentCount)||0} 份</span></label>`).join('')}</div>`;
       return;
     }
-    choices.innerHTML=bases.map(base=>`<details data-base="${e(base.id)}"><summary>${e(base.name)} <small>${Number(base.documentCount)||0} 份</small></summary><div class="library-chat-scope-files"></div></details>`).join('');
+    choices.innerHTML=`<div class="lcs-list">${bases.map(base=>`<details class="lcs-group" data-base="${e(base.id)}"><summary class="lcs-group-summary"><span class="lcs-row-name">${e(base.name)}</span><span class="lcs-count-badge">${Number(base.documentCount)||0} 份</span></summary><div class="library-chat-scope-files"></div></details>`).join('')}</div>`;
     for(const detail of choices.querySelectorAll('details')){
       const base=bases.find(item=>item.id===detail.dataset.base);
       detail.addEventListener('toggle',()=>{
@@ -90,7 +117,7 @@ async function open({scope,strictSources=false,onApply,startsNewChat=false,escap
 
   form.addEventListener('change',event=>{
     const input=event.target;
-    if(input===mode){draw();return;}
+    if(input.name==='mode'){draw();return;}
     if(input.dataset.library){
       if(input.checked)selectedLibraries.add(input.dataset.library);
       else selectedLibraries.delete(input.dataset.library);
@@ -110,20 +137,22 @@ async function open({scope,strictSources=false,onApply,startsNewChat=false,escap
       onApply(scope||{mode:'auto'},{strictSources:nextStrict});
       return;
     }
+    const currentMode=getMode();
     const allowed=new Set(bases.map(base=>base.id));
     const libraryIds=[...selectedLibraries].filter(id=>allowed.has(id));
     const files=[...selectedFiles.values()].filter(file=>allowed.has(file.libraryId));
-    if(mode.value==='libraries'&&(!libraryIds.length||libraryIds.length>12)){
-      status.textContent='请选择 1–12 个资料库。';return;
+    if(currentMode==='libraries'&&(!libraryIds.length||libraryIds.length>12)){
+      status.textContent='请至少选择 1 个资料库（最多 12 个）。';return;
     }
-    if(mode.value==='files'&&(!files.length||files.length>100||new Set(files.map(file=>file.libraryId)).size>12)){
-      status.textContent='请选择 1–100 份文件，最多来自 12 个资料库。';return;
+    if(currentMode==='files'&&(!files.length||files.length>100||new Set(files.map(file=>file.libraryId)).size>12)){
+      status.textContent='请至少选择 1 份文件（最多 100 份，来自 12 个以内资料库）。';return;
     }
-    const next=mode.value==='libraries'?{mode:'libraries',libraryIds}:mode.value==='files'?{mode:'files',files}:{mode:'auto'};
+    const next=currentMode==='libraries'?{mode:'libraries',libraryIds}:currentMode==='files'?{mode:'files',files}:{mode:'auto'};
     dialog.close();
     onApply(next,{strictSources:nextStrict});
   });
-  dialog.querySelector('[data-close-scope]').onclick=()=>dialog.close();
+  for(const btn of dialog.querySelectorAll('[data-close-scope]'))btn.onclick=()=>dialog.close();
+  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
   dialog.addEventListener('close',()=>{controller.abort();dialog.remove();opener?.focus({preventScroll:true});},{once:true});
   dialog.showModal();
   if(!hasRemoteScope)return;
