@@ -153,47 +153,27 @@
 
     /* ---------- Today's plan ---------- */
 
-    function planLink(label) {
-      return escape(label) + '<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>';
-    }
-
     function renderPlan() {
       const section = document.querySelector('#stitchTodaySection');
       const tasksNode = document.querySelector('#stitchTodayTasks');
       const countNode = document.querySelector('#stitchTodayCount');
-      const link = document.querySelector('#stitchTodayPlanLink');
-      if (!section || !tasksNode || !countNode || !link) return;
+      if (!section || !tasksNode || !countNode) return;
       if (state.view !== 'overview' || !available()) {
         section.hidden = true;
         return;
       }
-      section.hidden = false;
-      link.href = '#space/analysis/plans';
-
-      if (!planLoaded) {
-        countNode.textContent = '…';
-        tasksNode.innerHTML = '<p class="sidebar-empty"><strong>正在同步今日计划</strong>马上就好。</p>';
-        link.innerHTML = planLink('打开学习计划');
-        return;
-      }
+      section.hidden = !planLoaded || !plan;
+      if (section.hidden) return;
       if (planFailed) {
         countNode.textContent = '—';
-        tasksNode.innerHTML = '<p class="sidebar-empty"><strong>今日计划暂未同步</strong>学习服务暂时不可用。<button type="button" class="sidebar-inline-action" data-sidebar-retry-plan>重新同步</button></p>';
-        link.innerHTML = planLink('打开学习计划');
-        return;
-      }
-      if (!plan) {
-        countNode.textContent = '0/0';
-        tasksNode.innerHTML = '<p class="sidebar-empty"><strong>还没有学习计划</strong>先定一个今天能完成的小目标。</p>';
-        link.innerHTML = planLink('制定学习计划');
+        tasksNode.innerHTML = '<p class="sidebar-empty">今日任务暂未同步。<button type="button" class="sidebar-inline-action" data-sidebar-retry-plan>重新同步</button></p>';
         return;
       }
       const day = (plan.days || []).find(item => item.date === todayKey());
       const tasks = Array.isArray(day?.tasks) ? day.tasks : [];
       if (!tasks.length) {
         countNode.textContent = '0/0';
-        tasksNode.innerHTML = '<p class="sidebar-empty"><strong>今天没有安排任务</strong>可以提前看看后续安排。</p>';
-        link.innerHTML = planLink('查看完整计划');
+        tasksNode.innerHTML = '<p class="sidebar-empty"><strong>今天没有安排任务</strong>可以回顾近期的错题。</p>';
         return;
       }
       const done = tasks.filter(task => task.completed).length;
@@ -207,7 +187,6 @@
           '</span>' +
         '</label>'
       )).join('');
-      link.innerHTML = planLink('查看完整计划');
     }
 
     function loadPlan(force) {
@@ -261,7 +240,7 @@
         planFailed = false;
         planAt = Date.now();
         renderPlan();
-        toast?.('已同步到我的计划');
+        toast?.('今日任务已更新');
       } catch (error) {
         input.checked = !input.checked;
         input.disabled = false;

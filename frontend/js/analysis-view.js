@@ -7,13 +7,13 @@
   const active=job=>job&&['queued','running','cancelling'].includes(job.status);
   const date=value=>new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
   const range=filters=>`${filters.days?'最近 '+filters.days+' 天':'全部历史'} · ${categoryNames[filters.category]||'已归档题库'}`;
-  const errors={AI_UNAVAILABLE:'AI 暂不可用，请检查服务设置后再试。',AUTH_REQUIRED:'请重新登录原账号后查看分析。',LOGIN_REQUIRED:'登录已过期，请重新登录。',
+  const errors={EXAM_AI_FORBIDDEN:'模拟考试仍在计时，暂时无法生成或查看学情报告。请在所有进行中的考试交卷或到期后，点击右侧「刷新」。',AI_UNAVAILABLE:'AI 暂不可用，请检查服务设置后再试。',AUTH_REQUIRED:'请重新登录原账号后查看分析。',LOGIN_REQUIRED:'登录已过期，请重新登录。',
     ANALYSIS_BUSY:'已有分析或追问正在进行，请等待完成。',ANALYSIS_NO_RECORDS:'这个范围还没有练习记录。先完成几道题，或扩大分析范围。',
     ANALYSIS_INVALID_RESPONSE:'AI 返回的报告不完整，本次没有保存报告。',ANALYSIS_INVALID_REFERENCE:'AI 引用了范围以外的题目，本次没有保存报告。',
     AI_TRUNCATED:'AI 回复未完整生成，本次没有保存报告。',JOB_TIMEOUT:'AI 服务未在规定时间内完成，请核对调用结果。',AI_RUN_TIMEOUT:'本次分析超过运行时限，请核对调用结果。',AI_COST_BUDGET_EXCEEDED:'本次分析超出已设置的调用预算。',AI_PRICING_REQUIRED:'服务尚未配置预算所需的模型价格。'};
 
   function create({client,store,navigate,accountId='local'}={}){
-    let node=null,timer=null,reports=[],report=null,job=null,available=true,loading=false,submitting=false,submittingKind=null,pendingFilters=null,pendingCreatedAt=null,message='',draft='',selection={days:7,category:'all',includeNotes:true},activeTab='report',planUI=null,frameworkUI=null;
+    let node=null,timer=null,reports=[],report=null,job=null,available=true,loading=false,submitting=false,submittingKind=null,pendingFilters=null,pendingCreatedAt=null,message='',draft='',selection={days:7,category:'all',includeNotes:true},activeTab='report',frameworkUI=null;
     let generation=0,pending=null;
     function sourceHTML(snapshot){
       const sources=snapshot.activitySources;if(!sources?.evidence?.length&&!snapshot.scheduleWindow)return '';
@@ -25,7 +25,8 @@
     function remember(value){pending=value;try{if(value)sessionStorage.setItem(pendingKey,JSON.stringify(value));else sessionStorage.removeItem(pendingKey);}catch{}}
     const errorText=error=>errors[error.code||error.message]||'连接暂时中断。恢复连接后可重新加载，已提交的任务会继续保留。';
     const button=(text,action,attributes='',primary=false)=>`<button type="button" class="button button-small ${primary?'button-blue':'button-outline'}" data-analysis-action="${action}" ${attributes}>${text}</button>`;
-    const busy=()=>loading||submitting||active(job);
+    const examBlocked=()=>message===errors.EXAM_AI_FORBIDDEN;
+    const busy=()=>examBlocked()||loading||submitting||active(job);
     const isAnalyzingReport=()=>Boolean((submitting&&submittingKind==='report')||(active(job)&&job.type!=='practice-analysis-chat'));
     function courseLink(q){
       if(!q.courseId||!q.nodeId)return '<a class="button button-small button-outline" href="#space/review">查看错题本</a>';
@@ -236,13 +237,6 @@
       if(!node?.isConnected)return;
       const working=busy();
       const heading = '<header class="diagnosis-heading"><h1>AI 学情分析</h1></header>';
-      if(activeTab==='plan'){
-        if(node.querySelector('#planSubmodule'))return;
-        node.innerHTML = '<div id="planSubmodule"></div>';
-        if(!planUI && window.XingtuPlan) planUI = window.XingtuPlan.create({toast:window.toast, navigate});
-        planUI?.mount(node.querySelector('#planSubmodule'));
-        return;
-      }
       if(activeTab==='framework'){
         node.innerHTML = '<div id="frameworkSubmodule"></div>';
         if(!frameworkUI && window.XingtuFramework) frameworkUI = window.XingtuFramework.create({toast:window.toast, navigate});
@@ -255,7 +249,7 @@
       node.innerHTML = heading + `<div class="diagnosis-layout">
         <main class="diagnosis-output">
           <div class="analysis-status text-xs text-on-surface-variant" role="status" aria-live="polite">${loading?'正在读取分析记录…':active(job)?escape(job.progress?.label||'任务已提交，AI 正在准备分析；离开页面后仍会继续。') :''}</div>
-          ${message?`<div class="p-3 rounded-xl bg-error-container/40 text-error text-xs" role="alert">${escape(message)}</div>`:''}
+          ${message?`<div class="p-3 rounded-xl bg-error-container/40 text-error text-xs" role="alert">${escape(message)}${examBlocked()?' <a class="underline" href="#space/exam408/papers">返回模拟考试 →</a>':''}</div>`:''}
           ${pending&&!active(job)?`<div class="p-3 rounded-xl bg-secondary-fixed/50 text-xs flex items-center justify-between"><span>上一次提交尚未收到明确回执。</span>${button('核对原任务','recover',submitting?'disabled':'')}</div>`:''}
           ${reportHTML()}
         </main>
@@ -340,7 +334,7 @@
       selection={days,category:categoryNames[category]?category:'all',includeNotes};
       draft='';render();
     }
-    function schedule(){clearTimeout(timer);if(node?.isConnected&&active(job))timer=setTimeout(poll,1500);}
+    function schedule(){clearTimeout(timer);if(node?.isConnected&&!examBlocked()&&active(job))timer=setTimeout(poll,1500);}
     async function poll(){
       if(!node?.isConnected||!active(job))return;
       const version=generation;
@@ -417,14 +411,14 @@
       navigate('#space/practice/'+category);
     }
     return {
-      unmount(){planUI?.unmount?.();frameworkUI?.unmount?.();generation++;clearTimeout(timer);node=null;loading=false;submitting=false;submittingKind=null;},
+      unmount(){frameworkUI?.unmount?.();generation++;clearTimeout(timer);node=null;loading=false;submitting=false;submittingKind=null;},
       mount(target){
-        activeTab=location.hash.split('/')[2]==='plans'?'plan':'report';
+        activeTab='report';
         node=target;render();
         node.onchange=event=>{const key=event.target.dataset.analysisFilter;if(!key)return;selection[key]=key==='days'?Number(event.target.value):key.startsWith('include')?event.target.checked:event.target.value;render();};
         node.oninput=event=>{if(event.target.id==='analysisQuestion')draft=event.target.value;};
         node.onsubmit=event=>{if(!event.target.matches('[data-analysis-chat]'))return;event.preventDefault();event.stopPropagation();submit(false,true);};
-        node.onclick=event=>{const tab=event.target.closest('[data-tab-switch]');if(tab){event.preventDefault();activeTab=tab.dataset.tabSwitch;planUI?.unmount?.();frameworkUI?.unmount?.();render();return;}const el=event.target.closest('[data-analysis-action]');if(!el)return;event.preventDefault();event.stopPropagation();
+        node.onclick=event=>{const tab=event.target.closest('[data-tab-switch]');if(tab){event.preventDefault();activeTab=tab.dataset.tabSwitch;frameworkUI?.unmount?.();render();return;}const el=event.target.closest('[data-analysis-action]');if(!el)return;event.preventDefault();event.stopPropagation();
           const action=el.dataset.analysisAction;
           if(action==='generate')submit();else if(action==='recover')submit(true);else if(action==='reload')load();
           else if(action==='practice')goPractice(el.dataset.id);

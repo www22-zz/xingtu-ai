@@ -5,9 +5,6 @@
     const e = window.XingtuRich.escape, uid = () => crypto.randomUUID();
     let course = '', data, dialog, referenceDialog, busy = false, epoch = 0, activeRun, player, timer, recordingTimer, recorder, recordingStream, discard = false;
     let studioTab = 'audio';
-    const openRunGroups = new Set();
-    const closedRunGroups = new Set();
-    const openMediaGroups = new Set();
     const urls = new Set();
     const labels = {prepare:'录音分段',transcribe:'片段转写',video:'采样画面分析','video-summary':'视频研读',queued:'等待处理',running:'处理中',completed:'已完成',unknown:'结果不明，需核对',cancelled:'已取消',failed:'未发送或处理失败'};
     const statusTone = {queued:'is-active',running:'is-active',completed:'is-ok',unknown:'is-warn',cancelled:'is-muted',failed:'is-err'};
@@ -95,8 +92,18 @@
       const version=epoch,current=course;
       const value=await api('workspace');
       if(version!==epoch||current!==course)return;
+      if(JSON.stringify(data?.linkedDocuments)!==JSON.stringify(value.linkedDocuments))
+        window.dispatchEvent(new CustomEvent('xingtu:knowledge-changed'));
       data=value;
-      if(!poll||!document.querySelector('#g5Workspace input[type=file]')?.files?.length)draw();
+      const shelf=document.querySelector('#g5Workspace [data-media-shelf]');
+      if(!shelf&&state.view!=='media')return;
+      if(poll&&shelf){
+        const list=shelf.querySelector('.mw-list'),scroll=list?.scrollTop||0;
+        const focused=shelf.contains(document.activeElement)?document.activeElement.dataset:null;
+        shelf.innerHTML=originalShelf();
+        if(focused?.id)shelf.querySelector('[data-g5="'+CSS.escape(focused.g5)+'"][data-id="'+CSS.escape(focused.id)+'"]')?.focus({preventScroll:true});
+        shelf.querySelector('.mw-list').scrollTop=scroll;
+      }else draw();
       if(dialog?.open&&dialog.dataset.videoRun&&activeRun&&['queued','running'].includes(activeRun.content.status)){
         const latest=value.runs.find(r=>r.id===activeRun.id);
         if(latest&&(latest.content.status!==activeRun.content.status||latest.content.videoProgress!==activeRun.content.videoProgress))await showRun(latest);
@@ -106,10 +113,12 @@
       return `<span class="mw-cap-pill ${ready?'is-ready':'is-off'}"><i aria-hidden="true"></i><span>${e(name)}</span><b>${ready?readyLabel:unavailable}</b></span>`;
     }
     function studioStageHtml() {
+      const caps=data.capabilities||{};
+      const indexHint=caps.autoIndex?'自动切片并建立向量索引':'自动切片，可按关键词搜索';
       if (studioTab === 'video') {
         return `<div class="mw-stage-head">
             <div class="mw-stage-icon is-sky">${icon('smart_display')}</div>
-            <div><h3>视频研读</h3><p>上传课程视频，选择总结、知识点、大纲、画面信息或视频问答。研读结果可存入个人资料库。</p></div>
+            <div><h3>视频研读</h3><p>${caps.video?'上传后自动研读'+(caps.autoVideoImport?'，结果存入「音视频」，'+indexHint:'')+'。外部服务可能产生费用。':'当前仅保存原件，研读服务不可用。'}</p></div>
           </div>
           ${data.videoUnavailableReason && data.videoUnavailableReason !== 'VIDEO_DECODER_NOT_CONFIGURED' ? `<p class="mw-inline-tip" role="status">${e(errors[data.videoUnavailableReason])} 仍可保存视频原件。</p>` : ''}
           ${form('video-summary', `
@@ -118,19 +127,19 @@
               <div><strong>选择或拖拽视频文件</strong><span>MP4 / WebM</span></div>
               <input name="file" type="file" accept="video/mp4,video/webm,.mp4,.webm" required>
             </label>
-          `, '上传课程视频', 'mw-form mw-form--centered')}`;
+          `, caps.video?'上传并自动研读':'保存视频原件', 'mw-form mw-form--centered')}`;
       }
       return `<div class="mw-stage-head">
           <div class="mw-stage-icon is-indigo">${icon('mic')}</div>
-          <div><h3>课堂录音上传</h3><p>上传后自动分段。转写完成后，可整理课堂重点，把概要和原文一起存入资料库。</p></div>
+          <div><h3>课堂录音上传</h3><p>${e(audioBlocker()||(caps.audioSummary?'上传后自动转写、提炼重点并入库，':'上传后自动转写并入库，')+indexHint+'。外部服务可能产生费用。')}</p></div>
         </div>
-        ${form('upload', `
+        ${audioBlocker()?'':form('upload', `
           <label class="mw-dropzone">
             ${icon('upload_file')}
             <div><strong>选择或拖拽音频文件</strong><span>WAV / MP3 / M4A / WebM / AAC / FLAC / OGG</span></div>
             <input name="file" type="file" accept="audio/*,.m4a,.mp3,.wav,.webm,.aac,.ogg,.flac" required>
           </label>
-        `, '保存原件并免费分段', 'mw-form mw-form--centered')}`;
+        `, '上传录音', 'mw-form mw-form--centered')}`;
     }
     function mediaNameForRun(run) {
       const mid = run?.content?.mediaId;
@@ -147,151 +156,88 @@
       return c.mode==='video-summary'&&c.status==='failed'&&c.error==='AI_TRUNCATED'
         &&c.videoStages?.find(part=>!part.done)?.kind==='synthesis';
     }
-    function runError(c) {
-      if (videoSynthesisTruncated(c)) {
-        return 'DeepSeek 的总结输出达到上限。画面笔记和音轨转写已保存，可以只重试整理。';
-      }
-      const status = c?.errorStatus;
-      if (c?.error === 'AI_UNAVAILABLE' && status) {
-        if ([502, 503, 504].includes(status)) {
-          return `语音网关临时返回 HTTP ${status}（多为代理波动或单段过大，本地配置正常）；建议将 api.xiaomimimo.com 设为直连，或缩短切段至 45～60 秒后重试。`;
-        }
-        if ([401, 403].includes(status)) {
-          return `语音服务鉴权失败（HTTP ${status}），请检查 .env 中的 AUDIO_API_KEY。`;
-        }
-        if ([400, 413].includes(status)) {
-          return `单段音频超出接口限制（HTTP ${status}），建议将切段时长调小至 45～60 秒后重新分段。`;
-        }
-        return `上游语音服务返回 HTTP ${status}，请稍后点「核对后恢复」重试。`;
-      }
-      return errors[c.error] || c.error;
+    const pending = status => ['queued','running','cancelling'].includes(status);
+    const indexing = doc => pending(doc.taskStatus);
+    function documentState(doc) {
+      if (indexing(doc)) return doc.taskType==='rag-index' ? '建立向量索引中' : '正在切片';
+      if (doc.vectorReady) return '关键词与语义可搜';
+      if (doc.status==='待人工校正与确认') return '待校正';
+      if (doc.sourceCount) return ['failed','unknown'].includes(doc.taskStatus) ? '关键词可搜 · 索引需核对' : '关键词可搜';
+      return '入库需核对';
     }
-    function mediaGroupsHtml(originals, linkedByMedia) {
-      if (!originals.length) {
-        return `<div class="mw-empty">${icon('mic')}<p>还没有历史录音或视频原件</p><span>在上方录制一段课堂声音或导入音频/视频即可开始</span></div>`;
+    function filing(row) {
+      return row?.content.autoImport && row.content.status==='completed'
+        && !data.linkedDocuments?.byRunId?.[row.id]?.length
+        && Date.now()-Date.parse(row.updatedAt)<30000;
+    }
+    function originalShelf() {
+      const originals = data.media.filter(m=>m.content.kind!=='image'&&!m.content.originalMediaId);
+      const owners = new Map(data.media.map(m=>[m.content.id,m.content.originalMediaId||m.content.id]));
+      const records = new Map(originals.map(m=>[m.content.id,[]]));
+      const unlinked = [];
+      for (const run of data.runs) {
+        if (run.content.mode==='synthesize') continue;
+        (records.get(owners.get(run.content.mediaId))||unlinked).push(run);
       }
-      const defs = [
-        {key: 'audio', label: '历史录音原件', tone: 'is-active', items: originals.filter(m => m.content.kind !== 'video')},
-        {key: 'video', label: '历史视频原件', tone: 'is-sky', items: originals.filter(m => m.content.kind === 'video')},
-      ];
-      return defs.map(g => {
-        if (!g.items.length) return '';
-        const importedCount = g.items.reduce((sum, m) => sum + ((linkedByMedia[m.content.id] || []).length > 0 ? 1 : 0), 0);
-        const meta = `${g.items.length} 个文件${importedCount ? ` · 已入库 ${importedCount}` : ''} · 点击展开查看`;
-        const isOpen = openMediaGroups.has(g.key);
-        return `<details class="mw-run-group ${g.tone}" data-g5-media-group="${g.key}" ${isOpen ? 'open' : ''}>
-          <summary class="mw-run-group-summary">
-            <span class="mw-group-left">
-              <span class="mw-group-chevron" aria-hidden="true">${icon('chevron_right')}</span>
-              <span class="mw-group-dot" aria-hidden="true"></span>
-              <span class="mw-group-title">${e(g.label)}</span>
-              <span class="mw-group-meta">${e(meta)}</span>
-            </span>
-            <span class="mw-count mw-group-count">${g.items.length}</span>
-          </summary>
-          <div class="mw-run-group-body">
-            <div class="mw-group-items mw-media-group-items">
-              ${g.items.map(m => {
-                const linkedDocs = linkedByMedia[m.content.id] || [];
-                return `<article class="c-item mw-card">
-                  <div class="mw-card-top">
-                    <div class="mw-card-title-wrap">
-                      <strong>${e(m.content.name)}</strong>
-                    </div>
-                    <div class="mw-card-badges">
-                      ${linkedDocs.length ? `<span class="mw-linked-pill" title="已导入个人资料库">已入库 ${linkedDocs.length}</span>` : ''}
-                      <span class="mw-tag">${m.content.kind === 'video' ? '视频' : '音频'} · ${m.content.durationMs ? (m.content.durationMs / 1000).toFixed(1) + 's' : '待解码'} · v${m.revision}</span>
-                    </div>
-                  </div>
-                  <div class="mw-card-actions">
-                    ${button('播放原件', 'original', m.content.id)}
-                    ${m.content.kind === 'audio' ? button('重新免费分段', 'prepare', m.content.processingMediaId ? 'media:' + m.content.processingMediaId : m.id, m.content.pendingConversion ? 'disabled' : '') : ''}
-                    ${m.content.kind === 'video' ? button('开始视频研读', 'summarize-video', m.id, data.capabilities?.video ? '' : 'data-g5-disabled', 'button button-primary button-small') : ''}
-                    ${button('删除', 'delete-media', m.id, '', 'button button-outline button-small mw-danger-btn')}
-                  </div>
-                </article>`;
-              }).join('')}
+      const linked = data.linkedDocuments?.byRunId||{};
+      const items=originals.map(m=>{
+        const runs=records.get(m.content.id);
+        runs.sort((a,b)=>Number(pending(b.content.status))-Number(pending(a.content.status))
+          ||String(b.updatedAt).localeCompare(String(a.updatedAt))
+          ||Number(a.content.mode==='prepare')-Number(b.content.mode==='prepare'));
+        const docs=data.linkedDocuments?.byMediaId?.[m.content.id]||[];
+        const active=runs.some(r=>pending(r.content.status))||docs.some(indexing);
+        return {m,runs,docs,active};
+      }).sort((a,b)=>Number(b.active)-Number(a.active)||String(b.m.updatedAt).localeCompare(String(a.m.updatedAt)));
+      const rows=items.map(({m,runs,docs,active})=>{
+        const media=m.content,video=media.kind==='video',latest=runs[0],c=latest?.content;
+        const indexed=docs.find(indexing);
+        const current=latest&&linked[latest.id]?.[0];
+        let label=c?labels[c.status]||c.status:'已保存';
+        let tone=statusTone[c?.status]||'is-muted';
+        if(active){
+          label='处理中 · '+(pending(c?.status)?labels[c.mode]:documentState(indexed));
+          tone='is-active';
+        }else if(filing(latest)){
+          label='正在入库';
+          tone='is-active';
+        }else if(current){
+          label=documentState(current);
+          tone=label.includes('核对')||label==='待校正'?'is-warn':'is-ok';
+          label=(tone==='is-ok'?'已完成 · ':'')+label;
+        }else if(c?.status==='completed'){
+          tone='is-warn';
+          label=c.mode==='prepare'?'仅分段 · 未转写':'已完成 · 未入库';
+        }
+        const parts=c?.videoStages||c?.items||[];
+        const done=parts.filter(p=>p.done).length;
+        const cancellable=['queued','running'].includes(c?.status);
+        if(c?.status==='unknown'&&c.error==='CANCELLED_CHECK_PROVIDER_OUTCOME'){
+          label='已停止 · 已发送片段可能计费';
+        }
+        const summaryRun=runs.find(r=>r.content.status==='completed'&&summaryText(r))
+          ||runs.find(r=>r.content.mode==='transcribe'&&r.content.status==='completed');
+        if(c?.summaryPending&&cancellable)label='正在提炼重点';
+        const measured=!c?.summaryPending&&pending(c?.status)&&parts.length>0;
+        if(measured) label+=' '+done+' / '+parts.length;
+        const time=new Date(m.createdAt||m.updatedAt).toLocaleString('zh-CN',{hour12:false});
+        return `<article class="mw-original" data-original-id="${e(media.id)}">
+          <div class="mw-original-line">
+            <div class="mw-original-name">${icon(video?'smart_display':'mic')}<div><strong>${e(media.name)}</strong>
+              <small>${video?'视频':'录音'} · ${media.durationMs?formatTime(media.durationMs):'时长未知'} · ${e(time)}</small></div></div>
+            <div class="mw-progress-actions"><div class="mw-original-status" role="status"><span class="mw-status-pill ${tone}">${e(label)}</span>
+              ${measured?`<progress max="${parts.length}" value="${done}" aria-label="处理进度"></progress>`:''}</div>
+              ${button('查看总结','view-summary',summaryRun?.id||media.id,summaryRun?'':(active?'data-g5-disabled title="处理完成后可查看"':'data-g5-disabled title="暂无转写或研读结果"'))}
+              ${!active&&!filing(latest)?button('删除','delete-media',m.id,'aria-label="删除 '+e(media.name)+'"','button button-outline button-small mw-danger-btn'):''}
+              ${cancellable?button('取消','cancel',latest.id,'aria-label="取消处理 '+e(media.name)+'"'):''}
             </div>
           </div>
-        </details>`;
+        </article>`;
       }).join('');
-    }
-    function renderRunCard(r, linkedByRun) {
-      const parts = r.content.videoStages || r.content.items || [];
-      const total = Math.max(1, parts.length);
-      const done = r.content.mode === 'prepare' && r.content.status === 'completed' ? parts.length : parts.filter(p => p.done).length;
-      const pct = Math.min(100, Math.round(done / total * 100));
-      const tone = statusTone[r.content.status] || 'is-muted';
-      const active = ['queued','running'].includes(r.content.status);
-      const sourceName = mediaNameForRun(r);
-      const linkedDocs = linkedByRun[r.id] || [];
-      return `<article class="c-item mw-card">
-        <div class="mw-card-top">
-          <div class="mw-card-title-wrap">
-            <strong>${e(labels[r.content.mode] || r.content.mode)}</strong>
-            ${sourceName ? `<span class="mw-card-sub" title="${e(sourceName)}">${e(sourceName)}</span>` : ''}
-          </div>
-          <div class="mw-card-badges">
-            ${linkedDocs.map(d=>`<span class="mw-linked-pill">${e(d.libraryName)} · ${d.vectorReady?'可按含义搜索':'已入库'}</span>`).join('')}
-            <span class="mw-status-pill ${tone}">${e(labels[r.content.status] || r.content.status)}</span>
-          </div>
-        </div>
-        <div class="mw-progress-meta"><span>${active&&r.content.videoProgress ? e(r.content.videoProgress) : '处理进度'} · ${done} / ${total}</span><span>${pct}%</span></div>
-        <div class="mw-progress-bar"><i style="width:${pct}%"></i></div>
-        ${r.content.error ? `<p class="mw-card-err">${e(runError(r.content))}</p>` : ''}
-        <div class="mw-card-actions">
-          ${button('查看 / 核对 / 播放', 'run', r.id, '', 'button button-primary button-small')}
-          ${['queued', 'running'].includes(r.content.status) ? button('取消执行', 'cancel', r.id) : ''}
-          ${videoSynthesisTruncated(r.content)&&data.capabilities?.videoAudio
-            ? button('只重试整理','resume',r.id)
-            : ['unknown','cancelled','failed'].includes(r.content.status)&&r.content.mode!=='prepare'
-              &&(r.content.mode!=='video-summary'||(data.capabilities?.video&&r.content.status==='unknown'))
-              ? button('核对后恢复','resume',r.id) : ''}
-          ${r.content.mode === 'prepare' && r.content.status === 'completed' ? button('分段转写', 'transcribe', r.id) + '<small class="mw-call-note">发送至外部语音服务，最多 ' + total + ' 次调用，可能产生费用</small>' : ''}
-          ${button('删除', 'delete-run', r.id, '', 'button button-outline button-small mw-danger-btn')}
-        </div>
-      </article>`;
-    }
-    function runGroupsHtml(runs, linkedByRun) {
-      if (!runs.length) {
-        return `<div class="mw-empty">${icon('check_circle')}<p>暂无后台任务</p><span>分段、转写与视频研读任务会按状态归类显示在这里</span></div>`;
-      }
-      const defs = [
-        {key: 'active', label: '进行中 / 等待中', tone: 'is-active', statuses: ['running', 'queued'], defaultOpen: true},
-        {key: 'completed', label: '已完成', tone: 'is-ok', statuses: ['completed'], defaultOpen: false},
-        {key: 'attention', label: '需核对 / 失败', tone: 'is-warn', statuses: ['unknown', 'failed'], defaultOpen: false},
-        {key: 'cancelled', label: '已取消', tone: 'is-muted', statuses: ['cancelled'], defaultOpen: false},
-      ];
-      return defs.map(g => {
-        const items = runs.filter(r => g.statuses.includes(r.content.status));
-        if (!items.length) return '';
-        const breakdown = Object.entries(items.reduce((acc, r) => {
-          const name = labels[r.content.mode] || r.content.mode;
-          acc[name] = (acc[name] || 0) + 1;
-          return acc;
-        }, {})).map(([k, v]) => `${k} ${v}`).join(' · ');
-        const isOpen = openRunGroups.has(g.key) || (g.defaultOpen && !closedRunGroups.has(g.key));
-        return `<details class="mw-run-group ${g.tone}" data-g5-group="${g.key}" ${isOpen ? 'open' : ''}>
-          <summary class="mw-run-group-summary">
-            <span class="mw-group-left">
-              <span class="mw-group-chevron" aria-hidden="true">${icon('chevron_right')}</span>
-              <span class="mw-group-dot" aria-hidden="true"></span>
-              <span class="mw-group-title">${e(g.label)}</span>
-              <span class="mw-group-meta">${e(breakdown)}</span>
-            </span>
-            <span class="mw-count mw-group-count">${items.length}</span>
-          </summary>
-          <div class="mw-run-group-body">
-            <div class="mw-group-bar">
-              <span>展开共 ${items.length} 条记录</span>
-              ${button('清空本组', 'delete-group', g.key, '', 'button button-outline button-small mw-danger-btn')}
-            </div>
-            <div class="mw-group-items">
-              ${items.map(r => renderRunCard(r, linkedByRun)).join('')}
-            </div>
-          </div>
-        </details>`;
-      }).join('');
+      return `<div class="mw-panel-head"><div>${icon('folder_open')}<h3>处理记录</h3></div>
+        <span class="mw-count">${items.length} 份</span></div>
+        <div class="mw-list" aria-label="原件与处理记录">${rows||'<div class="mw-empty">上传录音或视频后，可在这里查看处理进度和结果。</div>'}
+        ${unlinked.map(({content:c})=>`<p>${e(labels[c.mode]||c.mode)} · ${e(labels[c.status]||c.status)}</p>`).join('')}</div>`;
     }
     function bindDropzones(root) {
       for (const zone of root.querySelectorAll('.mw-dropzone')) {
@@ -315,10 +261,6 @@
         return;
       }
       if (!['audio', 'video'].includes(studioTab)) studioTab = 'audio';
-      const originals=(data.media||[]).filter(m=>m.content.kind!=='image'&&!m.content.originalMediaId);
-      const runs=(data.runs||[]).filter(r=>r.content.mode!=='synthesize').slice().reverse();
-      const linkedByMedia = data.linkedDocuments?.byMediaId || {};
-      const linkedByRun = data.linkedDocuments?.byRunId || {};
       const vModel = data.videoModel || 'kimi-k3.1-pro';
       const cards=[
         {id:'audio',icon:'mic',tone:'is-indigo',title:'课堂录音转写',badge:'ASR 语音入库'},
@@ -350,32 +292,12 @@
           ${studioStageHtml()}
         </section>
 
-        <section class="mw-shelf">
-          <div class="mw-panel">
-            <div class="mw-panel-head">
-              <div>${icon('folder_open')}<h3>历史音视频原件库</h3></div>
-              <span class="mw-count">${originals.length}</span>
-            </div>
-            <div class="mw-list mw-run-groups" aria-label="按类型分组的历史音视频原件">
-              ${mediaGroupsHtml(originals, linkedByMedia)}
-            </div>
-          </div>
-
-          <div class="mw-panel">
-            <div class="mw-panel-head">
-              <div>${icon('schedule')}<h3>处理进度与结果</h3></div>
-              <span class="mw-count">${runs.length}</span>
-            </div>
-            <div class="mw-list mw-run-groups" aria-label="按状态分组的任务记录">
-              ${runGroupsHtml(runs, linkedByRun)}
-            </div>
-          </div>
-        </section>
+        <section class="mw-shelf"><div class="mw-panel" data-media-shelf>${originalShelf()}</div></section>
       </div>`;
       bindDropzones(root);
       availability();
     }
-    async function work(fn) {if(busy)return;busy=true;availability();const version=epoch;try{await fn();if(version===epoch)await load();}catch(error){if(version===epoch)toast(error.name==='NotAllowedError'?'浏览器限制了自动播放，请点击音频控件播放。':errors[error.code||error.message]||error.message||'操作未完成');}finally{busy=false;availability();if(recorder?.state==='recording'){const stop=document.querySelector('[data-g5=record-stop]');if(stop)stop.disabled=false;const status=document.querySelector('#g5Recording');if(status)status.textContent='正在录音，停止后保存分段。';}}}
+    async function work(fn) {if(busy)return;busy=true;availability();const version=epoch;try{await fn();if(version===epoch)await load();}catch(error){if(version===epoch)toast(error.name==='NotAllowedError'?'浏览器限制了自动播放，请点击音频控件播放。':errors[error.code||error.message]||error.message||'操作未完成');}finally{busy=false;availability();if(recorder?.state==='recording'){const stop=document.querySelector('[data-g5=record-stop]');if(stop)stop.disabled=false;const status=document.querySelector('#g5Recording');if(status)status.textContent='正在录音，停止后自动转写入库，外部服务可能产生费用。';}}}
     async function decodeInBrowserToWav(file) {
       const Audio=window.AudioContext||window.webkitAudioContext,context=new Audio();
       let decoded;try{decoded=await context.decodeAudioData(await file.arrayBuffer());}finally{await context.close();}
@@ -387,7 +309,13 @@
       for(let i=0;i<samples.length;i++){const n=Math.max(-1,Math.min(1,samples[i]));view.setInt16(44+i*2,n<0?n*32768:n*32767,true);}
       return new Blob([buffer],{type:'audio/wav'});
     }
+    function audioBlocker() {
+      if(!data?.capabilities?.asr)return '语音服务未配置，暂时无法上传录音。';
+      if(data.capabilities.autoIndex===undefined)return '请重启星途服务并刷新页面，以启用自动转写入库。';
+      return '';
+    }
     async function upload(file, seconds=60) {
+      if(audioBlocker())throw Error(audioBlocker());
       if(!file?.size)throw Error('没有可处理的音频数据，请重新录制或选择有效音频文件。');
       if(file.size>120*1024*1024)throw Error('音频文件须在120MB内。');
       const version=epoch;
@@ -418,7 +346,8 @@
         }
       }
       if (version !== epoch) throw Error('课程已切换，本次没有上传到其他课程。');
-      return api('prepare',{mediaId:media.content.id,mediaVersion:media.revision,seconds,confirmed:true,operationId:uid()});
+      const automatic={autoTranscribe:true,autoSummary:!!data.capabilities.audioSummary,allowApi:true,maxCalls:Math.ceil(media.content.durationMs/(1000*seconds))};
+      return api('prepare',{mediaId:media.content.id,mediaVersion:media.revision,seconds,confirmed:true,operationId:uid(),...automatic});
     }
     async function fetchJob(id) {
       let token = await ensurePlatformToken();
@@ -516,20 +445,33 @@
         if(version!==epoch)return;
         await load();
         if(version!==epoch)return;
-        if(data?.capabilities?.video)confirmation('video-summary',uploaded);
+        if(data?.capabilities?.video)await startVideoSummary(uploaded);
         else toast('视频原件已保存。 '+(errors[data?.videoUnavailableReason]||''));
       } finally {video.removeAttribute('src');video.load();URL.revokeObjectURL(source);urls.delete(source);}
+    }
+    async function startVideoSummary(media) {
+      if(!media)return;
+      const task=data?.capabilities?.videoAudio?'summary':'visuals';
+      const maxCalls=task==='visuals'?1:(data?.videoMaxCalls||7);
+      await api('video-summary',{
+        confirmed:true,allowApi:true,maxCalls,operationId:uid(),
+        mediaId:media.content.id,mediaVersion:media.revision,task,focus:''
+      });
+      toast('视频已提交研读，可在原件旁查看进度。');
     }
     function confirmDeleteMedia(media) {
       const linkedDocs = data?.linkedDocuments?.byMediaId?.[media.content.id] || [];
       const relatedIds = new Set([media.content.id, media.content.processingMediaId].filter(Boolean));
+      for(const item of data.media){
+        if(item.content.originalMediaId===media.content.id)relatedIds.add(item.content.id);
+      }
       const relatedRuns = (data?.runs || []).filter(r => relatedIds.has(r.content.mediaId));
       const docListHtml = linkedDocs.length
         ? `<div class="mw-delete-box"><strong>同步从个人资料库删除以下 ${linkedDocs.length} 份资料：</strong><ul>${linkedDocs.map(d => `<li>${e(d.libraryName||'')} · ${e(d.name)}</li>`).join('')}</ul></div>`
         : '<p class="mw-dialog-lead">该原件当前没有已导入到个人资料库的文档。</p>';
       modal('确认删除音视频原件', `
-        <p class="mw-dialog-lead">确定删除原件 <strong>${e(media.content.name)}</strong> 吗？</p>
-        <p class="mw-dialog-lead">此操作将同时清理 <strong>${relatedRuns.length}</strong> 条关联的处理记录，并同步删除个人资料库中由该原件导入的对应资料（AI 伴学助手也将不再检索这些内容）。</p>
+        <p class="mw-dialog-lead">确定删除 <strong>${e(media.content.name)}</strong> 吗？（${e(new Date(media.createdAt||media.updatedAt).toLocaleString('zh-CN',{hour12:false}))}）</p>
+        <p class="mw-dialog-lead">将删除工坊中的原件、总结、转写和 ${relatedRuns.length} 条处理记录，并移除个人资料库中的关联资料。此操作无法撤销。</p>
         ${docListHtml}
         <div class="mw-card-actions">
           ${button('取消', 'close')}
@@ -597,6 +539,20 @@
       form.elements.maxCalls.value=String(task==='visuals'?1:(data.videoMaxCalls||7));
       form.querySelector('[data-video-calls]').textContent=
         task==='visuals'?'最多调用 Kimi 1 次。':'预计 '+count+' 次调用，最多 '+(data.videoMaxCalls||7)+' 次。服务会在调用前检查实际音轨时长。';
+    }
+    function summaryText(row) {
+      const c=row.content;
+      if(c.mode==='video-summary')return c.items.map(p=>p.text).filter(Boolean).join('\n\n');
+      return c.audioSummary||'';
+    }
+    function viewSummary(row) {
+      const text=summaryText(row);
+      const title=mediaNameForRun(row)||'学习总结';
+      modal(title,text?overview(text,'学习总结'):`<article class="mw-study-note" data-missing-summary>
+        <div class="mw-study-title">${icon('auto_stories')}暂无总结</div>
+        <p role="status">${data.capabilities.audioSummary?'可使用已保存的转写提炼重点，无需重新上传。将调用一次 AI 服务，可能产生费用。':'总结服务未配置，转写原文已保留。'}</p>
+        ${data.capabilities.audioSummary?button('生成总结','make-summary',row.id,'','button button-primary button-small'):''}
+      </article>`);
     }
     function overview(text,heading='学习概要') {
       return `<article class="mw-study-note"><div class="mw-study-title">${icon('auto_stories')}${e(heading)}</div>
@@ -815,24 +771,16 @@
       audio.onloadedmetadata=()=>{audio.currentTime=(part.startMs??part.timeMs??0)/1000;};audio.preload='metadata';audio.load();
       if(audio!==player)player.hidden=true;
     }
-    document.addEventListener('toggle', event => {
-      const details = event.target;
-      if (!(details instanceof HTMLDetailsElement)) return;
-      if (details.matches('#g5Workspace details[data-g5-group]')) {
-        const key = details.dataset.g5Group;
-        if (details.open) { openRunGroups.add(key); closedRunGroups.delete(key); }
-        else { openRunGroups.delete(key); closedRunGroups.add(key); }
-      } else if (details.matches('#g5Workspace details[data-g5-media-group]')) {
-        const key = details.dataset.g5MediaGroup;
-        if (details.open) openMediaGroups.add(key);
-        else openMediaGroups.delete(key);
-      }
-    }, {capture: true});
     document.addEventListener('click', event=>{
       const el=event.target.closest('[data-g5]');if(!el)return;event.preventDefault();const action=el.dataset.g5,id=el.dataset.id;
+      if(action==='view-summary'){
+        const row=data.runs.find(r=>r.id===id);
+        if(row)viewSummary(row);
+        return;
+      }
       if(action==='tab'){if(['audio','video'].includes(id)){studioTab=id;draw();}return;}
       if(action==='refresh'){void load().then(()=>toast('已刷新工坊状态')).catch(err=>toast(err.message));return;}
-      if(action==='open-library'){dialog.close();location.hash='space/knowledge/'+encodeURIComponent(id);return;}
+      if(action==='open-library'){dialog?.close();location.hash='space/knowledge/'+encodeURIComponent(id);return;}
       if(action==='source-close'){referenceDialog.close();return;}if(action==='close'){
         const saving=dialog.querySelector('.mw-review')?.flushReview();
         if(saving) saving.then(()=>dialog.close()).catch(()=>toast('保存失败，请检查网络后重试。'));
@@ -842,9 +790,8 @@
       if(action==='delete-media'){const media=data?.media?.find(m=>m.id===id);if(media)confirmDeleteMedia(media);return;}
       if(action==='delete-run'){confirmDeleteRuns([id],'确认删除任务记录');return;}
       if(action==='delete-group'){
-        const groupMap={active:['running','queued'],completed:['completed'],attention:['unknown','failed'],cancelled:['cancelled']};
-        const statuses=groupMap[id]||[];
-        const runIds=(data?.runs||[]).filter(r=>r.content.mode!=='synthesize'&&statuses.includes(r.content.status)).map(r=>r.id);
+        const ids=new Set(data.media.filter(m=>m.content.id===id||m.content.originalMediaId===id).map(m=>m.content.id));
+        const runIds=data.runs.filter(r=>ids.has(r.content.mediaId)).map(r=>r.id);
         if(runIds.length)confirmDeleteRuns(runIds,'确认清空本组记录');
         return;
       }
@@ -853,10 +800,16 @@
         if(editor && action==='run') await editor.flushReview();
         if(action==='source'){const value=await window.XingtuPlatform.learningRequest('search/read?'+new URLSearchParams({kind:'source',id}),{courseId:course});const source=value.source;if(!referenceDialog){referenceDialog=document.createElement('dialog');referenceDialog.id='g5SourceDialog';referenceDialog.className='source-dialog c-dialog mw-dialog';document.body.append(referenceDialog);}referenceDialog.innerHTML=`<div class="dialog-head mw-dialog-head"><strong>${e(source.title||'课程原文')}</strong>${button('关闭原文','source-close')}</div><div class="c-dialog-body mw-dialog-body"><p>${e(source.location||'原文片段')}</p><blockquote>${e(source.quote)}</blockquote><p>这是当前课程服务端重新读取的原文。</p></div>`;referenceDialog.showModal();}if(action==='run')await showRun(await api('result?id='+encodeURIComponent(id)));
         if(action==='confirm-delete-media'){
+          const expected=data.media.find(m=>m.id===id)?.content.id;
+          const linked=data.linkedDocuments?.byMediaId?.[expected]||[];
           const res=await api('media/delete',{id});
           dialog?.close();
           window.dispatchEvent(new CustomEvent('xingtu:knowledge-changed',{detail:{deletedDocumentIds:res.deletedDocumentIds||[]}}));
           const docCount=(res.deletedDocumentIds||[]).length,runCount=(res.deletedRunIds||[]).length;
+          if(linked.some(doc=>!res.deletedDocumentIds?.includes(doc.id))){
+            toast('原件已删除，部分关联资料未确认移除，请查看个人资料库。');
+            return;
+          }
           toast(`已删除原件${runCount?`，清理 ${runCount} 条任务记录`:''}${docCount?`，并同步从个人资料库移除 ${docCount} 份关联资料`:''}。`);
         }
         if(action==='confirm-delete-runs'){
@@ -873,17 +826,38 @@
           const maxCalls=prepared.items.length;
           if (!maxCalls || maxCalls>120) throw Error('片段数应为 1～120，请调整切段时长后重新分段。');
           const result=await api('transcribe',{preparedId:id,mediaId:prepared.mediaId,
-            mediaVersion:prepared.mediaVersion,confirmed:true,allowApi:true,maxCalls,operationId:uid()});
+            mediaVersion:prepared.mediaVersion,confirmed:true,allowApi:true,autoImport:true,maxCalls,operationId:uid()});
           await showRun(result);
         }
-        if(action==='summarize-video')confirmation('video-summary',data.media.find(m=>m.id===id));
+        if(action==='summarize-video')await startVideoSummary(data.media.find(m=>m.id===id));
         if(action==='question-video')confirmation('video-summary',data.media.find(m=>m.content.id===id),false,'qa');
         if(action==='resume'){const row=data.runs.find(s=>s.id===id);confirmation(row.content.mode,row,true);}
-        if(action==='cancel')await api('cancel',{id});
+        if(action==='cancel'){
+          try { await api('cancel',{id}); }
+          catch(err){
+            if(err.code!=='MEDIA_RUN_NOT_CANCELLABLE')throw err;
+            toast('该阶段已结束，进度已更新。');
+          }
+        }
         if(action==='play')await play(Number(id));
         if(action==='play-all'){const previous=JSON.parse(localStorage.getItem((window.XingtuDataKey||((key)=>key))('xingtu-g5-position:'+course+':'+activeRun.id))||'{}');await play(Number.isInteger(previous.index)?previous.index:0,true);}
         if(action==='seek'||action==='seek-video')await seek(Number(id),action==='seek-video');
         if(action==='export'){const file=await blob('export?id='+encodeURIComponent(id)),a=document.createElement('a');a.href=url(file);a.download='星途复习音频.zip';a.click();}
+        if(action==='make-summary'){
+          const row=data.runs.find(r=>r.id===id),box=dialog.querySelector('[data-missing-summary]'),version=epoch;
+          const status=box.querySelector('[role=status]');
+          status.textContent='正在提炼重点，关闭窗口后仍会继续。';
+          try{
+            const result=await api('transcribe/summary',{id,revision:row.revision,operationId:uid(),confirmed:true,allowApi:true,maxCalls:1});
+            if(result.job)await waitJob(result.job);
+            if(version===epoch&&dialog.open&&box.isConnected){
+              const updated=await api('result?id='+encodeURIComponent(id));
+              if(version===epoch&&dialog.open&&box.isConnected)viewSummary(updated);
+            }
+          }catch(error){
+            status.textContent='暂时未取得总结，转写已保留。请稍后重新查看，避免重复计费。';
+          }
+        }
         if(action==='summarize-audio'){
           const row=activeRun,box=dialog.querySelector('.mw-review'),version=epoch;
           const controls=box.querySelectorAll('input,textarea'),status=box.querySelector('[data-summary-offer] small');
@@ -917,7 +891,7 @@
         }
         if(action==='original'){const m=data.media.find(m=>m.content.id===id);modal(m.content.name,`<${m.content.kind==='video'?'video':'audio'} id="g5Original" controls style="max-width:100%"></${m.content.kind==='video'?'video':'audio'}>`);document.querySelector('#g5Original').src=url(await blob('library/media-original?'+new URLSearchParams({id,version:m.revision}),{platform:true}));}
         if(action==='rate'){const card=data.cards.find(c=>c.id===id);await window.XingtuPlatform.learningRequest('reviews/rate',{courseId:course,method:'POST',body:{id,expectedRevision:card.revision,operationId:uid(),rating:Number(el.dataset.rating)}});toast('已记录你明确提交的自评与复习调度。');}
-        if(action==='record'){if(recorder?.state==='recording')throw Error('正在录音，请先停止。');if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('此浏览器无法录音，请上传音频文件。');const requestedEpoch=epoch;recordingStream=await navigator.mediaDevices.getUserMedia({audio:true});if(requestedEpoch!==epoch){recordingStream.getTracks().forEach(t=>t.stop());throw Error('课程已切换，本次没有开始录音。');}const parts=[],recordingEpoch=epoch,ownStream=recordingStream;let size=0;discard=false;recorder=new MediaRecorder(recordingStream);recorder.ondataavailable=event=>{parts.push(event.data);size+=event.data.size;if(size>80*1024*1024)recorder.stop();};recorder.onstop=async event=>{clearTimeout(recordingTimer);ownStream.getTracks().forEach(t=>t.stop());document.querySelector('[data-g5=record-stop]')?.setAttribute('disabled','');document.querySelector('.mw-rec-pane')?.classList.remove('is-recording');while(busy)await new Promise(r=>setTimeout(r,30));if(!discard&&recordingEpoch===epoch)void work(async()=>{const file=new File(parts,'课堂录音.webm',{type:event.target.mimeType});await upload(file);toast('录音已保存，正在免费分段。');});};recorder.start(1000);recordingTimer=setTimeout(()=>recorder.state==='recording'&&recorder.stop(),3600000);document.querySelector('[data-g5=record-stop]').disabled=false;document.querySelector('.mw-rec-pane')?.classList.add('is-recording');document.querySelector('#g5Recording').textContent='正在录音；停止后仅保存和分段，不进行付费识别。';}
+        if(action==='record'){if(recorder?.state==='recording')throw Error('正在录音，请先停止。');if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('此浏览器无法录音，请上传音频文件。');const requestedEpoch=epoch;recordingStream=await navigator.mediaDevices.getUserMedia({audio:true});if(requestedEpoch!==epoch){recordingStream.getTracks().forEach(t=>t.stop());throw Error('课程已切换，本次没有开始录音。');}const parts=[],recordingEpoch=epoch,ownStream=recordingStream;let size=0;discard=false;recorder=new MediaRecorder(recordingStream);recorder.ondataavailable=event=>{parts.push(event.data);size+=event.data.size;if(size>80*1024*1024)recorder.stop();};recorder.onstop=async event=>{clearTimeout(recordingTimer);ownStream.getTracks().forEach(t=>t.stop());document.querySelector('[data-g5=record-stop]')?.setAttribute('disabled','');document.querySelector('.mw-rec-pane')?.classList.remove('is-recording');while(busy)await new Promise(r=>setTimeout(r,30));if(!discard&&recordingEpoch===epoch)void work(async()=>{const file=new File(parts,'课堂录音.webm',{type:event.target.mimeType});await upload(file);toast('录音已上传，正在自动处理。');});};recorder.start(1000);recordingTimer=setTimeout(()=>recorder.state==='recording'&&recorder.stop(),3600000);document.querySelector('[data-g5=record-stop]').disabled=false;document.querySelector('.mw-rec-pane')?.classList.add('is-recording');document.querySelector('#g5Recording').textContent='正在录音，停止后自动转写入库，外部服务可能产生费用。';}
         if(action==='record-stop'&&recorder?.state==='recording')recorder.stop();
       });
     });
@@ -938,18 +912,30 @@
       const f=event.target;if(!f.matches('[data-g5-form]'))return;event.preventDefault();const values=new FormData(f);
       void work(async()=>{
         if(f.dataset.g5Form==='file-media')await fileMedia(f,values);
-        if(f.dataset.g5Form==='upload'){await upload(values.get('file'),Number(values.get('seconds'))||60);toast('原件已保存，分段进度见下方。');}
+        if(f.dataset.g5Form==='upload'){await upload(values.get('file'));toast('原件已保存，可在下方查看进度。');}
         if(f.dataset.g5Form==='video-summary')await videoNativeUpload(values.get('file'));
         if(f.dataset.g5Form==='transcript-save'){const row=activeRun;const items=[...f.querySelectorAll('[data-g5-transcript]')].map(el=>({id:el.dataset.g5Transcript,...(el.dataset.time!==''?{timeMs:Number(el.dataset.time)}:{}),text:el.querySelector('[name=text]').value,reviewed:el.querySelector('[name=reviewed]').checked}));await api(['video','video-summary'].includes(row.content.mode)?'video/save':'transcript/save',{id:row.id,revision:row.revision,items,confirmed:values.has('confirmed'),operationId:uid()});await showRun(await api('result?id='+encodeURIComponent(row.id)));toast('修订已保存。');}
         if(f.dataset.g5Form==='start'){const mode=values.get('mode'),id=values.get('id'),resume=values.get('resume');let request={confirmed:true,allowApi:values.has('allowApi'),maxCalls:Number(values.get('maxCalls')),operationId:uid()};if(resume)request={...request,resumeId:id,reviewedUnknown:values.has('reviewedUnknown')};else if(mode==='transcribe'){const run=data.runs.find(r=>r.id===id);request={...request,preparedId:id,mediaId:run.content.mediaId,mediaVersion:run.content.mediaVersion};}else if(mode==='video-summary'){const media=data.media.find(m=>m.id===id);request={...request,mediaId:media.content.id,mediaVersion:media.revision,task:values.get('task'),focus:String(values.get('focus')||'')};}else{const media=data.media.find(m=>m.id===id);request={...request,mediaId:media.content.id,mediaVersion:media.revision};}const result=await api(mode,request);dialog.close();await showRun(result);}
       });
     });
-    let pollTimer=0;
+    let pollTimer=0,polling=false;
+    const hasPendingMedia=()=>data?.runs.some(r=>pending(r.content.status)||filing(r))||Object.values(data?.linkedDocuments?.byRunId||{}).flat().some(indexing);
     const stopPoll=()=>{if(pollTimer){clearInterval(pollTimer);pollTimer=0;}};
-    const startPoll=()=>{if(pollTimer)return;pollTimer=setInterval(()=>{if(state.view!=='media'){stopPoll();return;}if(!busy&&data?.runs.some(r=>['queued','running'].includes(r.content.status)))void load({poll:true}).catch(()=>{});},1200);};
+    const startPoll=()=>{
+      if(pollTimer)return;
+      pollTimer=setInterval(()=>{
+        if(!['media','knowledge'].includes(state.view)||!hasPendingMedia()){
+          if(state.view!=='media')stopPoll();
+          return;
+        }
+        if(busy||polling)return;
+        polling=true;
+        void load({poll:true}).catch(()=>{}).finally(()=>{polling=false;});
+      },1800);
+    };
     return {mount(){if(course!==state.courseId){epoch++;discard=true;if(recorder?.state==='recording')recorder.stop();recordingStream?.getTracks().forEach(t=>t.stop());cleanup();dialog?.close();referenceDialog?.close();data=null;course=state.courseId;}
       const advanced=document.querySelector('#g3Workspace')?.closest('.notes-advanced');
       if(state.view==='chapters'&&advanced&&!advanced.querySelector('#g5Open')){const link=document.createElement('a');link.id='g5Open';link.className='button button-outline button-small';link.textContent='音视频工坊';link.href='#space/media';advanced.append(link);}
-      if(state.view!=='media'){stopPoll();stop();if(recorder?.state==='recording')recorder.stop();return;}const root=document.createElement('section');root.id='g5Workspace';root.className='mw-root';document.querySelector('#spaceContent').prepend(root);draw();startPoll();void load().catch(err=>toast(err.message));}};
+      if(state.view!=='media'){if(state.view!=='knowledge'||!hasPendingMedia())stopPoll();stop();if(recorder?.state==='recording')recorder.stop();return;}const root=document.createElement('section');root.id='g5Workspace';root.className='mw-root';document.querySelector('#spaceContent').prepend(root);draw();startPoll();void load().catch(err=>toast(err.message));}};
   }};
 })();

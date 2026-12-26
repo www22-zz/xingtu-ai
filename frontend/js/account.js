@@ -34,7 +34,7 @@ document.addEventListener('submit',async event=>{const form=event.target.closest
  await request(action,Object.fromEntries(new FormData(form)),!['login','register'].includes(action));form.reset();if(['login','register'].includes(action)){
  const animated=effect&&effect===sphere&&root.open&&effect.fx;
  if(!animated){root.close();root.remove();}
- status=await request('status');identify();notifyAccount();
+ status=await request('status');identify();notifyAccount();window.XingtuStudyCompanion?.clearHistory();
  if(animated){
   if(effect===sphere&&isAuthenticated()){
    try{await effect.fx.success();}catch{/* Animation failure must not block login. */}
@@ -47,7 +47,7 @@ document.addEventListener('submit',async event=>{const form=event.target.closest
   form.elements.password?.focus();
  }
  message.textContent=error.message;message.setAttribute('role','alert');}finally{if(fb?.setBusy)fb.setBusy(button,false);else button.disabled=false;}});
-document.addEventListener('click',async event=>{if(!event.target.closest('[data-account-logout]'))return;const b=event.target.closest('button'),fb=window.XingtuFeedback;if(fb?.setBusy)fb.setBusy(b,true,'正在退出…');else b.disabled=true;try{await request('logout',{},true);window.XingtuPlatform?.clearLearningCache();try{localStorage.removeItem('xingtu-last-account');}catch{}location.reload();}catch(error){if(fb?.setBusy)fb.setBusy(b,false);else b.disabled=false;const message=document.querySelector('[data-account-message]');if(message)message.textContent=error.message;}});
+document.addEventListener('click',async event=>{if(!event.target.closest('[data-account-logout]'))return;const b=event.target.closest('button'),fb=window.XingtuFeedback;if(fb?.setBusy)fb.setBusy(b,true,'正在退出…');else b.disabled=true;try{await request('logout',{},true);window.XingtuStudyCompanion?.clearHistory();window.XingtuPlatform?.clearLearningCache();try{localStorage.removeItem('xingtu-last-account');}catch{}location.reload();}catch(error){if(fb?.setBusy)fb.setBusy(b,false);else b.disabled=false;const message=document.querySelector('[data-account-message]');if(message)message.textContent=error.message;}});
 let loginResolve=null;
 let sphere=null;
 function clearSphere(){

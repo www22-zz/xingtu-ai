@@ -42,10 +42,10 @@
                 <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
                 ${dateStr}
               </span>
-              <span class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-primary-fixed text-primary text-xs font-semibold">
-                <span class="material-symbols-outlined text-[14px]">timer</span>
-                制定我的学习计划
-              </span>
+              <a href="#space/analysis" class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-primary-fixed text-primary text-xs font-semibold">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">insights</span>
+                AI 学情分析
+              </a>
               <span class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-surface-container-high text-on-surface text-xs font-medium">
                 <span class="material-symbols-outlined text-[14px] text-primary">bolt</span>
                 按实际学习记录回顾
@@ -56,7 +56,7 @@
               ${greetingTime}，<span class="bg-gradient-to-r from-primary to-tertiary bg-clip-text text-transparent">${escape(window.XingtuAccountId||'同学')}</span>，今天想点亮哪个知识点？
             </h1>
             <p class="font-body-md text-sm text-on-surface-variant">
-              结合资料、知识点练习与计划安排学习。
+              结合课程资料和练习记录，回顾学习进度。
             </p>
           </div>
 

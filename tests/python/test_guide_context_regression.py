@@ -1,7 +1,21 @@
 """Regression: standalone system-guide questions must not inherit unrelated context."""
 from __future__ import annotations
 
-from backend.xingtu.companion_knowledge import gate_query, guide_query
+from backend.xingtu.companion_knowledge import (
+    _current_instructions, gate_query, guide_query, make_links,
+)
+
+
+def test_legacy_guide_packs_do_not_reopen_planning_screens():
+    routes = ["#space/analysis/plans", "#space/materials/plan", "#space/analysis"]
+    links = make_links([{"route": route, "title": route} for route in routes])
+    assert [link["hash"] for link in links] == ["#space/analysis"]
+    old = "查看已有计划可单独打开 #space/analysis/plans。"
+    current = "点击「AI 学情分析」。"
+    assert _current_instructions({"text": f"## 入口\n{old}\n{current}", "steps": [old, current]}) == (
+        f"## 入口\n{current}", [current],
+    )
+    assert _current_instructions({"text": f"## 已有计划\n{old}"}) == ("", [])
 
 
 def test_standalone_guide_question_ignores_previous_chat_and_page():

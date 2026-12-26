@@ -122,6 +122,54 @@ def synthesize(c, row, operation='tts', max_calls=40):
         'allowApi': True, 'maxCalls': max_calls, 'voices': {'A': '冰糖', 'B': '苏打'}, 'operationId': operation}))
 
 
+def test_upload_pipeline_transcribes_indexes_and_searches_once(media_client, monkeypatch):
+    from backend.xingtu.rag_api import ApiSettings, EmbeddingProvider
+
+    monkeypatch.setenv('XINGTU_AUTO_INDEX_UPLOAD', '1')
+    c = media_client
+    requests = []
+
+    def embedding(request):
+        payload = json.loads(request.content)
+        requests.append(payload)
+        return httpx.Response(200, json={'data': [
+            {'index': i, 'embedding': [1, 0, 0]} for i in range(len(payload['input']))]})
+
+    c.app.state.rag.embedding = EmbeddingProvider(
+        c.p, ApiSettings(key='controlled', model='test', dimension=3), transport=httpx.MockTransport(embedding))
+    summaries = []
+    def summarize(request):
+        summaries.append(request)
+        return httpx.Response(200, json={'choices': [{'message': {'content': '重点：队列先进先出'}, 'finish_reason': 'stop'}]})
+    c.controls['summary'] = summarize
+    original = upload(c, 31)
+    mid = original['content']['id']
+    request = dict(mediaId=mid, mediaVersion=original['revision'], seconds=30, operationId='auto-audio',
+                   confirmed=True, autoTranscribe=True, autoSummary=True, maxCalls=2, allowApi=True)
+    assert call(c, 'prepare', dict(request, allowApi=False), status=400)['error'] == 'API_CONFIRMATION_REQUIRED'
+    assert call(c, 'prepare', dict(request, maxCalls=1), status=400)['error'] == 'API_CALL_BUDGET_REQUIRED'
+    prepared = call(c, 'prepare', request)
+    assert call(c, 'prepare', request)['id'] == prepared['id']
+    for _ in range(350):
+        workspace = call(c, 'workspace')
+        docs = workspace['linkedDocuments']['byMediaId'].get(mid, [])
+        if docs and docs[0]['vectorReady']:
+            break
+        time.sleep(.05)
+    assert len(docs) == 1 and docs[0]['vectorReady'], docs
+    doc = docs[0]
+    assert doc['libraryName'] == '音视频' and doc['sourceCount'] > 0
+    assert len(c.calls) == 2 and len(requests) == 1
+    run, = [r for r in workspace['runs'] if r['content']['mode'] == 'transcribe']
+    assert len(summaries) == 1 and run['content']['audioSummary'] == '重点：队列先进先出'
+    assert run['content']['preparedId'] == prepared['id']
+    assert all(not part['reviewed'] for part in run['content']['items'])
+    for mode in ('lexical', 'vector'):
+        result = c.post('/api/platform/knowledge/search', headers=c.h, json={
+            'courseId': doc['libraryId'], 'query': '先进先出', 'mode': mode, 'confirmedExternal': True})
+        assert any('先进先出' in source['quote'] for source in result.json()['evidence']['sources'])
+
+
 def test_pcm_boundaries_and_corrupt_input():
     raw = wav(61); info, parts = split_wav(raw, 30)
     assert [(p['startMs'], p['endMs']) for p in parts] == [(0, 30000), (30000, 60000), (60000, 61000)]

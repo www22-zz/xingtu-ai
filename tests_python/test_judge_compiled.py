@@ -275,3 +275,52 @@ async def test_compiled_missing_toolchain_returns_unsupported(runner_root, monke
     result = await code_runner.run_code({'questionId': BY_NUMBER[1]['id'], 'language': 'cpp',
                                          'code': BY_NUMBER[1]['solutions']['cpp']})
     assert result['supported'] is False and '未检测到 g++' in result['reason']
+
+
+def test_binary_reuse_keeps_runs_isolated(monkeypatch, runner_root):
+    from collections import OrderedDict
+    from subprocess import CompletedProcess
+    cap = {'available': True, 'path': __file__, 'version': 'test'}
+    monkeypatch.setattr(judge_toolchain, 'detect', lambda: {'capabilities': {'cpp': cap}})
+    monkeypatch.setattr(judge_compiled, '_binaries', OrderedDict())
+    builds, runs = [], []
+
+    def fake_process(cmd, cwd, **kwargs):
+        if '-o' in cmd:
+            builds.append(cwd)
+            Path(cmd[cmd.index('-o') + 1]).write_bytes(b'executable')
+        else:
+            assert Path(cmd[0]).read_bytes() == b'executable'
+            runs.append(cwd)
+            Path(cwd, 'result.json').write_text('[]')
+        return CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(code_runner, '_run_process_tree', fake_process)
+    plan = {'language': 'cpp', 'harness': 'sample'}
+    assert not judge_compiled.execute(plan)['cacheHit']
+    phase = {}
+    assert judge_compiled.execute(plan, phase)['cacheHit']
+    assert phase['phase'] == 'running'
+    assert not judge_compiled.execute(dict(plan, harness='changed'))['cacheHit']
+    cap['version'] = 'new'
+    assert not judge_compiled.execute(plan)['cacheHit']
+    assert len(builds) == 3 and len(set(runs)) == 4
+
+
+async def test_progress_lifetime(monkeypatch):
+    run_id = 'a' * 32
+
+    async def phase(course):
+        response = await code_runner.dispatch('progress', make_request('GET', query='runId=' + run_id), course, None)
+        return json.loads(response.body)['phase']
+
+    async def fake_run(value, progress):
+        assert await phase('course') == 'preparing'
+        progress['phase'] = 'compiling'
+        assert await phase('course') == 'compiling'
+        assert await phase('other') is None
+        return {'passed': True}
+
+    monkeypatch.setattr(code_runner, 'run_code', fake_run)
+    await code_runner.dispatch('run', make_request('POST', {'runId': run_id}), 'course', None)
+    assert await phase('course') is None

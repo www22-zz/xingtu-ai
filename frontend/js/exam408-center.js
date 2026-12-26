@@ -8,13 +8,16 @@
 
   var rich = root.XingtuRich || null;
   var TRUSTED_HTML = '<!--xingtu-trusted-html-->';
+  var LEGACY_TRUSTED_HTML = '<!--xueya-trusted-html-->';
   function sanitizeTrustedHtml(html) {
     if (rich && rich.sanitizeTrustedHtml) return rich.sanitizeTrustedHtml(html);
     return escapeHtml(html);
   }
   function trustedHtml(value) {
     var text = String(value == null ? '' : value);
-    return text.indexOf(TRUSTED_HTML) === 0 ? sanitizeTrustedHtml(text.slice(TRUSTED_HTML.length)) : null;
+    if (text.indexOf(TRUSTED_HTML) === 0) return sanitizeTrustedHtml(text.slice(TRUSTED_HTML.length));
+    if (text.indexOf(LEGACY_TRUSTED_HTML) === 0) return sanitizeTrustedHtml(text.slice(LEGACY_TRUSTED_HTML.length));
+    return null;
   }
   function escapeHtml(value) {
     if (rich && rich.escape) return rich.escape(value);

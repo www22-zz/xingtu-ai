@@ -8,6 +8,8 @@ from __future__ import annotations
 import asyncio
 import copy
 import hashlib
+import logging
+import os
 import time
 from uuid import uuid4
 
@@ -73,6 +75,11 @@ class RagService:
         return any(source.get('blockType') != 'heading'
                    and str(source.get('quote') or source.get('text') or '').strip()
                    for source in sources)
+
+    @property
+    def auto_index_enabled(self):
+        return bool(self.embedding and getattr(self.embedding.settings, 'key', '')
+                    and os.environ.get('XINGTU_AUTO_INDEX_UPLOAD', '1').strip() != '0')
 
     def confirm_review(self, scope, document_id, version):
         with self.p.db.transaction():
@@ -215,14 +222,12 @@ class RagService:
         # here would block unrelated requests for each bundled file.
         if revision > 1 or previous or doc.get("embeddingIdentity"):
             self._prune_vectors(scope)
-        auto_index_enabled = __import__("os").environ.get("XINGTU_AUTO_INDEX_UPLOAD", "1").strip() != "0"
-        if (auto_index_enabled and doc.get('knowledgeReview') and updated.get('status') == '已确认，可检索'
-                and self.embedding is not None and getattr(self.embedding.settings, 'key', '')):
+        if doc.get('knowledgeReview') and updated.get('status') == '已确认，可检索' and self.auto_index_enabled:
             try:
                 self.submit(scope, "rag-index", doc["id"], f"auto-index-{doc['id']}-r{revision}",
                             expected_version=saved["version"])
-            except Exception:
-                pass
+            except Exception as error:
+                logging.getLogger(__name__).warning("Could not queue automatic indexing (%s)", type(error).__name__)
         result = {"documentId": doc["id"], "version": saved["version"], "contentRevision": revision, "sourceCount": len(sources), "warnings": parsed["warnings"]}
         if self.on_publish:
             self.on_publish(scope, result)

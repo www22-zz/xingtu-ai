@@ -5,6 +5,7 @@ import io
 import json
 import logging
 import math
+import os
 import subprocess
 import tempfile
 import zipfile
@@ -103,6 +104,8 @@ class MediaWorkspace:
                    json_extract(data,'$.origin.runId') AS runId,
                    json_extract(data,'$.origin.runRevision') AS runRevision,
                    json_extract(data,'$.archived') AS archived,json_extract(data,'$.superseded') AS superseded,
+                   json_extract(data,'$.status') AS documentStatus,
+                   json_array_length(data,'$.chunks') AS sourceCount,
                    json_extract(data,'$.indexStatus') AS indexStatus,json_extract(data,'$.embeddingIdentity') AS identity
             FROM entities WHERE user_id=? AND kind='document' AND deleted=0
             AND json_extract(data,'$.origin.type') IN ('media-video-summary','media-transcript','media-sampled-frame-notes')
@@ -304,7 +307,7 @@ class MediaWorkspace:
             require(old['mode'] == mode and old['status'] in ('unknown', 'cancelled', 'failed')
                     and value.get('reviewedUnknown') is True, 'UNKNOWN_OUTCOME_REQUIRES_REVIEW')
             require(old['configurationIdentity'] == self.identity(course, mode, old.get('videoTask')), 'CONFIGURATION_CHANGED_START_NEW')
-            run.update({k: clone(old[k]) for k in ('items', 'mediaId', 'mediaVersion', 'scriptId', 'scriptRevision', 'voices', 'videoStages') if k in old})
+            run.update({k: clone(old[k]) for k in ('items', 'mediaId', 'mediaVersion', 'scriptId', 'scriptRevision', 'voices', 'videoStages', 'autoImport', 'preparedId') if k in old})
             run['resumeOf'] = previous['id']
         if mode in ('prepare', 'transcribe', 'video', 'video-summary'):
             if old:
@@ -317,12 +320,24 @@ class MediaWorkspace:
                 require(media['content']['mime'] == 'audio/wav', 'PCM_WAV_REQUIRED')
                 require(type(value.get('seconds', 120)) is int and 30 <= value.get('seconds', 120) <= 180, 'INVALID_SEGMENT_SECONDS')
                 run['seconds'] = value.get('seconds', 120)
+                if value.get('autoTranscribe') is True:
+                    require(value.get('allowApi') is True, 'API_CONFIRMATION_REQUIRED')
+                    require(self.h.pages.media(course).asr, 'MEDIA_PROVIDER_NOT_CONFIGURED')
+                    calls = math.ceil(media['content']['durationMs'] / (1000 * run['seconds']))
+                    require(type(value.get('maxCalls')) is int and calls <= value['maxCalls'] <= 120,
+                            'API_CALL_BUDGET_REQUIRED')
+                    run['autoTranscribe'] = True
+                    if value.get('autoSummary') is True and self.h.app.state.config.api_key:
+                        run['summaryIdentity'] = self.identity(mode='audio-summary')
+                    run['maxCalls'] = value['maxCalls']
             elif not old:
                 if mode == 'transcribe':
                     prepared = await self.get(course, value.get('preparedId'), 'media-run')
                     c = prepared['content']
                     require(c['mode'] == 'prepare' and c['status'] == 'completed' and c['mediaId'] == run['mediaId'] and c['mediaVersion'] == run['mediaVersion'], 'AUDIO_NOT_PREPARED')
                     run['items'] = clone(c['items'])
+                    run['preparedId'] = prepared['id']
+                    run['autoImport'] = value.get('autoImport') is True
                 elif mode == 'video-summary':
                     task = value.get('task', 'summary')
                     focus = value.get('focus', value.get('question', ''))
@@ -408,7 +423,23 @@ class MediaWorkspace:
             progress({'percent': round((i+1)*100/len(parts)), 'completed': i+1, 'total': len(parts), 'label': '按真实采样边界分段'})
         await self.media(scope.course_id, run['mediaId'], run['mediaVersion'])
         run.update(status='completed', items=parts, audioInfo=info)
-        commit(lambda: self.save(scope.course_id, row['id'], 'media-run', run))
+        def publish():
+            if run.get('autoTranscribe'):
+                require(0 < len(parts) <= run['maxCalls'], 'API_CALL_BUDGET_REQUIRED')
+                require(run['configurationIdentity'] == self.identity(scope.course_id, 'transcribe'), 'NOT_SENT')
+                child = 'g5-run-' + fingerprint([row['id'], 'auto-transcribe'])[:36]
+                # Store the prepared segments and the next job in the same transaction.
+                self.enqueue(scope.course_id, child, {
+                    'mode': 'transcribe', 'preparedId': row['id'], 'autoImport': True,
+                    'summaryIdentity': run.get('summaryIdentity'),
+                    'mediaId': run['mediaId'], 'mediaVersion': run['mediaVersion'],
+                    'items': parts, 'createdAt': now_iso(), 'status': 'queued', 'step': 0,
+                    'calls': 0, 'maxCalls': len(parts), 'masteryUpdated': False,
+                    'requestHash': fingerprint([row['id'], child]),
+                    'configurationIdentity': run['configurationIdentity'],
+                })
+            self.save(scope.course_id, row['id'], 'media-run', run)
+        commit(publish)
         checkpoint({'runId': row['id'], 'completed': len(parts)})
         return {'runId': row['id'], 'completed': len(parts)}
 
@@ -451,6 +482,15 @@ class MediaWorkspace:
                         part.update(audioHash=file['hash'], durationMs=info['durationMs'], synthetic=True)
                         await self.h.checkpoints.put(course, 'g5-tts:'+part['cacheKey'], {'audioHash': file['hash'], 'durationMs': info['durationMs'], 'synthetic': True})
                 run['calls'] += 1; part['done'] = True
+            elif run.get('summaryPending'):
+                require(job['resource'] == 'api' and job['id'] == active_job.get()['id'], 'NOT_SENT')
+                run.pop('summaryPending')
+                try:
+                    require(run['summaryIdentity'] == self.identity(mode='audio-summary'), 'NOT_SENT')
+                    run['audioSummary'] = await self._audio_summary_text(scope, run['items'], progress)
+                except Exception as error:
+                    # A summary failure must never replay ASR or discard the transcript.
+                    run['summaryError'] = getattr(error, 'code', 'SUMMARY_FAILED')
             # Do not publish late results if the original or script changed during inference.
             if run['mode'] == 'synthesize':
                 await self.checked_script(course, run['scriptId'], run['scriptRevision'])
@@ -461,11 +501,16 @@ class MediaWorkspace:
             checkpoint({'runId': row['id'], 'completed': done})
             def finish():
                 run.update(status='completed' if done == len(run['items']) else 'queued', step=run['step']+1)
+                if (part and run['status'] == 'completed' and run['mode'] == 'transcribe'
+                        and run.get('summaryIdentity') and any(p['text'].strip() for p in run['items'])):
+                    run.update(status='queued', summaryPending=True)
                 if run['status'] == 'completed':
                     self.save(course, row['id'], 'media-run', run)
                 else:
                     self.enqueue(course, row['id'], run)
             commit(finish)
+            if run['mode'] == 'transcribe' and run.get('autoImport') and run['status'] == 'completed':
+                await self._auto_import_media(course, row['id'])
             return {'runId': row['id'], 'completed': done, 'status': run['status']}
         except (Exception, asyncio.CancelledError) as error:
             code = getattr(error, 'code', 'VIDEO_PROVIDER_TIMEOUT' if isinstance(error, TimeoutError) and run['mode'] == 'video-summary'
@@ -553,7 +598,24 @@ class MediaWorkspace:
         progress({'percent': round(100*completed/len(stages)), 'completed': completed, 'total': len(stages), 'label': label})
         checkpoint({'runId': key, 'completed': completed})
         commit(lambda: self.save(course, key, 'media-run', run) if finished else self.enqueue(course, key, run))
-        return {'runId': key, 'completed': completed, 'status': run['status']}
+        auto_imported = None
+        if finished and os.environ.get('XINGTU_AUTO_IMPORT_VIDEO_LIBRARY', '1').strip() != '0':
+            auto_imported = await self._auto_import_media(course, key)
+        return {'runId': key, 'completed': completed, 'status': run['status'],
+                **({'autoImported': {'documentId': auto_imported['documentId'], 'libraryId': auto_imported['libraryId']}} if auto_imported else {})}
+
+    async def _auto_import_media(self, course, run_id):
+        try:
+            row = await self.get(course, run_id, 'media-run')
+            return await self.import_transcript(course, {
+                'id': row['id'], 'revision': row['revision'], 'libraryName': '音视频',
+                'confirmed': True, 'autoIndex': True,
+                'operationId': 'auto-av-' + fingerprint([course, row['id'], row['revision']])[:32],
+            }, automatic=True)
+        except Exception as error:
+            # Keep the finished transcript available for manual filing. Never repeat inference.
+            logging.getLogger(__name__).warning('Media filing failed (%s)', type(error).__name__)
+            return None
 
     async def build_script(self, course, value):
         sources = await self.h.sources({'courseId': course, 'selection': value.get('selection')}, generation=False)
@@ -625,6 +687,17 @@ class MediaWorkspace:
                               ('media-summary-consent:'+job['id'], fingerprint(args)))
         return {'job': job}
 
+    async def _audio_summary_text(self, scope, items, progress):
+        config = self.h.app.state.config
+        progress({'percent': 10, 'label': '正在整理课堂重点'})
+        options = {'thinking': {'type': 'disabled'}} if config.model.startswith('deepseek-') else {}
+        with borrowed_api_permit(self.p):
+            answer = await self.h.app.state.provider.generate(audio_messages(items), scope=scope, timeout=65,
+                temperature=.1, max_output_tokens=min(4096, config.max_output_tokens), **options)
+        text = answer.get('content')
+        require(isinstance(text, str) and 0 < len(text.strip()) <= 40000, 'INVALID_SUMMARY')
+        return text.strip()
+
     async def summarize_audio(self, scope, args, *, progress, checkpoint, commit):
         # The public job queue cannot authorize a model call or replay a consumed consent.
         job_id = active_job.get()['id']
@@ -640,14 +713,7 @@ class MediaWorkspace:
                 and not c.get('audioSummary')
                 and args['identity'] == self.identity(mode='audio-summary'), 'NOT_SENT')
         await self.media(course, c['mediaId'], c['mediaVersion'])
-        config = self.h.app.state.config
-        progress({'percent': 10, 'label': '正在整理课堂重点'})
-        options = {'thinking': {'type': 'disabled'}} if config.model.startswith('deepseek-') else {}
-        with borrowed_api_permit(self.p):
-            answer = await self.h.app.state.provider.generate(audio_messages(c['items']), scope=scope, timeout=65,
-                temperature=.1, max_output_tokens=min(4096, config.max_output_tokens), **options)
-        text = answer.get('content')
-        require(isinstance(text, str) and 0 < len(text.strip()) <= 40000, 'INVALID_SUMMARY')
+        text = await self._audio_summary_text(scope, c['items'], progress)
         await self.media(course, c['mediaId'], c['mediaVersion'])
         def publish():
             current = self.p.repo.read(scope, 'artifact', self.h.repo.key(row['id']))
@@ -671,10 +737,14 @@ class MediaWorkspace:
             match = bases.resolve(owner, value.get('libraryId', course), count=False)
         return self.p.scope(match['id'])
 
-    async def import_transcript(self, course, value):
+    async def import_transcript(self, course, value, *, automatic=False):
         row = await self.get(course, value.get('id'), 'media-run'); c = row['content']
         require(c['mode'] in ('transcribe', 'video', 'video-summary') and c['status'] == 'completed' and value.get('confirmed') is True, 'TRANSCRIPT_REVIEW_REQUIRED')
-        require(row['revision'] == value.get('revision') and all(p.get('reviewed') for p in c['items']), 'ARTIFACT_CONFLICT')
+        automatic_asr = automatic and c['mode'] == 'transcribe' and c.get('autoImport')
+        require(row['revision'] == value.get('revision') and
+                (automatic_asr or all(p.get('reviewed') for p in c['items'])), 'ARTIFACT_CONFLICT')
+        if automatic_asr:
+            require(any(p.get('text', '').strip() for p in c['items']), 'EMPTY_TRANSCRIPT')
         processed = await self.media(course, c['mediaId'], c['mediaVersion'])
         media = await self.original(course, processed)
         operation = identifier(value.get('operationId'))
@@ -693,6 +763,8 @@ class MediaWorkspace:
             precision = 'segment' if transcript else 'full-video'
         else:
             label = '人工核对片段转写' if c['mode'] == 'transcribe' else '人工核对采样画面说明，非完整视频转写'
+            if automatic_asr:
+                label = '语音自动转写，未经人工核对'
             text = '# '+media['content']['name']+'（'+label+'）\n\n'
             if c['mode'] == 'transcribe':
                 if c.get('audioSummary'):
@@ -720,11 +792,13 @@ class MediaWorkspace:
             if prior:
                 return {'job': self.p.jobs.get(prior['id'], target.user_id), 'documentId': prior['docId'],
                         'libraryId': target.course_id, 'existing': True}
+            extra = {'personalAutoConfirm': True, 'knowledgeReview': {'confirmedRevision': None}} if value.get('autoIndex') is True else None
             job = library.text_import(target, {'text': text, 'title': doc_title, 'chapter': str(value.get('chapter', ''))[:160],
                 'idempotencyKey': 'g5-import-'+operation}, {'type': origin_type, 'sourceCourseId': course,
                 'mediaId': media['content']['id'], 'mediaVersion': media['revision'],
                 'processingMediaId': c['mediaId'], 'processingMediaVersion': c['mediaVersion'],
-                'runId': row['id'], 'runRevision': row['revision'], 'contentHash': signature, 'timestampPrecision': precision})
+                'runId': row['id'], 'runRevision': row['revision'], 'contentHash': signature, 'timestampPrecision': precision},
+                extra=extra)
             payload = json.loads(self.p.db.one('SELECT input FROM jobs WHERE id=?', (job['id'],))['input'])
             doc = library.rag.document(target, payload['documentId'])
         return {'job': job, 'documentId': doc['id'], 'libraryId': target.course_id}
@@ -795,12 +869,21 @@ class MediaWorkspace:
                     bases = PersonalLibraries(self.p).list(self.p.scope_user_id, count=False)
                     names = {b['id']: b['name'] for b in bases}
                     embedding = self.h.app.state.rag.embedding
+                    tasks_by_library = {}
                     for doc in self.media_documents(self.p.scope(course)):
                         if doc['archived'] or doc['superseded'] or doc['libraryId'] not in names:
                             continue
                         ready = bool(embedding and doc['indexStatus'] == 'ready'
                                      and json.loads(doc['identity'] or 'null') == embedding.identity)
-                        entry = {'id': doc['id'], 'name': doc['name'] or doc['id'], 'libraryId': doc['libraryId'],
+                        library_id = doc['libraryId']
+                        if library_id not in tasks_by_library:
+                            latest = tasks_by_library[library_id] = {}
+                            for task in self.h.app.state.knowledge.tasks(self.p.scope(library_id)):
+                                latest.setdefault(task['documentId'], task)
+                        task = tasks_by_library[library_id].get(doc['id'], {})
+                        entry = {'id': doc['id'], 'name': doc['name'] or doc['id'], 'libraryId': library_id,
+                                 'taskType': task.get('type'), 'taskStatus': task.get('status'),
+                                 'sourceCount': doc['sourceCount'] or 0, 'status': doc['documentStatus'],
                                  'libraryName': names[doc['libraryId']], 'vectorReady': ready, 'runRevision': doc['runRevision']}
                         docs_by_media.setdefault(doc['mediaId'], []).append(entry)
                         docs_by_run.setdefault(doc['runId'], []).append(entry)
@@ -812,6 +895,8 @@ class MediaWorkspace:
                         'voices': VOICES, 'speechConfigured': bool(media_service.asr or media_service.tts or getattr(self.h.app.state, 'learning_media_factory', None)),
                         'libraries': [{'id': b['id'], 'name': b['name']} for b in bases],
                         'capabilities': {'audioSummary': bool(self.h.app.state.config.api_key), 'embedding': bool(embedding),
+                                         'autoIndex': self.h.app.state.rag.auto_index_enabled,
+                                         'autoVideoImport': os.environ.get('XINGTU_AUTO_IMPORT_VIDEO_LIBRARY', '1').strip() != '0',
                                          'asr': bool(media_service.asr), 'tts': bool(media_service.tts),
                                          'image': bool(media_service.image_model), 'video': video_ready,
                                          'audioTranscode': bool(media_tools()[0]),

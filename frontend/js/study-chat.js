@@ -15,10 +15,10 @@
       if(job.status==='succeeded'){
         const {plan}=await api('plan/'+encodeURIComponent(job.result.planId),undefined,signal);
         const days=plan.days.filter(day=>day.tasks.length).slice(0,7).map(day=>day.date+'：'+day.tasks.map(t=>t.title+'（'+t.minutes+'分钟）').join('；'));
-        return {answer:'计划草稿已保存，采用后才进入当前任务。\n\n'+plan.explanation+'\n\n'+days.join('\n')+(plan.remaining.length?'\n另有 '+plan.remaining.length+' 项未排入，请调整时间或范围。':''),sources:[],engine:'AI 学习规划',online:true,
+        return {answer:'以下是学习安排建议，展示前 7 个有任务的学习日。\n\n'+plan.explanation+'\n\n'+days.join('\n')+(plan.remaining.length?'\n另有 '+plan.remaining.length+' 项未排入，请调整时间或范围。':''),sources:[],engine:'AI 学习规划',online:true,
           artifacts:{studyPlanning:{status:'succeeded',jobId,planId:plan.id,revision:plan.revision,frameworkId:plan.frameworkId}}};
       }
-      if(['failed','cancelled','unknown'].includes(job.status))return {answer:'本次规划尚未完整完成（'+job.status+'）。已提交的付费请求不会自动重发。'+(job.checkpoint?.planId?'部分计划草稿已保留，可到“我的计划”核对。':''),sources:[],engine:'规划未完成',online:false,answerStatus:'unavailable',
+      if(['failed','cancelled','unknown'].includes(job.status))return {answer:'本次规划尚未完整完成（'+job.status+'）。已提交的付费请求不会自动重发。'+(job.checkpoint?.planId?'部分计划草稿已保留。':''),sources:[],engine:'规划未完成',online:false,answerStatus:'unavailable',
         artifacts:{studyPlanning:{status:job.status,jobId,planId:job.checkpoint?.planId}}};
       await new Promise(resolve=>setTimeout(resolve,300));
     }
@@ -37,7 +37,6 @@
     const ref=message.artifacts?.studyPlanning;if(!ref)return '';
     return `<section class="study-chat-card panel" data-study-plan="${e(ref.planId||'')}" aria-label="学习规划产物">
       ${ref.status==='collecting'?'<button class="button button-small button-outline" type="button" data-plan-defaults>按默认条件安排</button>':`<p>${ref.status==='succeeded'?'草稿与知识框架已保存':'作业状态：'+e(ref.status)}</p>`}
-      ${ref.planId?'<a class="button button-small button-blue" href="#space/analysis/plans">查看草稿与采用</a>':''}
       ${ref.frameworkId?`<a class="button button-small button-outline" href="#space/frameworks/${e(ref.frameworkId)}">打开关联知识框架</a>`:''}
     </section>`;
   }

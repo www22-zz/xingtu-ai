@@ -9,6 +9,8 @@ This is convenience detection for a local single-user app, not a sandbox.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+import threading
 import json
 import os
 import re
@@ -205,17 +207,28 @@ def _java_capability(javac_override, java_override):
     return _probe_java(javac, version, java)
 
 
+_detect_lock = threading.Lock()
+
+
 def detect(force=False) -> dict:
+    # A run can arrive while the capabilities request is still probing.
+    with _detect_lock:
+        return _detect(force)
+
+
+def _detect(force=False) -> dict:
     """Return a capability snapshot for Python, C++ and Java."""
     now = time.time()
     if not force and _CACHE['value'] is not None and now - _CACHE['at'] < CACHE_TTL_SECONDS:
         return _CACHE['value']
-    capabilities = {
-        'python': _python_capability(),
-        'cpp': _configured('g++', _find('g++', _override_path('cpp')),
-                           version_command=['--version'], probe=_probe_cpp),
-        'java': _java_capability(_override_path('javac'), _override_path('java')),
-    }
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        java = pool.submit(_java_capability, _override_path('javac'), _override_path('java'))
+        capabilities = {
+            'python': _python_capability(),
+            'cpp': _configured('g++', _find('g++', _override_path('cpp')),
+                               version_command=['--version'], probe=_probe_cpp),
+            'java': java.result(),
+        }
     for name in ('cpp', 'java'):
         if capabilities[name] is None:
             capabilities[name] = {

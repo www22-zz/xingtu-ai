@@ -12,6 +12,10 @@ compares against the stored sample output (same comparison code as Python).
 """
 from __future__ import annotations
 
+from collections import OrderedDict
+import hashlib
+import tempfile
+import threading
 import json
 import os
 import re
@@ -918,7 +922,75 @@ def _check_unsafe_cpp_source(source: str) -> str | None:
     return None
 
 
-def execute(plan: dict) -> dict:
+# Only cache immutable bytes in memory. Never reuse a run directory or results.
+_lock = threading.Lock()
+_binaries = OrderedDict()
+_FLAGS = ('-std=c++17', '-O0')
+_PRELUDE = '#include <bits/stdc++.h>\n'
+_header = None
+_warming = False
+
+
+def _compiler_key(cap):
+    return cap['path'], cap.get('version'), Path(cap['path']).stat().st_mtime_ns, _FLAGS
+
+
+def _cpp_env(directory, compiler):
+    env = _environment(directory)
+    for key in ('PATH', 'LD_LIBRARY_PATH'):
+        env[key] = str(Path(compiler).parent) + os.pathsep + env.get(key, '')
+    return env
+
+
+def warm_cpp(cap):
+    global _warming
+    if not cap.get('available') or os.getenv('XINGTU_LOCAL_CODE_EXEC_ENABLED') == '0':
+        return
+    try:
+        key = _compiler_key(cap)
+    except (OSError, KeyError):
+        return
+    with _lock:
+        if _warming or (_header and _header[0] == key):
+            return
+        _warming = True
+    threading.Thread(target=_build_header, args=(key,), daemon=True).start()
+
+
+def _build_header(key):
+    global _header, _warming
+    from .code_runner import _run_process_tree
+    try:
+        folder = tempfile.TemporaryDirectory(prefix='xingtu-pch-', ignore_cleanup_errors=True)
+        directory = Path(folder.name)
+        header = directory / 'judge.hpp'
+        header.write_text(_PRELUDE, encoding='utf-8')
+        output = header.with_suffix('.hpp.gch')
+        process = _run_process_tree(
+            [key[0], *_FLAGS, '-x', 'c++-header', str(header), '-o', str(output)],
+            cwd=str(directory), env=_cpp_env(directory, key[0]), timeout=60)
+        if process.returncode == 0 and output.is_file():
+            with _lock:
+                _header = (key, header, folder)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    finally:
+        with _lock:
+            _warming = False
+
+
+def _remember_binary(key, binary):
+    if binary.stat().st_size > 4 * 1024 * 1024:
+        return
+    data = binary.read_bytes()
+    with _lock:
+        _binaries[key] = data
+        _binaries.move_to_end(key)
+        if len(_binaries) > 12:
+            _binaries.popitem(last=False)
+
+
+def execute(plan: dict, progress=None) -> dict:
     """Compile and run one C++/Java plan; never raises for user-code problems."""
     if os.environ.get('XINGTU_LOCAL_CODE_EXEC_ENABLED', '1') == '0':
         return {'fatal': '本机代码执行已通过配置禁用（XINGTU_LOCAL_CODE_EXEC_ENABLED=0）。', 'durationMs': 0.0}
@@ -935,17 +1007,28 @@ def execute(plan: dict) -> dict:
     started = time.perf_counter()
     try:
         from .code_runner import _run_process_tree
-        env = _environment(directory)
+        cached = None
         if language == 'cpp':
+            env = _cpp_env(directory, capability['path'])
             source = directory / 'main.cpp'
-            source.write_text(plan['harness'], encoding='utf-8')
             binary = directory / ('main.exe' if os.name == 'nt' else 'main')
-            compile_command = [capability['path'], '-std=c++17', '-O0', '-o', str(binary), str(source)]
+            harness = plan['harness']
+            compiler = _compiler_key(capability)
+            key = (compiler, hashlib.sha256(harness.encode()).digest())
+            with _lock:
+                header = _header
+                cached = _binaries.get(key)
+                if cached is not None:
+                    _binaries.move_to_end(key)
+            compile_command = [capability['path'], *_FLAGS]
+            if header and header[0] == compiler and harness.startswith(_PRELUDE) and header[1].is_file():
+                compile_command.extend(['-include', str(header[1])])
+                harness = '\n' + harness[len(_PRELUDE):]
+            source.write_text(harness, encoding='utf-8')
+            compile_command.extend(['-o', str(binary), str(source)])
             run_command = [str(binary)]
-            compiler_dir = str(Path(capability['path']).parent)
-            for key in ('PATH', 'LD_LIBRARY_PATH'):
-                env[key] = compiler_dir + os.pathsep + env.get(key, '')
         else:
+            env = _environment(directory)
             (directory / 'Solution.java').write_text('import java.util.*;\n' + plan['userSource'], encoding='utf-8')
             (directory / 'Main.java').write_text(plan['harness'], encoding='utf-8')
             classes = directory / 'classes'
@@ -954,19 +1037,30 @@ def execute(plan: dict) -> dict:
                                str(directory / 'Solution.java'), str(directory / 'Main.java')]
             run_command = [capability.get('javaPath') or 'java', '-Dfile.encoding=UTF-8', '-cp', str(classes), 'Main']
         stdout_path, stderr_path = directory / 'stdout.txt', directory / 'stderr.txt'
-        with open(stdout_path, 'wb') as out, open(stderr_path, 'wb') as err:
-            try:
-                compile_run = _run_process_tree(
-                    compile_command, cwd=str(directory), env=env,
-                    stdout=out, stderr=err, timeout=COMPILE_TIMEOUT_MS / 1000,
-                )
-            except subprocess.TimeoutExpired:
-                return {'compileError': f'编译超过 {COMPILE_TIMEOUT_MS} ms，已终止编译器。',
-                        'stderr': _trim(stderr_path.read_bytes()), 'durationMs': _elapsed(started)}
-        compile_stderr = _trim(stderr_path.read_bytes())
-        if compile_run.returncode != 0:
-            return {'compileError': '编译未通过，请检查语法、类型和类名。', 'stderr': compile_stderr,
-                    'stdout': _trim(stdout_path.read_bytes()), 'durationMs': _elapsed(started)}
+        if cached is not None:
+            binary.write_bytes(cached)
+            binary.chmod(0o700)
+            compile_ms = 0
+        else:
+            with open(stdout_path, 'wb') as out, open(stderr_path, 'wb') as err:
+                try:
+                    compile_run = _run_process_tree(
+                        compile_command, cwd=str(directory), env=env,
+                        stdout=out, stderr=err, timeout=COMPILE_TIMEOUT_MS / 1000,
+                    )
+                except subprocess.TimeoutExpired:
+                    return {'compileError': f'编译超过 {COMPILE_TIMEOUT_MS} ms，已终止编译器。',
+                            'stderr': _trim(stderr_path.read_bytes()), 'durationMs': _elapsed(started)}
+            compile_stderr = _trim(stderr_path.read_bytes())
+            if compile_run.returncode != 0:
+                return {'compileError': '编译未通过，请检查语法、类型和类名。', 'stderr': compile_stderr,
+                        'stdout': _trim(stdout_path.read_bytes()), 'durationMs': _elapsed(started)}
+            compile_ms = _elapsed(started)
+            if language == 'cpp':
+                _remember_binary(key, binary)
+        if progress is not None:
+            progress['phase'] = 'running'
+        run_started = time.perf_counter()
         stdout_path.write_bytes(b'')
         stderr_path.write_bytes(b'')
         with open(stdout_path, 'wb') as out, open(stderr_path, 'wb') as err:
@@ -979,6 +1073,7 @@ def execute(plan: dict) -> dict:
                 return {'timedOut': True, 'durationMs': _elapsed(started), 'timeoutMs': RUN_TIMEOUT_MS,
                         'stderr': f'运行超过 {RUN_TIMEOUT_MS} ms，已强制终止子进程。',
                         'stdout': _trim(stdout_path.read_bytes())}
+        run_ms = _elapsed(run_started)
         elapsed = _elapsed(started)
         result_path = directory / 'result.json'
         stdout_text = _trim(stdout_path.read_bytes())
@@ -994,7 +1089,7 @@ def execute(plan: dict) -> dict:
             return {'fatal': '判题驱动返回了无法解析的结果。', 'stdout': stdout_text,
                     'stderr': stderr_text, 'durationMs': elapsed}
         return {'cases': cases, 'stdout': stdout_text, 'stderr': stderr_text, 'durationMs': elapsed,
-                'compileMs': None, 'exitCode': run.returncode}
+                'compileMs': compile_ms, 'runMs': run_ms, 'cacheHit': cached is not None, 'exitCode': run.returncode}
     finally:
         shutil.rmtree(directory, ignore_errors=True)
 

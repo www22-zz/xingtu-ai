@@ -117,9 +117,8 @@
           <div class="kf-toolbar">
             <div class="kf-title-area">
               <h2>知识框架</h2>
-              <p class="kf-purpose">保存和回看知识点的层级结构，从节点进入资料、练习或 AI 答疑；学习日期与每日任务请到关联计划查看。</p>
+              <p class="kf-purpose">保存和回看知识点的层级结构，从节点进入资料、练习或 AI 答疑。</p>
               <h3>${currentFramework ? e(currentFramework.title) : '尚未选择框架'}</h3>
-              ${currentFramework?.planId?'<a href="#space/analysis/plans">查看关联计划</a>':''}
               ${currentFramework?.undo?.length?'<button type="button" class="button button-small button-outline" data-kf-undo>撤销上次修改</button>':''}
             </div>
             <div class="kf-actions">

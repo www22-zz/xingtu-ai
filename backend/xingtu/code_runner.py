@@ -1167,7 +1167,7 @@ def _assemble(q, plan, executed) -> dict:
 # ---------------------------------------------------------------------------
 
 
-async def run_code(value: dict) -> dict:
+async def run_code(value: dict, progress=None) -> dict:
     """Execute user code against the question's samples and compare real results."""
     from . import judge_toolchain
     q = _hot100(value.get('questionId'))
@@ -1211,10 +1211,13 @@ async def run_code(value: dict) -> dict:
                     'error': plan['compileError'], 'stdout': '', 'stderr': ''}
         if case_index is not None:
             plan = {**plan, 'cases': [dict(plan['cases'][case_index], index=0)]}
-        executed = await asyncio.to_thread(judge_compiled.execute, plan)
+        if progress is not None:
+            progress['phase'] = 'compiling'
+        executed = await asyncio.to_thread(judge_compiled.execute, plan, progress)
         if executed.get('unsupported'):
             return {**base, 'reason': executed['reason']}
     result = _assemble(q, plan, executed)
+    result.update({k: executed[k] for k in ('compileMs', 'runMs', 'cacheHit') if k in executed})
     result['language'] = language
     result['supported'] = True
     result['compiler'] = ({'name': 'g++', 'version': capability.get('version', ''), 'path': capability.get('path', '')}
@@ -1333,13 +1336,25 @@ async def analyze_code(value: dict, course: str, host) -> dict:
     }
 
 
+# Optional per-request display state. Only the phase is exposed, never source or results.
+_active_runs = {}
+
+
 async def dispatch(rest: str, request, course: str, host):
     """Workbench feature entry point used by ``workbench_api`` (rest = run/analyze/capabilities)."""
     from . import judge_toolchain
+    if rest == 'progress':
+        require(request.method == 'GET', 'METHOD_NOT_ALLOWED')
+        key = (course, request.query_params.get('runId'))
+        return JSONResponse({'ok': True, 'phase': _active_runs.get(key, {}).get('phase')},
+                            headers={'Cache-Control': 'no-store'})
     if rest == 'capabilities':
         require(request.method == 'GET', 'METHOD_NOT_ALLOWED')
         force = request.query_params.get('refresh') == '1'
-        return JSONResponse({'ok': True, **await asyncio.to_thread(judge_toolchain.detect, force)})
+        from . import judge_compiled
+        snapshot = await asyncio.to_thread(judge_toolchain.detect, force)
+        judge_compiled.warm_cpp(snapshot['capabilities'].get('cpp') or {})
+        return JSONResponse({'ok': True, **snapshot})
     if rest not in ('run', 'analyze'):
         return None
     from .app import connected_work, json_body
@@ -1347,7 +1362,16 @@ async def dispatch(rest: str, request, course: str, host):
     value = await json_body(request, 65536)
     require('courseId' not in value or value['courseId'] == course, 'COURSE_MISMATCH')
     if rest == 'run':
-        result = await connected_work(request, run_code(value))
+        run_id = value.get('runId')
+        if isinstance(run_id, str) and re.fullmatch(r'[a-f0-9]{32}', run_id):
+            key = (course, run_id)
+            _active_runs[key] = progress = {'phase': 'preparing'}
+            try:
+                result = await connected_work(request, run_code(value, progress))
+            finally:
+                _active_runs.pop(key, None)
+        else:
+            result = await connected_work(request, run_code(value))
         return JSONResponse({'ok': True, 'result': result})
     analysis = await connected_work(request, analyze_code(value, course, host))
     return JSONResponse({'ok': True, **analysis})

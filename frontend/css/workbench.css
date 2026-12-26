@@ -534,12 +534,31 @@ html[data-theme="light"] .mw-field textarea {
   cursor: pointer;
 }
 
-/* 2-Column Asset & Task Shelf */
+/* Keep each original, its output and all previous runs together. */
 .mw-shelf {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: stretch;
+}
+.mw-original { min-width: 0; padding: 10px 4px 12px; }
+.mw-original + .mw-original { border-top: 1px solid rgb(var(--stitch-color-outline-variant, 71 85 105) / .35); }
+.mw-original-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, auto);
+  align-items: center;
+  gap: 12px 22px;
+}
+.mw-original-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mw-original-name > span { color: var(--stitch-primary, #b6aaff); background: #9584ff18; border-radius: 11px; padding: 9px; }
+.mw-original-name strong { display: block; font-size: 15px; overflow-wrap: anywhere; }
+.mw-original-name small { font-size: 12px; color: var(--stitch-on-surface-variant); }
+.mw-original-name small { display: block; margin-top: 4px; }
+.mw-progress-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.mw-original-status { display: grid; gap: 6px; justify-items: start; }
+.mw-original-status progress { width: 128px; height: 5px; accent-color: var(--stitch-primary, #b6aaff); }
+@media (max-width: 1050px) {
+  .mw-original-line { grid-template-columns: minmax(0, 1fr); gap: 9px; }
 }
 .mw-panel {
   padding: 18px;

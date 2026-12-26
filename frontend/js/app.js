@@ -285,30 +285,6 @@
   const materialLink=document.querySelector('[data-view="library"]');if(materialLink){materialLink.href='#space/knowledge';materialLink.dataset.view='knowledge';}
   const mediaUI=window.XingtuPlatform?.available?window.XingtuMediaWorkspace?.create({state,store,toast}):null;
   let frameworkUI; titles.frameworks='知识框架历史';renders.frameworks=()=>'<div id="frameworkHistory"></div>';
-  let planSnapshot=null,planSnapshotAt=0,planRequest=null;
-  async function mountLearningShortcuts(){
-    if(state.view!=='review'||!window.XingtuPlatform?.available)return;
-    const view=state.view,node=document.createElement('aside');node.className='learning-shortcuts';
-    node.innerHTML='<a href="#space/analysis/plans" data-open-my-plan>我的计划</a><a href="#space/learn">继续学习课程</a><a href="#space/review">复习错题</a>';
-    $('#spaceContent').prepend(node);
-    try{
-      if(Date.now()-planSnapshotAt>5000){
-        planRequest ||= window.XingtuPlatform.spaceFetch('/api/learning/space/plan/active').then(r=>r.json()).then(data=>{planSnapshot=data.plan;planSnapshotAt=Date.now();}).finally(()=>{planRequest=null;});
-        await planRequest;
-      }
-      if(!node.isConnected||state.view!==view)return;
-      const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
-      const days=planSnapshot?.days||[];
-      const tasks=days.flatMap(day=>(day.tasks||[]).filter(t=>day.date<=today&&t.kind==='review'&&!t.completed).map(t=>({...t,date:day.date})));
-      node.insertAdjacentHTML('afterbegin',`<strong>到期与逾期的计划复习任务</strong><span>${planSnapshot?e(planSnapshot.title):'暂无执行计划'}</span>`);
-      if(tasks.length){
-        const list=document.createElement('div');list.className='shortcut-task-list';
-        list.innerHTML=tasks.map(t=>`<label><input type="checkbox" data-shortcut-task="${e(t.id)}" ${t.completed?'checked':''}>${e(t.title)} <small>${e(t.minutes)}分钟${t.date<today?' · 已逾期':''}</small></label>`).join('');
-        node.append(list);
-        list.onchange=async event=>{const input=event.target.closest('[data-shortcut-task]');if(!input)return;input.disabled=true;try{const response=await window.XingtuPlatform.spaceFetch('/api/learning/space/plan/task/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planId:planSnapshot.id,taskId:input.dataset.shortcutTask,completed:input.checked,expectedRevision:planSnapshot.revision,operationId:'shortcut-'+input.dataset.shortcutTask+'-'+planSnapshot.revision+'-'+input.checked})});const value=await response.json();planSnapshot=value.plan;planSnapshotAt=Date.now();toast('已同步到我的计划');}catch(error){input.checked=!input.checked;toast(error.message);}finally{input.disabled=false;}};
-      }else{node.insertAdjacentHTML('beforeend',`<small>没有到期的计划复习任务</small>`);}
-    }catch(error){if(node.isConnected)node.insertAdjacentHTML('beforeend',`<small>计划暂未读取：${e(error.message)}</small>`);}
-  }
   let modeSwitcherReady=false,modeSwitcherArea=null,modeSwitcherTimer=null,modeSwitcherBound=false,modeSwitcherNavWidth=0;
   function applyModeIndicatorGeometry(nav,link){
     const x=link.offsetLeft,w=link.offsetWidth;
@@ -394,10 +370,9 @@
     chatScroll?.beforeRender({sessionId:state.sessionId});
     workspace.beforeRender();$('#spaceContent').innerHTML=renders[state.view]();$('#documentCount').textContent=window.XingtuWorkspaceAppearance.isOriginal()?state.documents.filter(d=>!d.superseded).length:Number.isInteger(state.documentCount)?state.documentCount:window.XingtuPlatform?.available?'…':state.documents.filter(d=>!d.superseded&&!d.archived).length;icons();if(state.view==='exams')window.XingtuExamWorkspace.mount($('#examLearning'),location.hash.split('/')[2]);if(state.view==='algorithms')window.XingtuAlgorithmDemo.mount($('#algorithmLearning'),location.hash.split('/')[2]);if(state.view==='materials')window.XingtuMaterialLearning.mount($('#materialLearning'),state.courseId);if(state.view==='learn')window.XingtuLearnHub?.mount($('#learnHub'),location.hash.split('/'));if(state.view==='exam408')window.XingtuExam408?.mount($('#exam408Center'),location.hash.split('/'));workspace.afterRender();workbench?.prepare();libraryUI?.mount();workbench?.mount();experience?.mount();mediaUI?.mount();historyLayout?.mount();knowledgeUI?.mount();if(!window.XingtuWorkspaceAppearance.isOriginal())knowledgeUI?.refreshCount();const practiceModule=$('#practiceModule');if(practiceModule){if(state.view==='practice'&&location.hash.split('/')[2]==='ai')window.XingtuStudyQuiz?.directory(practiceModule,location.hash.split('/')[3],location.hash.split('/')[4]);else if(state.view==='review')practiceUI?.mountReview(practiceModule,{area:location.hash.split('/')[2]});else practiceUI?.mountPractice(practiceModule,{page:location.hash.split('/')[2],questionId:decodeURIComponent(location.hash.split('/')[3]||''),category:({foundation:'basic',interview:'interview',legacy:'legacy',hot100:'hot100',exam408:'exam408'})[location.hash.split('/')[2]]});}
     if(['knowledge','courses','analysis','frameworks','practice'].includes(state.view)){
-      const isMyPlans=state.view==='analysis'&&location.hash.split('/')[2]==='plans';
       let context=null;try{context=JSON.parse(sessionStorage.getItem((window.XingtuDataKey||((key)=>key))('xingtu-material-return'))||'null');}catch{}
       const hasMaterialContext=context&&/^#space\/materials\//.test(context.hash);
-      if(hasMaterialContext||isMyPlans)$('#spaceContent').insertAdjacentHTML('afterbegin',`<nav class="material-return" aria-label="学习位置"><a href="${e(hasMaterialContext?context.hash:'#space/materials/plan')}">← ${hasMaterialContext?'返回资料与知识点':'返回个性化学习'}</a>${state.view==='knowledge'||isMyPlans?'':`<span>${e(context.name)}</span>`}<span>当前位置：${e(isMyPlans?'我的学习计划':titles[state.view])}</span></nav>`);
+      if(hasMaterialContext)$('#spaceContent').insertAdjacentHTML('afterbegin',`<nav class="material-return" aria-label="学习位置"><a href="${e(context.hash)}">← 返回资料与知识点</a>${state.view==='knowledge'?'':`<span>${e(context.name)}</span>`}<span>当前位置：${e(titles[state.view])}</span></nav>`);
       if(state.view==='practice'&&(location.hash.split('/')[2]==='legacy'||(location.hash.split('/')[2]==='ai'&&hasMaterialContext))){
         const content=$('#spaceContent'),workflow=document.createElement('div'),panel=document.createElement('section'),navigation=document.createElement('div');
         workflow.id='materialLearning';panel.className='panel material-learning';panel.append(navigation);workflow.append(panel);
@@ -444,9 +419,13 @@
     el.textContent=baseEngineStatus;el.classList.toggle('online',baseEngineOnline);
   }
   function route(){const parts=location.hash.replace(/^#/,'').split('/');
-    // Legacy learning entry points now forward to the confirmed three-tab shell.
-    if(parts[0]==='space'&&parts[1]==='plan'){try{history.replaceState(null,'','#space/analysis/plans');}catch{}parts[1]='analysis';parts[2]='plans';parts.length=3;}
-    if(parts[0]==='space'&&parts[1]==='materials'&&parts[2]==='plan'){try{history.replaceState(null,'','#space/analysis/plans');}catch{}parts[1]='analysis';parts[2]='plans';parts.length=3;}
+    // Keep bookmarks to the retired planning screens usable.
+    if(parts[0]==='space' && (parts[1]==='plan' ||
+        (parts[1]==='materials' && parts[2]==='plan') ||
+        (parts[1]==='analysis' && parts[2]==='plans'))){
+      history.replaceState(null,'','#space/analysis');
+      parts.splice(1,parts.length-1,'analysis');
+    }
     if(parts[0]==='space'&&parts[1]==='materials'){try{history.replaceState(null,'','#space/learn');}catch{}parts[1]='learn';}
     if(parts[0]==='space'&&parts[1]==='courses'){try{history.replaceState(null,'','#space/learn/videos');}catch{}parts[1]='learn';parts[2]='videos';parts.length=3;}if(parts[0]==='space'&&parts[1]==='algorithms'){parts[1]='practice';parts[2]='hot100';if(location.hash!=='#space/practice/hot100'){try{history.replaceState(null,'','#space/practice/hot100');}catch{}}}
     if(parts[0]==='space'&&parts[1]==='library'&&parts[2]!=='manage'&&window.XingtuPlatform?.available)parts[1]='knowledge';const space=parts[0]==='space';$('#homePage').hidden=space;$('#spacePage').hidden=!space;document.body.classList.toggle('in-space',space);document.body.classList.toggle('in-ask',space&&state.view==='ask');if(space){state.view=titles[parts[1]]?parts[1]:'ask';syncEngineStatus();const activeView=state.view==='practice'?({hot100:'algorithms',exam408:'exams',legacy:'materials',foundation:'materials',interview:'materials',ai:'materials'})[parts[2]]||'materials':state.view==='courses'?'materials':state.view==='media'?'knowledge':state.view;$$('[data-view]').forEach(a=>{a.classList.toggle('active',a.dataset.view===activeView);a.dataset.view===activeView?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});render();void window.XingtuPlatform?.preloadLearningPages?.();document.title=`${titles[state.view]} · 星途`;if(!initialRoute){scrollTo({top:0,behavior:'instant'});$('#spaceContent').focus({preventScroll:true});}}else{document.title='星途 — 让知识，真正连起来';if(['possibilities','evidence','rhythm','learning-path'].includes(parts[0]))requestAnimationFrame(()=>document.getElementById(parts[0]).scrollIntoView());else if(!initialRoute)scrollTo({top:0,behavior:'instant'});}initialRoute=false;}

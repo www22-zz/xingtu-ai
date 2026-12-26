@@ -100,6 +100,19 @@ def test_routes_follow_the_prd_route_table():
         assert f'href="{gone}"' not in html, f'deleted route {gone} still linked'
 
 
+def test_learning_route_ends_at_analysis_without_planning_ui():
+    html = read('index.html')
+    cards = re.findall(r'<a class="route-card".*?</a>', html, re.S)
+    assert len(cards) == 6
+    assert 'href="#space/analysis"' in cards[-1]
+    assert '<h3>AI 学情分析</h3>' in cards[-1]
+    for retired in ('plan-view.js', 'plan-workbench.', '制定学习计划'):
+        assert retired not in html
+    for source in [html, *(p.read_text(encoding='utf-8') for p in (ROOT / 'js').glob('*.js'))]:
+        assert '#space/analysis/plans' not in source
+        assert '#space/materials/plan' not in source
+
+
 def test_every_asset_indexed_by_index_html_exists():
     html = read('index.html')
     for value in re.findall(r'(?:src|href)="((?:js|css)/[^"]+)"', html):

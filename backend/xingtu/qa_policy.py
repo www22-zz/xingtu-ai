@@ -252,12 +252,12 @@ _NO_WEB_RE = re.compile(
 
 KNOWN_PAGE_HASHES = frozenset("""
 #home #space/overview #space/ask #space/courses #space/learn #space/learn/videos
-#space/materials #space/materials/corpus #space/materials/video #space/materials/plan
+#space/materials #space/materials/corpus #space/materials/video
 #space/practice #space/practice/hot100 #space/practice/exam408 #space/practice/foundation
 #space/practice/interview #space/practice/legacy #space/practice/ai
 #space/review #space/review/materials #space/review/algorithms #space/review/exams
 #space/learn/bank #space/exam408 #space/exam408/papers #space/exam408/years #space/exam408/special #space/exam408/analysis
-#space/exams #space/knowledge #space/analysis #space/analysis/plans
+#space/exams #space/knowledge #space/analysis
 #space/frameworks #space/media
 """.split())
 _PAGE_ALIASES = {

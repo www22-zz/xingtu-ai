@@ -111,6 +111,7 @@ class KnowledgeBase:
 
     def capabilities(self):
         return {'lexical': True, 'embedding': bool(self.rag.embedding),
+                'autoIndex': self.rag.auto_index_enabled,
                 'ocr': bool(self.rag.ocr), 'rerank': bool(self.rag.rerank), 'externalVerified': False,
                 'embeddingModel': self.rag.embedding.settings.model if self.rag.embedding else None,
                 'ocrModel': self.rag.ocr.settings.model if self.rag.ocr else None,

@@ -3,7 +3,7 @@
   'use strict';
   const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let generation=0,timer,subject='',selected='',selectedDocument='',nodeId='',autoPrepared=0;
-  let cacheCourse='',signature='',tab='corpus',planUI=null,videoUI=null,mountedLocation='',mountedCourse='';
+  let cacheCourse='',signature='',tab='corpus',videoUI=null,mountedLocation='',mountedCourse='';
   const snapshots=new Map();
   const attempted=new Set();
   async function api(path,body){
@@ -11,7 +11,7 @@
     return reply.json();
   }
   function workflowMarkup(active,attendance){
-    return `<nav class="heading-actions material-workflow" aria-label="资料学习流程"><button class="button button-outline" data-material-tab="corpus" aria-pressed="${active==='corpus'}">课程书架与知识图谱</button><button class="button button-outline" data-material-tab="video" aria-pressed="${active==='video'}">视频目录</button><button class="button button-outline" data-material-tab="plan" aria-pressed="${active==='plan'}">个性化学习</button><a class="button button-outline" href="#space/practice/legacy" ${active==='practice'?'aria-current="page"':''}>课程固定练习</a><button class="button button-blue" type="button" data-attendance ${attendance.signed!==false?'disabled':''}>${attendance.signed===null?'正在读取签到…':attendance.signed?'今日已签到':'每日签到'}</button></nav>`;
+    return `<nav class="heading-actions material-workflow" aria-label="资料学习流程"><button class="button button-outline" data-material-tab="corpus" aria-pressed="${active==='corpus'}">课程书架与知识图谱</button><button class="button button-outline" data-material-tab="video" aria-pressed="${active==='video'}">视频目录</button><a class="button button-outline" href="#space/practice/legacy" ${active==='practice'?'aria-current="page"':''}>课程固定练习</a><button class="button button-blue" type="button" data-attendance ${attendance.signed!==false?'disabled':''}>${attendance.signed===null?'正在读取签到…':attendance.signed?'今日已签到':'每日签到'}</button></nav>`;
   }
   async function mountWorkflow(container){
     if(!container)return;
@@ -49,9 +49,9 @@
         button.disabled=snapshot.attendance.signed!==false;
         button.textContent=snapshot.attendance.error?'签到状态暂不可用':snapshot.attendance.signed===null?'正在读取签到…':snapshot.attendance.signed?'今日已签到':'每日签到';
       };
-      if(!container.dataset.materialMounted){const parts=location.hash.split('/'),deep=parts[1]==='materials'?(parts[2]||''):'',namedTabs=['corpus','video','plan'];if(mountedLocation!==location.hash||mountedCourse!==courseId)tab=namedTabs.includes(deep)?deep:'corpus';mountedLocation=location.hash;mountedCourse=courseId;signature='';container.dataset.materialMounted='1';if(deep&&!namedTabs.includes(deep)&&deep!=='graph'){selected=deep;nodeId=parts[3]||'';subject='';}}
+      if(!container.dataset.materialMounted){const parts=location.hash.split('/'),deep=parts[1]==='materials'?(parts[2]||''):'',namedTabs=['corpus','video'];if(mountedLocation!==location.hash||mountedCourse!==courseId)tab=namedTabs.includes(deep)?deep:'corpus';mountedLocation=location.hash;mountedCourse=courseId;signature='';container.dataset.materialMounted='1';if(deep&&!namedTabs.includes(deep)&&deep!=='graph'){selected=deep;nodeId=parts[3]||'';subject='';}}
       const returnTabKey=(window.XingtuDataKey||((key)=>key))('xingtu-material-return-tab');
-      if(entering){const returnTab=sessionStorage.getItem(returnTabKey);if(['corpus','plan'].includes(returnTab)&&!['corpus','video','plan'].includes(location.hash.split('/')[2])){tab=returnTab;sessionStorage.removeItem(returnTabKey);}}
+      if(entering){const returnTab=sessionStorage.getItem(returnTabKey);if(returnTab==='corpus'&&!['corpus','video'].includes(location.hash.split('/')[2])){tab=returnTab;sessionStorage.removeItem(returnTabKey);}}
       const selectionKey=(window.XingtuDataKey||((key)=>key))('xingtu-material-selection:'+courseId);
       if(!selected){try{const saved=JSON.parse(localStorage.getItem(selectionKey)||'{}');selected=saved.selected||'';selectedDocument=saved.selectedDocument||'';subject=saved.subject||'';nodeId=saved.nodeId||'';}catch{}}
       if(!local){
@@ -69,7 +69,7 @@
       const {data,attendance}=snapshot,nextSignature=JSON.stringify({data,attendance});
       // Keep focused inputs, open answers and unchanged DOM intact during polling.
       if(!local&&container.dataset.renderedTab===tab&&container.querySelector('.material-learning')&&(signature===nextSignature||container.querySelector('[data-quiz-card]')||(container.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select,[contenteditable=true]'))||tab!=='graph')){schedule();return;}
-      signature=nextSignature;planUI?.unmount();videoUI?.unmount();window.XingtuCourseGraph?.unmount();
+      signature=nextSignature;videoUI?.unmount();window.XingtuCourseGraph?.unmount();
       const redraw=()=>mount(container,courseId,true);
 
       const materials=data.materials,subjects=[...new Set(materials.map(m=>m.subject))];
@@ -92,12 +92,8 @@
         const parts=location.hash.split('/'),deep=parts[2]||'';
         const graphOptions={};
         if(deep==='graph'&&parts[3]) graphOptions.focus={documentId:decodeURIComponent(parts[3]),nodeId:decodeURIComponent(parts[4]||'')};
-        else if(deep&&!['corpus','video','plan'].includes(deep)) graphOptions.reference=deep;
+        else if(deep&&!['corpus','video'].includes(deep)) graphOptions.reference=deep;
         window.XingtuCourseGraph.mount(container.querySelector('[data-material-subview]'),courseId,graphOptions);
-      }
-      if(tab==='plan'){
-        const target=container.querySelector('[data-material-subview]');target.innerHTML='<div data-material-plan></div>';
-        planUI=window.XingtuPlanWorkbench?.create?window.XingtuPlanWorkbench.create({toast:window.toast,navigate:hash=>{location.hash=hash;}}):window.XingtuPlan.create({toast:window.toast,navigate:hash=>{location.hash=hash;}});planUI.mount(target.querySelector('[data-material-plan]'));
       }
       if(tab==='video'){
         const target=container.querySelector('[data-material-subview]');
@@ -119,5 +115,5 @@
 
     }catch(error){if(stamp===generation&&container.isConnected)container.innerHTML=`<p role="alert">资料学习暂不可用：${e(error.message)}</p>`;}
   }
-  window.XingtuMaterialLearning={mount,mountWorkflow,unmount(){if(!location.hash.startsWith('#space/materials'))mountedLocation='';generation++;clearTimeout(timer);planUI?.unmount();videoUI?.unmount();window.XingtuCourseGraph?.unmount();signature='';}};
+  window.XingtuMaterialLearning={mount,mountWorkflow,unmount(){if(!location.hash.startsWith('#space/materials'))mountedLocation='';generation++;clearTimeout(timer);videoUI?.unmount();window.XingtuCourseGraph?.unmount();signature='';}};
 })();

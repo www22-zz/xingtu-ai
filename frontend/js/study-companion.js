@@ -332,15 +332,13 @@
       ['#space/practice/hot100', '算法学习'],
       ['#space/practice/exam408', '408考研学习'],
       ['#space/materials/corpus', '课程书架'],
-      ['#space/materials/plan', '制定学习计划'],
-      ['#space/analysis/plans', '我的学习计划'],
       ['#space/learn/videos', '视频课程'],
       ['#space/learn/bank', '课程题库'],
       ['#space/algorithms', '算法学习'],
       ['#space/frameworks', '知识框架'],
       ['#space/knowledge', '个人资料库'],
       ['#space/materials', '课程学习'],
-      ['#space/analysis', '学情分析'],
+      ['#space/analysis', 'AI 学情分析'],
       ['#space/overview', '学习概览'],
       ['#space/practice', '专项练习'],
       ['#space/exam408', '408考研学习'],
@@ -688,7 +686,20 @@
     window.addEventListener('resize', schedulePlacement); window.addEventListener('scroll', schedulePlacement, true);
     dock.hidden = Boolean(preferences.compact); restore.hidden = !preferences.compact;
     placeDock(); schedulePlacement(); loadMessages(); drawMessages(); controls(); scheduleBlink(); scheduleSleep();
-    return {sync, destroy() { destroyed = true; cancelStreamingPaint(); controller?.abort(); clearTimeout(timer); clearTimeout(speechTimer); clearTimeout(blinkTimer); clearTimeout(blinkEndTimer); clearTimeout(typingTimer); clearTimeout(sleepTimer); clearTimeout(hoverTimer); clearTimeout(tabGooeyTimer); if(eyeFrame!==null)cancelAnimationFrame(eyeFrame); scroll?.destroy(); if(placeFrame!==null)cancelAnimationFrame(placeFrame); composerObserver?.disconnect(); window.removeEventListener('resize', schedulePlacement); window.removeEventListener('scroll', schedulePlacement, true); window.removeEventListener('pointermove', moveDrag); window.removeEventListener('pointerup', endDrag); window.removeEventListener('pointercancel', endDrag); window.removeEventListener('pointermove', moveRestore); window.removeEventListener('pointerup', endRestore); window.removeEventListener('pointercancel', endRestore); document.removeEventListener?.('visibilitychange', onVisibility); robot.removeEventListener?.('pointerenter', triggerHoverJump); robot.removeEventListener?.('focus', triggerHoverJump); root.remove(); }};
+    return {sync, clearMessages() { controller?.abort(); messages = []; drawMessages(); controls(); }, destroy() { destroyed = true; cancelStreamingPaint(); controller?.abort(); clearTimeout(timer); clearTimeout(speechTimer); clearTimeout(blinkTimer); clearTimeout(blinkEndTimer); clearTimeout(typingTimer); clearTimeout(sleepTimer); clearTimeout(hoverTimer); clearTimeout(tabGooeyTimer); if(eyeFrame!==null)cancelAnimationFrame(eyeFrame); scroll?.destroy(); if(placeFrame!==null)cancelAnimationFrame(placeFrame); composerObserver?.disconnect(); window.removeEventListener('resize', schedulePlacement); window.removeEventListener('scroll', schedulePlacement, true); window.removeEventListener('pointermove', moveDrag); window.removeEventListener('pointerup', endDrag); window.removeEventListener('pointercancel', endDrag); window.removeEventListener('pointermove', moveRestore); window.removeEventListener('pointerup', endRestore); window.removeEventListener('pointercancel', endRestore); document.removeEventListener?.('visibilitychange', onVisibility); robot.removeEventListener?.('pointerenter', triggerHoverJump); robot.removeEventListener?.('focus', triggerHoverJump); root.remove(); }};
   }
-  window.XingtuStudyCompanion = {mount(options) { instance?.destroy(); instance = create(options); return instance; }, sync() { instance?.sync(); }, destroy() { instance?.destroy(); instance = null; }};
+  function clearHistory(ownerKey) {
+    try {
+      const storage = window.XingtuWorkspaceStorage || localStorage;
+      const prefix = (ownerKey || (window.XingtuDataKey || (k => k))('study-companion-v1')) + ':chat:';
+      const toRemove = [];
+      for (let i = 0; i < storage.length; i++) {
+        const k = storage.key(i);
+        if (k && k.startsWith(prefix)) toRemove.push(k);
+      }
+      toRemove.forEach(k => storage.removeItem(k));
+    } catch {}
+    instance?.clearMessages?.();
+  }
+  window.XingtuStudyCompanion = {mount(options) { instance?.destroy(); instance = create(options); return instance; }, sync() { instance?.sync(); }, clearHistory, destroy() { instance?.destroy(); instance = null; }};
 })();

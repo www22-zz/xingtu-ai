@@ -232,6 +232,21 @@ def _route_ok(route: str) -> bool:
     return bool(route) and bool(ROUTE_RE.fullmatch(route)) and route in KNOWN_ROUTES
 
 
+# Existing offline guide packs can contain navigation instructions from older builds.
+_RETIRED_PLAN_UI = re.compile(
+    r"#space/(?:materials/plan|analysis/plans)|我的计划|制定新计划|定制计划|"
+    r"计划草稿中的|当前计划/草稿|计划路线|采用此计划|学习路线或「今日学习」"
+)
+
+
+def _current_instructions(row: dict) -> tuple[str, list[str]]:
+    lines = [line for line in row["text"].splitlines() if not _RETIRED_PLAN_UI.search(line)]
+    if not any(line.strip() and not line.startswith("#") for line in lines):
+        return "", []
+    steps = [step for step in row.get("steps", []) if not _RETIRED_PLAN_UI.search(step)]
+    return "\n".join(lines), steps
+
+
 ROUTE_HINTS = (
     ("错题", "#space/review"),
     ("算法", "#space/practice/hot100"),
@@ -242,9 +257,6 @@ ROUTE_HINTS = (
     ("模拟考试", "#space/exam408/papers"),
     ("模拟", "#space/exam408/papers"),
     ("408", "#space/exam408"),
-    ("个性化学习", "#space/materials/plan"),
-    ("学习计划", "#space/analysis/plans"),
-    ("计划", "#space/analysis/plans"),
     ("上传", "#space/knowledge"),
     ("资料库", "#space/knowledge"),
     ("资料", "#space/knowledge"),
@@ -548,9 +560,10 @@ class GuideKnowledge:
             document = row.get("docPath", "")
             if per_document.get(document, 0) >= MAX_PER_DOCUMENT:
                 continue
+            excerpt, steps = _current_instructions(row)
+            if not excerpt:
+                continue
             per_document[document] = per_document.get(document, 0) + 1
-            steps = list(row.get("steps") or [])
-            excerpt = row.get("text", "")
             matches.append({
                 "title": row.get("feature") or row.get("title") or "系统功能",
                 "docTitle": row.get("title", ""),

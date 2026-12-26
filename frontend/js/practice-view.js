@@ -1481,7 +1481,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
     const state=runFor(q);
     const language=ui.language||'python';
     const languageName=LANGUAGE_OPTION[language]||language;
-    if(state?.loading)return `<div class="code-run-loading" role="status"><span class="material-symbols-outlined code-run-spin">progress_activity</span><span>正在本机编译并运行 ${e(languageName)} 代码（最长约 25 秒）…</span></div>`;
+    if(state?.loading)return `<div class="code-run-loading" role="status"><span class="material-symbols-outlined code-run-spin">progress_activity</span><span>${e(languageName)} · <span data-run-phase>${e(state.phase||'正在准备运行环境')}</span>…</span></div>`;
     if(!state||(!state.result&&!state.error))return `<div class="code-run-empty"><p>尚未运行。点击“运行代码”会用题库样例真实调用当前 ${{python:'Python',cpp:'C++',java:'Java'}[language]||language} 解法，并逐条比对输入、预期与实际输出。</p><p class="text-outline">本地单用户执行：临时目录 + 独立子进程 + 超时与输出上限。这不是强安全沙箱，请只运行自己信任的代码。</p></div>`;
     if(state.error)return `<div class="code-run-error-panel" role="alert"><strong>运行未完成</strong><p>${e(friendlyError(state.error))}</p><small>错误码：${e(state.error)}</small></div>`;
     const result=state.result;
@@ -1491,6 +1491,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
       ?`<div class="code-run-summary is-pass"><span class="material-symbols-outlined">check_circle</span><span>全部通过 · ${Number(result.passedCases)||0}/${Number(result.totalCases)||0} 个用例 · 耗时 ${Number(result.durationMs)||0} ms</span></div>`
       :`<div class="code-run-summary is-fail"><span class="material-symbols-outlined">cancel</span><span>未通过 · ${Number(result.passedCases)||0}/${Number(result.totalCases)||0} 个用例通过 · 耗时 ${Number(result.durationMs)||0} ms</span></div>`;
     return `${summary}
+      ${typeof result.compileMs==='number'?`<p class="code-run-sandbox-note">${result.cacheHit?'已复用编译产物':`编译 ${result.compileMs} ms`} · 运行 ${Number(result.runMs)} ms</p>`:''}
       <div class="code-run-cases">${(result.cases||[]).map(runCaseBlock).join('')}</div>
       ${result.stdout?`<details class="code-run-stream"><summary>stdout（${result.stdout.length} 字符）</summary><pre>${e(result.stdout)}</pre></details>`:''}
       ${result.stderr?`<details class="code-run-stream"><summary>stderr</summary><pre>${e(result.stderr)}</pre></details>`:''}
@@ -2205,8 +2206,26 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
         const code=getCodeDraft(q,language);
         if(!code.trim()){toast('请先编写代码');return;}
         const token=++runToken;
-        runState={questionId:q.id,loading:true,result:null,error:''};consoleTab='output';render();
-        window.XingtuPlatform.spaceFetch('/api/learning/space/workbench/code/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({questionId:q.id,language,code})})
+        const runId=language==='python'?undefined:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+        runState={questionId:q.id,loading:true,result:null,error:'',phase:runId?'正在准备运行环境':'正在运行测试用例'};consoleTab='output';render();
+        let timer;
+        const pollPhase=async()=>{
+          if(token!==runToken||!runState.loading||!root?.isConnected)return;
+          try{
+            const response=await window.XingtuPlatform.spaceFetch('/api/learning/space/workbench/code/progress?runId='+runId);
+            const {phase}=await response.json();
+            if(token!==runToken||!runState.loading)return;
+            const label={compiling:'正在编译',running:'正在运行测试用例'}[phase];
+            if(label){
+              runState.phase=label;
+              const node=root?.querySelector('[data-run-phase]');
+              if(node)node.textContent=label;
+            }
+          }catch{return;}
+          timer=setTimeout(pollPhase,500);
+        };
+        if(runId)timer=setTimeout(pollPhase,350);
+        window.XingtuPlatform.spaceFetch('/api/learning/space/workbench/code/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({questionId:q.id,language,code,runId})})
           .then(async response=>{
             const value=await response.json().catch(()=>null);
             if(!value)throw Object.assign(new Error('运行服务返回了无法解析的响应'),{code:'INVALID_RESPONSE'});
@@ -2220,7 +2239,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
             runState={questionId:q.id,loading:false,result:null,error:code};
             toast('运行未完成：'+friendlyError(code));
           })
-          .finally(()=>{if(root?.isConnected)render();});
+          .finally(()=>{clearTimeout(timer);if(root?.isConnected)render();});
         return;
       }
       if(action==='analyze-code'){

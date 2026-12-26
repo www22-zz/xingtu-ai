@@ -35,7 +35,7 @@ class Library:
         self.p.db.execute('UPDATE jobs SET input=? WHERE id=?', (json.dumps(value, ensure_ascii=False), job['id']))
         return job
 
-    def text_import(self, scope, value, origin=None):
+    def text_import(self, scope, value, origin=None, *, extra=None):
         text, title = value.get('text'), value.get('title')
         require(isinstance(text, str) and text.strip() and len(text.encode()) <= 1_048_576, 'INVALID_IMPORT_TEXT')
         require(isinstance(title, str) and title.strip() and len(title) <= 160, 'INVALID_IMPORT_TITLE')
@@ -53,7 +53,10 @@ class Library:
             return job
         with self.p.db.transaction():
             job = self.rag.upload(scope, text.encode(), title.strip()+'.md', key, previous_document_id=value.get('previousDocumentId'))
-            return self.annotate(scope, job, {'chapter': chapter, 'origin': origin or {'type': 'pasted-text', 'capturedAt': utc_now()}, 'importSignature': signature})
+            meta = {'chapter': chapter, 'origin': origin or {'type': 'pasted-text', 'capturedAt': utc_now()}, 'importSignature': signature}
+            if extra:
+                meta.update(extra)
+            return self.annotate(scope, job, meta)
 
     async def web_import(self, scope, args, **callbacks):
         callbacks['progress']({'percent': 10, 'label': '读取公开网页快照'})

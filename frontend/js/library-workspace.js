@@ -92,8 +92,10 @@
           catalog = data;
           state.documents = [...state.documents.filter(d => !d.remote), ...data.documents];
           store.persist();
-          state.documentCount = catalog.documents.filter(d => !d.archived && !d.superseded).length;
-          if ($('#documentCount')) $('#documentCount').textContent = state.documentCount;
+          if (!Number.isFinite(state.documentCount)) {
+            state.documentCount = catalog.documents.filter(d => !d.archived && !d.superseded).length;
+            if ($('#documentCount')) $('#documentCount').textContent = state.documentCount;
+          }
           draw();
         } catch (error) {
           if (generation === epoch && $('#libraryWorkspace')) $('#libraryWorkspace').textContent = '资料库未能加载：' + error.message;

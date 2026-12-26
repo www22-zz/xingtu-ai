@@ -31,6 +31,7 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
  window.addEventListener('xingtu:knowledge-changed', event => {
   invalidateKnowledgeCache();
   for (const id of event.detail?.deletedDocumentIds || []) removeDocumentFromScopes(id);
+  if(state.view==='knowledge'&&!busy)void load(true,{force:true});
  });
  const n=value=>{const number=Number(value);return Number.isFinite(number)?number:0;};
  const button=(text,action,id='',extra='')=>`<button type="button" class="button button-outline button-small" data-kb="${action}" data-id="${e(id)}" ${extra}>${e(text)}</button>`;
@@ -70,10 +71,11 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
  }
  function docStatusInfo(d){
   if(d.archived)return {key:'archived',label:'已归档',tone:'muted'};
-  if(activeTask(d.task))return {key:'processing',label:'处理中',tone:'processing',active:true};
+  if(activeTask(d.task))return {key:'processing',label:({'rag-parse':'解析中','rag-index':'嵌入中'})[d.task.type]||'处理中',tone:'processing',active:true};
+  if(d.task?.type==='rag-index'&&!d.vectorReady&&d.canAsk)return {key:'ready',label:'关键词可搜',tone:'warn'};
   if(d.task&&['failed','unknown'].includes(d.task.status))return {key:'failed',label:'处理失败',tone:'error'};
   if(d.canAsk===false||d.originalAvailable===false||n(d.sourceCount)<=0||d.reviewReady===false||d.review?.pendingPages?.length)return {key:'review',label:'需要处理',tone:'warn'};
-  return {key:'ready',label:'可问答',tone:'ready'};
+  return {key:'ready',label:d.vectorReady?'可问答':'关键词可搜',tone:'ready'};
  }
  async function api(path,value,options={}){
   if(!token)token=window.XingtuPlatform?.token||'';
@@ -153,10 +155,27 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
   else void refreshCount();
  });
  async function refreshCount(){
-  if(!window.XingtuPlatform?.available||state.view==='knowledge'||countLoading||countCourse===state.courseId&&Date.now()-countAt<15000)return;
+  if(!window.XingtuPlatform?.available||state.view==='knowledge'||countLoading||Date.now()-countAt<15000)return;
   const id=state.courseId,generation=cacheGeneration;countLoading=true;
-  if(!bases.length)void readBases().then(value=>{bases=value.bases||[];}).catch(()=>{});
-  try{const result=await readCatalog(id);if(state.courseId!==id||generation!==cacheGeneration)return;if(course===id&&state.view!=='knowledge'){data=result;syncedAt=fmtTime(new Date());}state.documentCount=result.summary.documents;countCourse=id;countAt=Date.now();if((!window.XingtuWorkspaceAppearance.isOriginal()||window.XingtuPlatform?.portableImport)&&$('#documentCount'))$('#documentCount').textContent=state.documentCount;updatePortableCount();document.querySelectorAll('[data-document-total]').forEach(el=>el.textContent=state.documentCount+' 份资料');store.persist();}catch{}finally{countLoading=false;if(state.courseId!==id||generation!==cacheGeneration)void refreshCount();}
+  try{
+   const baseResp=await readBases();
+   if(generation!==cacheGeneration)return;
+   const list=baseResp?.bases||[];
+   bases=list;
+   let total;
+   if(list.length&&list.every(b=>Number.isFinite(Number(b.documentCount)))){
+    total=list.reduce((sum,b)=>sum+Number(b.documentCount||0),0);
+   }else{
+    const parts=await Promise.all(list.map(b=>readCatalog(b.courseId||b.id).catch(()=>null)));
+    if(generation!==cacheGeneration)return;
+    total=parts.filter(Boolean).reduce((sum,cat)=>sum+Number(cat.summary?.documents||(cat.documents||[]).filter(d=>!d.archived).length||0),0);
+   }
+   state.documentCount=total;countCourse=id;countAt=Date.now();
+   if((!window.XingtuWorkspaceAppearance.isOriginal()||window.XingtuPlatform?.portableImport)&&$('#documentCount'))$('#documentCount').textContent=state.documentCount;
+   updatePortableCount();
+   document.querySelectorAll('[data-document-total]').forEach(el=>el.textContent=state.documentCount+' 份资料');
+   store.persist();
+  }catch{}finally{countLoading=false;if(generation!==cacheGeneration)void refreshCount();}
  }
  function demoNotice(){return portableNotice()+demoImportNotice();}
  function demoImportNotice(){const d=data?.demoImport;if(!d)return '';const active=['preparing','running'].includes(d.status),total=Number(d.total)||17,done=Number(d.completed)||0;
@@ -264,9 +283,15 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
     (!kindFilter||doc.kind===kindFilter)&&(!statusFilter||docStatusInfo(doc).key===statusFilter)).map(doc=>doc.id);
    if((kindFilter||statusFilter)&&!documentIds.length){inlineHits={sources:[]};inlineSearching=false;paintInlineHits();return;}
    if(idCourse===ALL_BASES){
-    const parts=await Promise.all(bases.map(b=>api('knowledge/search',{courseId:b.courseId||b.id,query:q,chapter,mode:'lexical',confirmedExternal:false}).then(r=>r.evidence?.sources||[]).catch(()=>[])));
+    const parts=await Promise.allSettled(bases.map(async b=>{
+     const ids=(kindFilter||statusFilter)?data.documents.filter(d=>d._baseId===b.id&&documentIds.includes(d.id)).map(d=>d.id):undefined;
+     if(ids&&!ids.length)return [];
+     const r=await api('knowledge/search',{courseId:b.courseId||b.id,query:q,chapter,documentIds:ids,mode:'lexical',confirmedExternal:false});
+     return r.evidence?.sources||[];
+    }));
     if(!valid(g)||seq!==inlineSearchSeq)return;
-    const merged=parts.flat().sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0)).slice(0,8);
+    if(parts.length&&parts.every(p=>p.status==='rejected'))throw Error('正文搜索失败');
+    const merged=parts.flatMap(p=>p.value||[]).sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0)).slice(0,8);
     inlineHits={sources:merged};inlineSearching=false;paintInlineHits();
     return;
    }
@@ -309,20 +334,8 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
   const opts=[['name','排序：文件名'],['date','排序：日期'],['status','排序：状态']];
   return opts.map(([k,l])=>`<option value="${k}" ${k===sortBy?'selected':''}>${l}</option>`).join('');
  }
- function libraryPreferenceKey(){
-  return (window.XingtuDataKey||((key)=>key))('xingtu-personal-library-active');
- }
- function defaultLibrary(){
-  let saved;
-  try{saved=localStorage.getItem(libraryPreferenceKey());}catch{}
-  if(saved===ALL_BASES&&bases.length>1)return {id:ALL_BASES,name:'全部资料'};
-  const legacy=bases.find(base=>base.id==='course-default');
-  return bases.find(base=>base.id===saved)||(legacy?.documentCount>0?legacy:null)
-   ||bases.find(base=>base.documentCount>0)||legacy||bases[0];
- }
  function baseSelectHtml(){
-  if(!bases.length)return '';
-  const allOpt=bases.length>1?`<option value="${ALL_BASES}" ${course===ALL_BASES?'selected':''}>全部资料</option>`:'';
+  const allOpt=`<option value="${ALL_BASES}" ${course===ALL_BASES?'selected':''}>全部资料</option>`;
   return `<select id="kbBase" class="lw-v2-base-select" aria-label="切换资料库">${allOpt}${bases.map(base=>`<option value="${e(base.id)}" ${base.id===course?'selected':''}>${e(base.name)}</option>`).join('')}</select>`;
  }
  function editBase(base=null){
@@ -342,19 +355,16 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
     const result=await readBases(force);if(!valid(g))return;
     bases=result.bases||[];linkedCourses=result.courses||[];independentApi=Array.isArray(result.courses);
    }
-   if(id===ALL_BASES&&bases.length<=1){
-    id=defaultLibrary()?.id||'';
-    course=id;
-    history.replaceState(history.state,'',id?libraryHash(id):'#space/knowledge');
-   }else if(id!==ALL_BASES&&(!id||!bases.some(base=>base.id===id))){
-    id=defaultLibrary()?.id||'';
-    course=id;
-    history.replaceState(history.state,'',id&&id!==ALL_BASES?libraryHash(id):'#space/knowledge');
+   if(id!==ALL_BASES&&(!id||!bases.some(base=>base.id===id))){
+    course=id=ALL_BASES;
+    if(routeLibrary())history.replaceState(history.state,'','#space/knowledge');
    }
    if(id===ALL_BASES){
     const parts=await Promise.all(bases.map(b=>readCatalog(b.courseId||b.id,force).then(cat=>({base:b,cat})).catch(()=>null)));
     if(!valid(g))return;
     const validParts=parts.filter(Boolean);
+    if(bases.length&&!validParts.length)throw Error('无法读取资料库，请刷新重试');
+    if(validParts.length<parts.length)notice='部分分类暂时无法读取，请刷新重试。';
     const mergedDocs=[];
     for(const {base,cat} of validParts){
      for(const doc of (cat.documents||[])){
@@ -364,9 +374,11 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
     mergedDocs.sort((a,b)=>String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||'')));
     const firstCat=validParts[0]?.cat||{};
     data={...firstCat,documents:mergedDocs,summary:{...(firstCat.summary||{}),documents:mergedDocs.filter(d=>!d.archived).length}};
-    try{localStorage.setItem(libraryPreferenceKey(),ALL_BASES);}catch{}
+    state.documentCount=data.summary.documents;
+    if($('#documentCount'))$('#documentCount').textContent=state.documentCount;
+    updatePortableCount();
     syncedAt=fmtTime(new Date());loadError='';
-    if(notice==='上传完成，后台正在处理。'&&!mergedDocs.some(doc=>activeTask(doc.task)))notice='';
+    if(!mergedDocs.some(doc=>activeTask(doc.task))&&notice.endsWith('后台正在处理。'))notice='';
     if(!full&&$('#kbDocuments')){
      rows();updateDetailCount();
      if($('#kbNotice'))$('#kbNotice').innerHTML=e(notice)+demoNotice();
@@ -375,10 +387,9 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
    }else if(id){
     const base=bases.find(item=>item.id===id);
     const next=await readCatalog(base.courseId||id,force);if(!valid(g))return;
-    try{localStorage.setItem(libraryPreferenceKey(),id);}catch{}
     if(data&&JSON.stringify(data.documents.map(d=>[d.id,d.version,d.archived]))!==JSON.stringify(next.documents.map(d=>[d.id,d.version,d.archived])))results=null;
     data=next;syncedAt=fmtTime(new Date());loadError='';
-    if(notice==='上传完成，后台正在处理。'&&!next.documents.some(doc=>activeTask(doc.task)))notice='';
+    if(!next.documents.some(doc=>activeTask(doc.task))&&notice.endsWith('后台正在处理。'))notice='';
     if(!full&&$('#kbDocuments')){
      rows();updateDetailCount();
      if($('#kbNotice'))$('#kbNotice').innerHTML=e(notice)+demoNotice();
@@ -477,6 +488,7 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
   return `<p class="lw-drawer-plain">${e(text||'')}</p>`;
  }
  function scopeFor(docId,libraryId=course){
+  if(docId===libraryThread&&libraryId===ALL_BASES)return {mode:'auto'};
   return docId===libraryThread?{mode:'libraries',libraryIds:[libraryId]}:{mode:'files',files:[{libraryId,documentId:docId}]};
  }
  function drawerIdCourse(){return readerLibraryId||course;}
@@ -1135,7 +1147,11 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
     a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
    }
    let value={courseId:docCourse(id,idCourse)};busy=true;ownsBusy=true;
-   if(action==='cancel'||action==='retry')await api('knowledge/task',{...value,id,action});
+   if(action==='cancel'||action==='retry'){
+    const owner=data.documents.find(d=>d.task?.id===id);
+    if(!owner)throw Error('任务状态已变化，请刷新资料库');
+    await api('knowledge/task',{courseId:docCourse(owner,idCourse),id,action});
+   }
    else if(['parse','index','ocr'].includes(action)){const d=data.documents.find(d=>d.id===id),confirmed=!!$('#kbPaidConfirm')?.checked;paidConfirmed=false;if($('#kbPaidConfirm'))$('#kbPaidConfirm').checked=false;await api('knowledge/process',{...value,documentId:id,version:d.version,action,idempotencyKey:uid(),confirmedExternal:confirmed,...(action==='ocr'?{pages:d.review.pendingPages.slice(0,16)}:{})});}
    if(valid(g)){notice='操作已提交，任务状态将自动刷新。';results=null;await load(false);}
   }catch(error){if(g===epoch)toast(error.message);}finally{if(ownsBusy)busy=false;}
@@ -1154,7 +1170,7 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
       <div id="kbUploadCatChips" class="kbu-cat-chips" role="group" aria-label="已有分类"></div>
       <p id="kbUploadCatHint" class="kbu-cat-hint" aria-live="polite" hidden></p>
      </div>
-     <div id="kbUploadProgress" aria-live="polite"></div><p id="kbUploadMessage" role="status" aria-live="polite"></p>
+     <p class="kbu-cat-hint" id="kbUploadPipeline"></p><div id="kbUploadProgress" aria-live="polite"></div><p id="kbUploadMessage" role="status" aria-live="polite"></p>
      <footer class="kbu-footer"><button type="button" class="button button-outline" data-kb="upload-close" id="kbUploadCancel">取消</button><button type="submit" class="button button-blue" id="kbUploadStart" disabled>开始上传</button></footer></form>`;
    document.body.append(uploadDialog);
    uploadDialog.addEventListener('close',()=>$('#kbUploadToggle')?.focus({preventScroll:true}));
@@ -1174,6 +1190,9 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
   }
   const curBase=bases.find(b=>b.id===course);
   const catInput=$('#kbUploadCategory');
+  const fallback=bases.find(b=>b.id===docCourse(null))?.name||'默认分类';
+  if(catInput)catInput.placeholder='留空归入「'+fallback+'」';
+  $('#kbUploadPipeline').textContent=data?.capabilities?.autoIndex?'上传后自动切片，正文将发送至向量服务建立索引，可能产生费用。':'上传后自动切片，可用关键词搜索正文。';
   if(catInput)catInput.value=curBase?.name||'';
   syncUploadCategoryUI();renderUploadSelection();renderUploadProgress();
   if(!uploadDialog.open)uploadDialog.showModal();
@@ -1249,10 +1268,11 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
    if(valid(g)){
     notice=createdBase?'已创建分类「'+catName+'」并完成上传，后台正在处理。':'上传完成，后台正在处理。';
     pendingFiles=[];uploadMessage='已上传 '+files.length+' 个文件。';
-    if(id&&id!==course){course=id;location.hash=libraryHash(id);}
+    if(course!==ALL_BASES&&id&&id!==course)location.hash=libraryHash(id);
+    uploadDialog?.close();
    }
   }catch(error){if(valid(g)){pendingFiles=files.slice(uploadState.done);uploadError=true;uploadMessage='上传未完成：'+error.message+'。已接收的文件保留，剩余文件可重试。';notice=uploadMessage;}}
-  finally{uploadState=null;busy=false;if(valid(g)){renderUploadSelection();draw();await load(false);}}
+  finally{uploadState=null;busy=false;if(valid(g)){renderUploadSelection();draw();await load(true,{force:true});}}
  }
  document.addEventListener('click',event=>{
   const b=event.target.closest('[data-kb]');
@@ -1308,8 +1328,7 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
   const t=event.target;
   if(t.id==='kbBase'){
    if(t.value&&t.value!==course){
-    if(t.value===ALL_BASES){course=ALL_BASES;history.replaceState(history.state,'','#space/knowledge');void load(true);}
-    else location.hash=libraryHash(t.value);
+    location.hash=t.value===ALL_BASES?'#space/knowledge':libraryHash(t.value);
    }
    return;
   }
@@ -1407,7 +1426,7 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
      ${baseSelectHtml()}
      <div class="lw-v2-search">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="kbFilter" type="search" value="${e(filter)}" placeholder="搜文件名或章节…" aria-label="搜索资料">
+      <input id="kbFilter" type="search" value="${e(filter)}" placeholder="搜文件名，回车搜正文" aria-label="搜索资料">
      </div>
      <div class="lw-v2-stats"><span id="kbDetailCount">${data?`${n(data.summary?.documents)} 份`:'—'}</span></div>
     </div>
@@ -1461,8 +1480,14 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
   if(!data)return;
   const total=n(data.summary?.documents);
   if(count)count.textContent=total+' 份';
-  const sidebar=$('#documentCount');
-  if(sidebar)sidebar.textContent=total;
+  if(course===ALL_BASES){
+   state.documentCount=total;
+   const sidebar=$('#documentCount');
+   if(sidebar)sidebar.textContent=total;
+  }else if(Number.isFinite(state.documentCount)){
+   const sidebar=$('#documentCount');
+   if(sidebar)sidebar.textContent=state.documentCount;
+  }
   updatePortableCount();
  }
  async function prefetch({waitForIdle=async()=>{}}={}){
@@ -1476,7 +1501,7 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
   updatePortableCount();
   clearTimeout(timer);closeRowMenu();++epoch;loading=false;pendingReload=null;
   const inLibrary=state.view==='knowledge';
-  const next=inLibrary?routeLibrary():'';
+  const next=inLibrary?(routeLibrary()||ALL_BASES):'';
   if(!inLibrary||course!==next){
    abortDrawerStreams(course);readerLoad?.abort();++readerSequence;
    reader?.close();uploadDialog?.close();teardownReader();
@@ -1489,7 +1514,7 @@ window.XingtuKnowledgeBase={create({state,store,toast,render}){
   if(!inLibrary)return;
   listOpen=true;
   if(location.protocol==='file:'){$('#spaceContent').innerHTML='<div class="panel"><h1>个人资料库</h1><p>请通过本机服务打开，离线预览不能读取资料库。</p></div>';return;}
-  const root=document.createElement('div');root.id='knowledgeWorkspace';$('#spaceContent').append(root);draw();void load();
+  const root=document.createElement('div');root.id='knowledgeWorkspace';$('#spaceContent').append(root);draw();void load(true,{force:true});
  }};
 }};
 })();
