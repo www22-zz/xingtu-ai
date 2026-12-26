@@ -96,7 +96,7 @@ async function gate(){
  try{status=await request('status');}catch(error){if(error.status===404)return;status=null;}
  notifyAccount();
  if(status&&typeof status.configured!=='boolean')return;
- if(status?.authenticated){identify();if(status.configured||status.username)showEntering();return;}
+ if(status?.authenticated){identify();if((status.configured||status.username)&&location.hash.startsWith('#space/'))showEntering();return;}
  if(status?.configured&&!status.authenticated)window.XingtuPlatform?.clearLearningCache();
  if(!status){try{window.XingtuAccountId=localStorage.getItem('xingtu-last-account')||'local';}catch{}return;}
  await new Promise(resolve=>{

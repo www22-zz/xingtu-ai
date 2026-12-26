@@ -1,5 +1,6 @@
 (async() => {
   'use strict';
+  try {
   await window.XingtuAccountReady;
   let storage;try{storage=window.localStorage;}catch{storage={getItem(){return null;},setItem(){throw new Error('STORAGE_UNAVAILABLE');}};}
   // Open/hydrate the IndexedDB workspace in parallel with the account/bootstrap
@@ -924,4 +925,9 @@
     document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();openSearch();}});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+  } catch (bootError) {
+    window.XingtuEntering?.hide();
+    window.XingtuFeedback?.finishBoot?.();
+    console.error('[星途启动异常]', bootError);
+  }
 })();
