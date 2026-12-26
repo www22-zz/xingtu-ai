@@ -601,7 +601,7 @@
       chatScroll?.startAnswer(ai.id,requestContext.sessionId);
     }
     const thinkStart=Date.now();
-    let thinkingDuration=null,thinkingCollapsed=false,paintRafId=null,paintDirty=false;
+    let thinkingDuration=null,thinkingCollapsed=false,thinkingAutoScroll=true,lastThinkingContent='',paintRafId=null,paintDirty=false;
     function requestPaint(){
       if(state.sessionId!==targetSessionId)return;
       paintDirty=true;
@@ -698,7 +698,7 @@
         let thinkingBox=body.querySelector('.thinking-box');
         if(showThinking){
           const durationSec=Number.isFinite(ai.thinkingSeconds)?ai.thinkingSeconds:Number.isFinite(ai.timings?.totalMs)?Math.max(1,Math.round(ai.timings.totalMs/1000)):null;
-          const label=generating?(streamedChars?'正在输出… 已显示 '+streamedChars+' 字':'思考中…'):('已思考'+(durationSec?'（用时 '+durationSec+' 秒）':''));
+          const label=generating?(streamedChars?'正在输出…':'思考中…'):('已思考'+(durationSec?'（用时 '+durationSec+' 秒）':''));
           const content=thinkingText||'正在思考并核查课程依据…';
           if(!thinkingBox){
             const meta=body.querySelector('.message-meta');
@@ -708,7 +708,21 @@
             thinkingBox=boxEl;
           }
           const lbl=thinkingBox.querySelector('.thinking-label');if(lbl)lbl.textContent=label;
-          const cnt=thinkingBox.querySelector('.thinking-content');if(cnt)cnt.textContent=content;
+          const cnt=thinkingBox.querySelector('.thinking-content');
+          if(cnt){
+            if(!cnt.dataset.followBound){
+              cnt.dataset.followBound='1';
+              cnt.addEventListener('scroll',()=>{
+                thinkingAutoScroll=(cnt.scrollHeight-cnt.scrollTop-cnt.clientHeight)<=28;
+              },{passive:true});
+            }
+            const thinkingChanged=cnt.textContent!==content;
+            if(thinkingChanged)cnt.textContent=content;
+            if(generating&&thinkingBox.open&&thinkingAutoScroll&&(thinkingChanged||content!==lastThinkingContent)){
+              cnt.scrollTop=cnt.scrollHeight;
+            }
+            lastThinkingContent=content;
+          }
           // Auto-open only when the box is first created; never force a
           // user-collapsed thinking panel open again on later paint frames.
           if(!generating&&!thinkingCollapsed){thinkingBox.open=false;thinkingCollapsed=true;}

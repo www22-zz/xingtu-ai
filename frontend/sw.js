@@ -1,6 +1,6 @@
 /* Cache only the public application shell. API responses and account data are never cached here. */
 'use strict';
-const CACHE='xueya-public-shell-20261226-v16';
+const CACHE='xueya-public-shell-20261226-v17';
 const RUNTIME_IMG_CACHE='xueya-public-images-v1';
 const MAX_RUNTIME_IMAGES=60;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
