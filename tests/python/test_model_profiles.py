@@ -48,7 +48,7 @@ def test_model_profiles_crud_masking_and_provider_isolation(tmp_path: Path) -> N
         listed = client.get("/api/platform/models", headers=headers).json()
         assert listed["ok"] is True
         ids = [p["id"] for p in listed["profiles"]]
-        assert "preset:default" in ids and "preset:kimi" in ids and "preset:mimo" in ids
+        assert "preset:default" in ids and "preset:kimi" in ids and "preset:mimo" not in ids
         # Plaintext keys must never appear in response
         raw = str(listed)
         assert "sk-default-env-secret-1234" not in raw

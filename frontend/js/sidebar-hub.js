@@ -158,14 +158,6 @@
     }
 
     function renderPlan() {
-      // Both surfaces share the same server snapshot, date boundary and updates.
-      const day = plan?.days?.find(item => item.date === todayKey());
-      const tasks = available() && !planFailed && Array.isArray(day?.tasks) ? day.tasks : [];
-      if (state.view === 'overview') {
-        window.XingtuOverview?.showToday?.({
-          loaded: planLoaded, failed: planFailed || !available(), hasPlan: Boolean(plan), tasks,
-        });
-      }
       const section = document.querySelector('#stitchTodaySection');
       const tasksNode = document.querySelector('#stitchTodayTasks');
       const countNode = document.querySelector('#stitchTodayCount');
@@ -196,6 +188,8 @@
         link.innerHTML = planLink('制定学习计划');
         return;
       }
+      const day = (plan.days || []).find(item => item.date === todayKey());
+      const tasks = Array.isArray(day?.tasks) ? day.tasks : [];
       if (!tasks.length) {
         countNode.textContent = '0/0';
         tasksNode.innerHTML = '<p class="sidebar-empty"><strong>今天没有安排任务</strong>可以提前看看后续安排。</p>';
@@ -363,10 +357,7 @@
       void loadFavorites(true);
     });
 
-    let inOverview = false;
     function sync(view) {
-      const entering = !inOverview && view === 'overview';
-      inOverview = view === 'overview';
       renderFavorites();
       const section = document.querySelector('#stitchTodaySection');
       if (view !== 'overview') {
@@ -374,7 +365,7 @@
         return;
       }
       renderPlan();
-      if (available()) void loadPlan(entering);
+      if (available()) void loadPlan(false);
     }
 
     return { sync };

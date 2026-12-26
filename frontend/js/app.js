@@ -604,7 +604,12 @@
       chatScroll?.startAnswer(ai.id,requestContext.sessionId);
     }
     const thinkStart=Date.now();
-    let thinkingDuration=null,thinkingCollapsed=false,thinkingAutoScroll=true,lastThinkingContent='',paintRafId=null,paintDirty=false;
+    let thinkingDuration=null,thinkingCollapsed=false,thinkingAutoScroll=true,lastThinkingContent='',paintRafId=null,paintDirty=false,thinkTickId=null;
+    function stopThinkTick(){if(thinkTickId!==null){clearInterval(thinkTickId);thinkTickId=null;}}
+    thinkTickId=setInterval(()=>{
+      if(activeChats.get(targetSessionId)?.controller!==controller||ai.engine!=='正在回答'||ai.text){stopThinkTick();return;}
+      requestPaint();
+    },1000);
     function requestPaint(){
       if(state.sessionId!==targetSessionId)return;
       paintDirty=true;
@@ -656,8 +661,8 @@
       icons();
       return true;
     }
-    /* Patch only the finished assistant message and composer status instead of
-       tearing down and rebuilding the entire #spaceContent DOM via render(). */
+    /* Patch the finished assistant message IN PLACE so stable streamed Markdown
+       and KaTeX formulas never flash or reflow on completion. */
     function patchCompletedAi(targetAi){
       if(state.view!=='ask'||$('#spacePage').hidden||typeof messageHtml!=='function')return false;
       const idx=state.messages.indexOf(targetAi);
@@ -668,7 +673,60 @@
       tpl.innerHTML=messageHtml(targetAi,idx);
       const replacement=tpl.content.firstElementChild;
       if(!replacement)return false;
-      existing.replaceWith(replacement);
+      const curBody=existing.querySelector('.message-body');
+      const nextBody=replacement.querySelector('.message-body');
+      const curRich=curBody?.querySelector(':scope > .rich-content');
+      const nextRich=nextBody?.querySelector(':scope > .rich-content');
+      if(curBody&&nextBody&&curRich&&nextRich){
+        existing.className=replacement.className;
+        if(replacement.hasAttribute('data-answer-status'))existing.setAttribute('data-answer-status',replacement.getAttribute('data-answer-status'));
+        else existing.removeAttribute('data-answer-status');
+        const curMeta=curBody.querySelector(':scope > .message-meta');
+        const nextMeta=nextBody.querySelector(':scope > .message-meta');
+        if(curMeta&&nextMeta)curMeta.replaceWith(nextMeta);
+        // Sync thinking box in place (collapse smoothly without flicker).
+        const curThink=curBody.querySelector(':scope > .thinking-box');
+        const nextThink=nextBody.querySelector(':scope > .thinking-box');
+        if(nextThink){
+          if(curThink){
+            const lbl=curThink.querySelector('.thinking-label'),nLbl=nextThink.querySelector('.thinking-label');
+            if(lbl&&nLbl)lbl.textContent=nLbl.textContent;
+            const cnt=curThink.querySelector('.thinking-content'),nCnt=nextThink.querySelector('.thinking-content');
+            if(cnt&&nCnt&&cnt.textContent!==nCnt.textContent)cnt.textContent=nCnt.textContent;
+            curThink.open=false;
+          }else{
+            const metaAfter=curBody.querySelector(':scope > .message-meta');
+            if(metaAfter)metaAfter.after(nextThink);else curBody.prepend(nextThink);
+          }
+        }else if(curThink){
+          curThink.remove();
+        }
+        // Sync tool trace block between thinking box and rich-content.
+        curBody.querySelectorAll(':scope > .mcp-trace').forEach(el=>el.remove());
+        const nextTrace=nextBody.querySelector(':scope > .mcp-trace');
+        if(nextTrace)curRich.before(nextTrace);
+        // Remove draft badge and cursor; keep .rich-content untouched if HTML matches.
+        curBody.querySelector(':scope > .draft-badge')?.remove();
+        curBody.querySelector(':scope > .stream-text')?.remove();
+        curRich.querySelector(':scope > .stream-cursor')?.remove();
+        curRich.hidden=false;
+        const finalHtml=targetAi.text?window.XingtuRich.render(targetAi.text,{allowedUrls:allowedSourceUrls(targetAi.sources)}):'';
+        const prevState=renderedRichState.get(curRich)||{};
+        if(prevState.html!==finalHtml){
+          reconcileRichContent(curRich,finalHtml,false);
+        }
+        renderedRichState.set(curRich,{key:(targetAi.text||'')+'\u00000',html:finalHtml});
+        // Replace only trailing blocks after .rich-content (notices, citations, actions, suggestions).
+        while(curRich.nextSibling)curRich.nextSibling.remove();
+        let tail=nextRich.nextSibling;
+        while(tail){
+          const nextTail=tail.nextSibling;
+          curBody.appendChild(tail);
+          tail=nextTail;
+        }
+      }else{
+        existing.replaceWith(replacement);
+      }
       thread.setAttribute('aria-busy',String(Boolean(state.pending)));
       const stopBtn=$('#chatForm .stop-button');
       if(stopBtn&&!state.pending)stopBtn.remove();
@@ -700,8 +758,9 @@
         const showThinking=Boolean(generating||thinkingText);
         let thinkingBox=body.querySelector('.thinking-box');
         if(showThinking){
+          const liveElapsed=Math.max(0,Math.floor((Date.now()-thinkStart)/1000));
           const durationSec=Number.isFinite(ai.thinkingSeconds)?ai.thinkingSeconds:Number.isFinite(ai.timings?.totalMs)?Math.max(1,Math.round(ai.timings.totalMs/1000)):null;
-          const label=generating?(streamedChars?'正在输出…':'思考中…'):('已思考'+(durationSec?'（用时 '+durationSec+' 秒）':''));
+          const label=generating?(streamedChars?'正在输出…':(liveElapsed>0?`思考中… ${liveElapsed} 秒`:'思考中…')):('已思考'+(durationSec?'（用时 '+durationSec+' 秒）':''));
           const content=thinkingText||'正在思考并核查课程依据…';
           if(!thinkingBox){
             const meta=body.querySelector('.message-meta');
@@ -755,15 +814,6 @@
       }
       chatScroll?.contentChanged();syncScrollButton();
     }
-    const reveal=typeof window.XingtuChat.createStreamReveal==='function'?window.XingtuChat.createStreamReveal({
-      baseCps:90,maxCps:260,freeBacklog:60,intervalMs:32,
-      reducedMotion:Boolean(window.XingtuChat.prefersReducedMotion?.()),
-      onFrame(visible){
-        ai.text=visible;
-        if(ai.text&&!thinkingDuration){thinkingDuration=Math.max(1,Math.round((Date.now()-thinkStart)/1000));ai.thinkingSeconds=thinkingDuration;}
-        requestPaint();
-      }
-    }):null;
     try{
       const stream=batch.length?((input,options)=>workspace.imageChat(input,options,batch)):chatService.stream.bind(chatService);
       const explicitPersonalScope=request.libraryScope&&request.libraryScope.mode!=='auto';
@@ -771,22 +821,21 @@
       const quiz=!explicitPersonalScope&&!planning&&!batch.length&&window.XingtuPlatform?.available?await window.XingtuStudyQuiz?.tryChat({question:clean,sessionId:requestContext.sessionId,operationId:userMessage.id},{signal:controller.signal,onReference(reference){ai.artifacts={quiz:reference};persist();}}):null;
       const result=planning||quiz||await stream(request,{workflow:true,signal:controller.signal,onUpdate(update){
         if(!update||typeof update!=='object')return;
-        const shownBefore=reveal?ai.text:'';
         if(typeof window.XingtuChat.applyStreamUpdate==='function')window.XingtuChat.applyStreamUpdate(ai,update);
         else{if(update.draft!==true&&typeof update.answer==='string')ai.text=update.answer;if(typeof update.draft==='boolean')ai.draft=update.draft;if(update.progress)ai.progress=update.progress;if(typeof update.reasoning==='string')ai.reasoning=update.reasoning;if(update.final===true)ai.organizing=false;}
-        if(reveal&&typeof update.answer==='string'){
-          const target=ai.text||'';
-          ai.text=shownBefore;
-          reveal.setTarget(target);
-        }
         if(update.agent){ai.agent=update.agent;ai.toolCalls=window.XingtuMCPTrace.collect(ai.toolCalls,update.agent);}
         if(update.toolCalls)ai.toolCalls=update.toolCalls;
         if(update.runId)ai.runId=update.runId;
         if(update.agent||update.toolCalls)persist();
-        if(ai.text&&!thinkingDuration){thinkingDuration=Math.max(1,Math.round((Date.now()-thinkStart)/1000));ai.thinkingSeconds=thinkingDuration;}
+        if(ai.text&&!thinkingDuration){
+          stopThinkTick();
+          thinkingDuration=Math.max(1,Math.round((Date.now()-thinkStart)/1000));
+          ai.thinkingSeconds=thinkingDuration;
+        }
         requestPaint();
       }});
       controller.signal.throwIfAborted();
+      stopThinkTick();
       if(result.transcript)userMessage.transcript=result.transcript;
       const finalAnswer=typeof result.answer==='string'?result.answer:'';
       const answerStatus=['answered','partial','unavailable','stale','cancelled'].includes(result.answerStatus)?result.answerStatus:'';
@@ -798,13 +847,15 @@
       const resultLinks=Array.isArray(result.links)?result.links:[];
       const suggestionsAllowed=!incompleteStatus&&!guideEngine&&result.skipSuggestions!==true&&result.online===true&&!result.artifacts?.studyPlanning&&!result.artifacts?.quiz;
       const suggested=suggestionsAllowed&&Array.isArray(result.suggestedQuestions)?result.suggestedQuestions.filter(item=>typeof item==='string'&&item.trim()).slice(0,3):[];
-      Object.assign(ai,{reasoning:result.reasoning||'',sources:Array.isArray(result.sources)?result.sources:[],engine:result.engine,failed:failedStatus,...(cancelledStatus?{cancelled:true}:{}),...(answerStatus?{answerStatus}:{}),notices,links:resultLinks,...(result.webStatus?{webStatus:result.webStatus}:{}),...(result.retrieval?{retrieval:result.retrieval}:{}),...(result.sourcePolicy?{sourcePolicy:result.sourcePolicy}:{}),...(result.scopeKind?{scopeKind:result.scopeKind}:{}),...(typeof result.deepThinkApplied==='boolean'?{deepThinkApplied:result.deepThinkApplied}:{}),...(result.skipSuggestions===true?{skipSuggestions:true}:{}),...(result.reason?{reason:result.reason}:{}),...(result.verification?{verification:result.verification}:{}),...(result.fallback?{fallback:result.fallback}:{}),...(result.timings?{timings:result.timings}:{}),...(result.agent?{agent:result.agent}:{}),...(result.workflow?{workflow:result.workflow}:{}),...(result.artifacts?{artifacts:result.artifacts}:{}),...(result.semanticReview?{semanticReview:result.semanticReview}:{})});
-      ai.draft=false;
+      const elapsedMs=Math.max(100,Date.now()-thinkStart);
+      const timings=result.timings&&typeof result.timings==='object'?{...result.timings,totalMs:Number.isFinite(result.timings.totalMs)?result.timings.totalMs:elapsedMs}:{totalMs:elapsedMs};
+      Object.assign(ai,{text:finalAnswer,reasoning:result.reasoning||'',sources:Array.isArray(result.sources)?result.sources:[],engine:result.engine,failed:failedStatus,...(cancelledStatus?{cancelled:true}:{}),...(answerStatus?{answerStatus}:{}),notices,links:resultLinks,...(result.webStatus?{webStatus:result.webStatus}:{}),...(result.retrieval?{retrieval:result.retrieval}:{}),...(result.sourcePolicy?{sourcePolicy:result.sourcePolicy}:{}),...(result.scopeKind?{scopeKind:result.scopeKind}:{}),...(typeof result.deepThinkApplied==='boolean'?{deepThinkApplied:result.deepThinkApplied}:{}),...(result.skipSuggestions===true?{skipSuggestions:true}:{}),...(result.reason?{reason:result.reason}:{}),...(result.verification?{verification:result.verification}:{}),...(result.fallback?{fallback:result.fallback}:{}),timings,...(result.agent?{agent:result.agent}:{}),...(result.workflow?{workflow:result.workflow}:{}),...(result.artifacts?{artifacts:result.artifacts}:{}),...(result.semanticReview?{semanticReview:result.semanticReview}:{})});
+      ai.draft=false;ai.organizing=false;
       if(suggested.length)ai.suggestedQuestions=suggested;
       if(result.agent)ai.toolCalls=window.XingtuMCPTrace.collect(ai.toolCalls,result.agent);
       if(result.toolCalls)ai.toolCalls=result.toolCalls;
       if(result.runId)ai.runId=result.runId;
-      if(!ai.thinkingSeconds&&!Number.isFinite(ai.timings?.totalMs))ai.thinkingSeconds=Math.max(1,Math.round((Date.now()-thinkStart)/1000));
+      if(!ai.thinkingSeconds)ai.thinkingSeconds=Math.max(1,Math.round(elapsedMs/1000));
       if(state.sessionId===targetSessionId){
         $('#engineStatus').textContent=incompleteStatus?'回答未完成':result.engine==='应用信息'?'应用信息':result.online?'在线':result.workflow?'本地模式':'本地检索模式';
         $('#engineStatus').classList.toggle('online',result.online);
@@ -819,20 +870,12 @@
           if(state.view==='ask'&&state.sessionId===targetSessionId&&!$('#spacePage').hidden&&!patchSuggestionsOnly(ai))render();
         }).catch(()=>{});
       }
-      // Drain any remaining buffered stream text smoothly before authoritative
-      // calibration; never reset and replay if citations were renumbered.
-      if(reveal&&!cancelledStatus&&!failedStatus&&typeof finalAnswer==='string'&&finalAnswer){
-        if(finalAnswer.startsWith(reveal.targetText||ai.text||''))reveal.setTarget(finalAnswer);
-        await reveal.drain(controller.signal);
-      }
-      ai.draft=false;ai.organizing=false;
-      if(typeof finalAnswer==='string'&&finalAnswer!==ai.text)ai.text=finalAnswer;
     }catch(error){
       const cancelled=controller.signal.aborted||error?.name==='AbortError';
       Object.assign(ai,{text:cancelled?'已停止生成。你可以修改问题或重新发送。':({IMAGE_MODEL_NOT_CONFIGURED:'图片服务未配置，请在更多中的服务设置查看。',ASR_NOT_CONFIGURED:'语音识别服务未配置，请在更多中的服务设置查看。',AI_UNAVAILABLE:'服务暂不可用，请在更多中的服务设置查看。'}[error?.code]||'这次回答未能完成，请检查服务设置后重试。'),reasoning:'',sources:[],engine:cancelled?'已停止':'回答未完成',cancelled,failed:!cancelled,answerStatus:cancelled?'cancelled':'unavailable',notices:Array.isArray(ai.notices)?ai.notices:[]});
       if(!state.draft)state.draft=clean;
     }finally{
-      reveal?.cancel();
+      stopThinkTick();
       renderHold=null;
       if(paintRafId!==null){cancelAnimationFrame(paintRafId);paintRafId=null;}
       paintDirty=false;
@@ -876,7 +919,7 @@
     if(location.protocol!=='file:'&&navigator.serviceWorker)setTimeout(()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),5000);
     window.addEventListener('hashchange',route);
     window.XingtuStudyCompanion?.mount({ask:askCompanion,getCourseId:()=>state.courseId,getBusy:()=>state.pending,openSource,navigate:openHash});
-    window.XingtuModels?.onChange?.(()=>{if(state.view==='ask'&&!state.pending)render();});
+    window.XingtuModels?.onChange?.(()=>{if(state.view==='ask'&&!state.pending&&!document.querySelector('#chatForm [data-model-picker]'))render();});
     window.XingtuModels?.refresh?.();
     if(location.protocol==='file:'){baseEngineStatus='本地模式';baseEngineOnline=false;$('#engineStatus').textContent=baseEngineStatus;}
     else fetch('/api/health',{signal:AbortSignal.timeout(5000)}).then(r=>r.json()).then(p=>{baseEngineOnline=p.engine==='deepseek';baseEngineStatus=baseEngineOnline?'已就绪':'本地模式';$('#engineStatus').textContent=baseEngineStatus;$('#engineStatus').classList.toggle('online',baseEngineOnline);
@@ -890,7 +933,7 @@
     $('#spaceContent').addEventListener('drop',event=>{if(event.target.closest('#uploadZone')){event.preventDefault();$('#uploadZone').classList.remove('drag-over');upload([...event.dataTransfer.files]);}});
     document.addEventListener('click',event=>{const b=event.target.closest('button, summary[data-toggle-archived]');if(!b)return;if(b.matches('summary'))event.preventDefault();if(workspace.handleClick(b))return;const d=b.dataset;
       if('modelPicker'in d){
-        window.XingtuModels?.openPopover(b,{onSelect(){if(state.view==='ask'&&!state.pending)render();}});
+        window.XingtuModels?.openPopover(b);
         return;
       }
       if('libraryChatScope'in d){

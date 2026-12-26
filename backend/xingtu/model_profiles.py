@@ -59,7 +59,6 @@ def _friendly_name(model: str) -> str:
     mapping = {
         "deepseek-v4.1-flash": "DeepSeek V4.1 Flash",
         "kimi-k3.1-pro": "Kimi K3.1 Pro",
-        "mimo-v2.6-flash": "MiMo V2.6 Flash",
     }
     return mapping.get(model, model)
 
@@ -112,19 +111,6 @@ class ModelProfileStore:
                 video_model,
                 "unknown",
                 "内置长文与深度推理通道（来自 .env）",
-            )
-        image_base = (getattr(cfg, "image_base_url", "") or "").rstrip("/")
-        image_key = getattr(cfg, "image_api_key", "") or ""
-        image_model = getattr(cfg, "image_model", "") or ""
-        if image_model and image_base and image_key:
-            add(
-                "preset:mimo",
-                _friendly_name(image_model),
-                image_base,
-                image_key,
-                image_model,
-                "disabled",
-                "内置轻量通道（来自 .env）",
             )
         return items
 

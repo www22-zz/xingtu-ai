@@ -1112,6 +1112,8 @@ body.in-ask .learning-shortcuts {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
   padding-top: 6px !important;
   border-top: 1px solid rgb(var(--stitch-color-outline-variant) / 0.9) !important;
 }
@@ -1119,18 +1121,56 @@ body.in-ask .learning-shortcuts {
 .workspace-chat .composer-tools {
   display: flex !important;
   align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+  min-width: 0 !important;
+}
+
+.workspace-chat .composer-actions {
+  display: flex !important;
+  align-items: center !important;
   gap: 8px !important;
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+}
+
+.workspace-chat .composer .stop-button {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  border-radius: 9999px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  border: 1px solid rgb(var(--stitch-color-outline-variant) / 0.9) !important;
+  background: rgb(var(--stitch-color-surface-container-low) / 0.8) !important;
+  color: var(--stitch-on-surface) !important;
+}
+
+.workspace-chat .composer .stop-button:hover {
+  border-color: var(--stitch-primary) !important;
+  color: var(--stitch-primary) !important;
+}
+
+@media (max-width: 700px) {
+  .workspace-chat .composer-bottom,
+  .workspace-chat .composer-tools {
+    flex-wrap: wrap !important;
+  }
 }
 
 .workspace-chat .composer-web {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
   background: var(--stitch-primary-fixed) !important;
   color: var(--stitch-primary) !important;
   border: 1px solid var(--stitch-outline-variant) !important;
   border-radius: 9999px !important;
-  padding: 4px 12px !important;
+  padding: 4px 11px !important;
   font-size: 11.5px !important;
   font-weight: 500 !important;
   cursor: pointer !important;

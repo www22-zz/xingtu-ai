@@ -1,17 +1,7 @@
 /* Scoped UI for the draggable learning companion; no external assets. */
 .study-companion { position:fixed; inset:0; z-index:80; pointer-events:none; font-family:inherit; --buddy-bg:var(--stitch-surface-container-lowest,#151b2c); --buddy-ink:var(--stitch-on-surface,#edf0ff); --buddy-muted:var(--stitch-on-surface-variant,#aeb6d1); --buddy-line:var(--stitch-outline-variant,#414b68); --buddy-accent:var(--stitch-primary,#bfb6ff); }
 body:not(.in-space) .study-companion,body:has(dialog[open]) .study-companion { display:none; }
-.study-companion [hidden], #companionShortcut[hidden] { display:none!important; }
-#companionShortcut {
-  display:grid; place-items:center; width:36px; height:36px; flex:none;
-  border-radius:12px; border:1px solid var(--stitch-outline-variant);
-  background:var(--stitch-surface-container); color:var(--stitch-primary);
-}
-#companionShortcut:hover, #companionShortcut[aria-expanded=true] {
-  color:var(--stitch-on-primary); background:var(--stitch-primary);
-}
-#companionShortcut:focus-visible { outline:2px solid var(--stitch-primary); outline-offset:2px; }
-#companionShortcut span { font-size:21px; }
+.study-companion [hidden] { display:none!important; }
 .study-companion button,.study-companion textarea { font:inherit; }
 .study-companion button { cursor:pointer; }
 .study-companion button:disabled { cursor:default; opacity:.5; }

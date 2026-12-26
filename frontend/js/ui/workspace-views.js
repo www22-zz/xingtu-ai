@@ -157,7 +157,7 @@ function createViews(ctx,base){
     const webActive=Boolean(state.webSearch&&!explicitLibraryScope&&!state.strictSources);
     const webTitle=explicitLibraryScope?'指定资料范围时仅检索所选资料':webActive?'联网搜索已开启（结合互联网与课程知识库）':'开启联网搜索（结合互联网与课程知识库）';
     const scopeTitle=state.strictSources?'仅资料已开启：只依据课程资料与系统指南回答，不联网、不补充外部知识':'选择资料范围（默认自动），也可按需开启仅在资料内提问';
-    const noteText=currentPending?'生成中 · 可继续输入排队追加或新建对话':(getAttachments().length&&!window.XingtuPlatform?.available?'启动本地服务后可发送附件':'');
+    const noteText=getAttachments().length&&!window.XingtuPlatform?.available?'启动本地服务后可发送附件':'';
     const voice=ctx.getVoiceState?.()||{phase:'idle'},recording=voice.phase==='recording',voiceBusy=['requesting','recording','transcribing'].includes(voice.phase),locked=currentPending||voiceBusy;
     const mic='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg>';
     const plusIcon='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
@@ -181,7 +181,7 @@ function createViews(ctx,base){
           `</button>`+
           `<button type="button" class="composer-web composer-scope ${explicitLibraryScope||state.strictSources?'is-active':''}" data-library-chat-scope data-strict-active="${Boolean(state.strictSources)}" aria-label="${e(libraryLabel)}（${scopeTitle}）" title="${scopeTitle}" aria-haspopup="dialog" aria-pressed="${Boolean(explicitLibraryScope||state.strictSources)}" ${locked?'disabled':''}>${e(libraryLabel)}</button>`+
         `</div>`+
-        `<div class="flex items-center gap-3">`+
+        `<div class="composer-actions flex items-center gap-2">`+
           `<span class="composer-note text-xs text-on-surface-variant hidden sm:inline"${noteText?'':' hidden'}>${noteText}</span>`+
           (globalThis.XingtuModels?.renderComposerButton?.(locked)||'')+
           (currentPending?`<button class="stop-button" type="button" data-stop-chat>停止生成</button><button class="send-button" type="submit" aria-label="排队追加问题" title="发送后将在当前回答完成后自动继续" ${voiceBusy?'disabled':''}>${sendArrow}</button>`:`<button class="send-button" type="submit" aria-label="发送问题" ${voiceBusy?'disabled':''}>${sendArrow}</button>`)+

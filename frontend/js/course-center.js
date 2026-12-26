@@ -543,10 +543,12 @@
   function shelfMetaOf(courseId) { return (S.shelfMeta || []).filter(function (item) { return item.course.id === courseId; })[0] || null; }
   function shelfFilters() {
     var options = [{ id: '', label: '全部课程' }, { id: 'platform', label: '平台课程' }];
-    var hasPersonal = (S.shelf || []).some(isPersonal);
-    if (hasPersonal) options.push({ id: 'personal', label: '个人课程' });
     var categories = {};
-    (S.shelf || []).forEach(function (course) { if (course.category) categories[course.category] = true; });
+    (S.shelf || []).forEach(function (course) {
+      var cat = String(course.category || '').trim();
+      if (!cat || cat.toLowerCase() === 'personal' || cat === '个人课程') return;
+      categories[cat] = true;
+    });
     Object.keys(categories).forEach(function (category) { options.push({ id: category, label: category }); });
     return options;
   }

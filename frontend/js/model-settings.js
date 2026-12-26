@@ -11,6 +11,7 @@
   const STORAGE_KEY = () => (typeof root.XingtuDataKey === 'function' ? root.XingtuDataKey('xingtu-chat-model-id') : 'xingtu-chat-model-id');
 
   let defaultProfileId = 'preset:default';
+  let memorySelectedId = '';
   let profiles = [];
   let loaded = false;
   let editingId = null;
@@ -65,21 +66,39 @@
     defaultProfileId = data.defaultProfileId || 'preset:default';
     profiles = data.profiles;
     loaded = true;
-    const saved = readSavedId();
-    if (saved && !profiles.some(p => p.id === saved && p.configured)) {
-      writeSavedId('');
+    const saved = memorySelectedId || readSavedId();
+    if (saved && profiles.some(p => p.id === saved && p.configured)) {
+      memorySelectedId = saved;
+    } else {
+      memorySelectedId = '';
+      if (saved) writeSavedId('');
     }
+    syncComposerButtons();
     notify();
   }
 
   function readSavedId() {
-    try { return localStorage.getItem(STORAGE_KEY()) || ''; } catch { return ''; }
+    const key = STORAGE_KEY();
+    try {
+      const v = localStorage.getItem(key);
+      if (v) return v;
+    } catch {}
+    try {
+      return sessionStorage.getItem(key) || '';
+    } catch {
+      return '';
+    }
   }
 
   function writeSavedId(id) {
+    const key = STORAGE_KEY();
     try {
-      if (id) localStorage.setItem(STORAGE_KEY(), id);
-      else localStorage.removeItem(STORAGE_KEY());
+      if (id) localStorage.setItem(key, id);
+      else localStorage.removeItem(key);
+    } catch {}
+    try {
+      if (id) sessionStorage.setItem(key, id);
+      else sessionStorage.removeItem(key);
     } catch {}
   }
 
@@ -99,7 +118,7 @@
   }
 
   function getSelectedId() {
-    const saved = readSavedId();
+    const saved = memorySelectedId || readSavedId();
     if (saved && profiles.some(p => p.id === saved && p.configured)) return saved;
     if (defaultProfileId && profiles.some(p => p.id === defaultProfileId && p.configured)) return defaultProfileId;
     const first = getConfiguredProfiles()[0];
@@ -111,9 +130,32 @@
     return profiles.find(p => p.id === id) || null;
   }
 
+  function syncComposerButtons() {
+    const available = getConfiguredProfiles();
+    const active = getSelectedProfile() || available[0];
+    if (!active) return;
+    const title = `当前模型：${active.name}（${active.model}），点击切换或配置自定义模型`;
+    document.querySelectorAll('[data-model-picker]').forEach(btn => {
+      btn.setAttribute('title', title);
+      btn.setAttribute('aria-label', title);
+      const nameEl = btn.querySelector('.composer-model-name');
+      if (nameEl) nameEl.textContent = shortLabel(active);
+    });
+  }
+
   function setSelectedId(id) {
-    if (!id || id === defaultProfileId) writeSavedId('');
-    else writeSavedId(id);
+    const targetId = String(id || '').trim();
+    if (!targetId || !profiles.some(p => p.id === targetId && p.configured)) {
+      memorySelectedId = '';
+      writeSavedId('');
+    } else if (targetId === defaultProfileId) {
+      memorySelectedId = targetId;
+      writeSavedId('');
+    } else {
+      memorySelectedId = targetId;
+      writeSavedId(targetId);
+    }
+    syncComposerButtons();
     notify();
   }
 
@@ -181,14 +223,17 @@
     menu.style.top = `${top}px`;
 
     menu.addEventListener('click', event => {
+      event.stopPropagation();
       const pick = event.target.closest('[data-pick-model]');
       if (pick) {
-        setSelectedId(pick.dataset.pickModel);
+        event.preventDefault();
+        setSelectedId(pick.getAttribute('data-pick-model') || pick.dataset.pickModel);
         closePopover();
         onSelect?.();
         return;
       }
       if (event.target.closest('[data-open-model-settings]')) {
+        event.preventDefault();
         closePopover();
         root.XingtuPreferences?.open?.('models');
       }
@@ -286,8 +331,9 @@
       if (defaultBtn) {
         try {
           const data = await api('/default', { method: 'POST', body: { profileId: defaultBtn.dataset.msDefault } });
-          applyListing(data);
+          memorySelectedId = '';
           writeSavedId('');
+          applyListing(data);
           formStatus = '已切换默认模型。'; formStatusKind = 'ok';
           renderPanel();
         } catch (err) {
@@ -364,8 +410,11 @@
             setDefault: fd.get('setDefault') === 'on',
           },
         });
+        if (fd.get('setDefault') === 'on') {
+          memorySelectedId = '';
+          writeSavedId('');
+        }
         applyListing(data);
-        if (fd.get('setDefault') === 'on') writeSavedId('');
         editingId = null; formOpen = false;
         formStatus = '模型配置已保存，可直接在聊天框切换使用。'; formStatusKind = 'ok';
         renderPanel();

@@ -1,4 +1,4 @@
-/* Learning overview: today’s plan, last course position, activity and quick actions. */
+/* Xingtu Copilot - Welcome & Workspace Navigator Overview (Stitch Screen 4) */
 (() => {
   'use strict';
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14,54 +14,51 @@
     ];
   }
   function renderOverviewChips(items) {
-    return items.map(item => `<button class="overview-prompt-chip" type="button" data-prompt="${escape(item.text)}">${escape(item.text)}</button>`).join('');
+    return items.map(item => `<button class="overview-prompt-chip px-2.5 py-1 rounded-full bg-surface-container-lowest hover:bg-primary-fixed hover:text-primary text-on-surface text-xs transition-all border border-outline-variant/20 shadow-sm text-left" type="button" data-prompt="${escape(item.text)}">${escape(item.text)}</button>`).join('');
   }
 
-  const plansUrl = '#space/analysis/plans';
+  function render(ctx) {
+    const { state } = ctx;
+    const sessionCount = state.sessions?.filter(s => !s.archived).length || 0;
+    const quickPrompts = getOverviewPrompts(state);
 
-  function nextAction(task) {
-    const target = String(task?.resource?.url || '');
-    if (/^#space\/practice\/[A-Za-z0-9%_.\/-]+$/.test(target)) return { url: target, label: '开始练习' };
-    if (/^#space\/courses\/[A-Za-z0-9%_.\/-]+$/.test(target)) return { url: target, label: '观看课程' };
-    if (task.kind === 'review') return { url: '#space/review', label: '打开错题本' };
-    return { url: plansUrl, label: '查看任务' };
-  }
+    // Date and Greeting
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+    const hour = now.getHours();
+    const greetingTime = hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好';
 
-  function todayMarkup({ loaded = false, failed = false, hasPlan = false, tasks = [] } = {}) {
-    const resume = window.XingtuCourseCenter?.resumeLink?.();
-    const remaining = tasks.filter(task => !task.completed);
-    const next = remaining[0];
-    const done = tasks.length - remaining.length;
-    const action = next ? nextAction(next) : resume || { url: '#space/learn', label: '从书架选一门课' };
-    const status = failed ? '计划暂时无法同步' : !loaded ? '正在同步计划…'
-      : tasks.length ? `已完成 ${done} / ${tasks.length} 项` : hasPlan ? '今天没有安排任务' : '还没有学习计划';
-    const title = next ? next.title : tasks.length ? '今天的任务都完成了' : resume?.title || '选一门课，开始今天的学习';
-    const detail = next ? [next.minutes > 0 && `预计 ${Number(next.minutes)} 分钟`, remaining[1] && `下一项 · ${remaining[1].title}`].filter(Boolean).join('　')
-      : resume ? (tasks.length ? `上次学到 · ${resume.title}` : '从上次停下的位置继续') : '阅读一节教材，做几道随堂题，答错的题会自动加入错题本。';
-    const subAction = next && resume ? resume : action.url !== plansUrl ? { url: plansUrl, label: hasPlan || !loaded || failed ? '查看学习计划' : '制定学习计划' } : null;
-    return `<div class="ov-day-status"><span>今日任务</span><span>${escape(status)}</span></div>
-      <h1>${escape(title)}</h1>
-      ${detail ? `<p class="ov-details">${escape(detail)}</p>` : ''}
-      <div class="ov-actions">
-        <a class="ov-main-action" href="${escape(action.url)}">${escape(action.label)} <span aria-hidden="true">→</span></a>
-        ${subAction ? `<a class="ov-alt-action" href="${escape(subAction.url)}">${escape(subAction.label)}${subAction.title ? ' · ' + escape(subAction.title) : ''}</a>` : ''}
-      </div>`;
-  }
-
-  function showToday(snapshot) {
-    const today = document.querySelector('[data-ov-today]');
-    if (today) today.innerHTML = todayMarkup(snapshot);
-  }
-
-  function render({ state }) {
-    const date = new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'Asia/Shanghai' });
     return `
-    <div class="stitch-overview-view">
-      <section class="ov-focus">
-        <div class="ov-today">
-          <div class="ov-date">${date}　·　${escape(window.XingtuAccountId || '同学')}</div>
-          <div data-ov-today aria-live="polite">${todayMarkup()}</div>
-        </div>
+    <div class="stitch-overview-view flex flex-col gap-4 w-full animate-fade-in pb-4">
+      <!-- Section 1: Top Welcome & Daily Intent Bar -->
+      <section class="w-full">
+        <div class="bg-surface-container-lowest/85 backdrop-blur-xl rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 relative overflow-hidden">
+          <div class="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-primary/10 blur-3xl pointer-events-none"></div>
+          
+          <!-- Left Greeting & Metrics -->
+          <div class="flex flex-col gap-2 max-w-3xl relative z-10">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-xs font-medium">
+                <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                ${dateStr}
+              </span>
+              <span class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-primary-fixed text-primary text-xs font-semibold">
+                <span class="material-symbols-outlined text-[14px]">timer</span>
+                制定我的学习计划
+              </span>
+              <span class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-surface-container-high text-on-surface text-xs font-medium">
+                <span class="material-symbols-outlined text-[14px] text-primary">bolt</span>
+                按实际学习记录回顾
+              </span>
+            </div>
+            
+            <h1 class="font-display-lg text-2xl sm:text-3xl text-on-surface tracking-tight font-bold mt-1">
+              ${greetingTime}，<span class="bg-gradient-to-r from-primary to-tertiary bg-clip-text text-transparent">${escape(window.XingtuAccountId||'同学')}</span>，今天想点亮哪个知识点？
+            </h1>
+            <p class="font-body-md text-sm text-on-surface-variant">
+              结合资料、知识点练习与计划安排学习。
+            </p>
+          </div>
 
           <!-- Right Frosted 3D Stacked Learning Heatmap -->
           <div class="ov-heatmap-stack relative z-10 flex-shrink-0" data-ov-heatmap>
@@ -109,34 +106,173 @@
               </div>
             </div>
           </div>
+        </div>
       </section>
-      <div class="ov-tools">
-        <nav class="ov-sources" aria-label="学习中心">
-          <h2>学习中心</h2>
-          ${[
-            ['#space/learn', 'auto_stories', '课程书架', '教材与知识星轨'],
-            ['#space/learn/videos', 'play_circle', '视频课程', '继续观看与做笔记'],
-            ['#space/practice', 'quiz', '专项练习与题库', 'Hot100 与 408 专项'],
-            ['#space/review', 'edit_note', '错题本', '回看解析与复练'],
-            ['#space/knowledge', 'folder', '个人资料库', '查找和阅读原文'],
-            ['#space/analysis', 'insights', '学情分析', '薄弱点与学习计划']
-          ].map(([url, icon, title, detail]) => `<a href="${url}"><span class="material-symbols-outlined" aria-hidden="true">${icon}</span><span>${title}<small>${detail}</small></span></a>`).join('')}
-        </nav>
-        <section class="ov-ask">
-          <header><h2>AI 伴学助手</h2><span id="overviewEngineBadge" data-engine-label>正在检查服务…</span></header>
-          <div class="ov-local" hidden>
-            <strong>先读资料，也可以直接练习</strong>
-            <p>当前未配置文字模型，提问暂时无法获得 AI 回答。</p>
-            <div><a href="#space/knowledge">阅读本地资料 →</a><a href="#space/learn/bank">进入课程题库 →</a></div>
+
+      <!-- Section 2: Dual Primary Mode Trackers -->
+      <section class="w-full grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Card Left: AI 伴学助手 -->
+        <div class="relative bg-surface-container-lowest/85 backdrop-blur-xl rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 hover:shadow-md transition-all flex flex-col justify-between group">
+          <div class="absolute -top-3 -right-3 w-28 h-28 bg-primary-fixed/20 rounded-full blur-2xl pointer-events-none"></div>
+          <div>
+            <!-- Top Metadata -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-on-primary shadow-sm">
+                  <span class="material-symbols-outlined text-[20px]">psychology</span>
+                </div>
+                <div>
+                  <span class="text-[11px] font-bold text-primary tracking-wider uppercase">MODE ALPHA</span>
+                  <h2 class="font-headline-lg text-lg text-on-surface font-bold">AI 伴学助手</h2>
+                </div>
+              </div>
+              <span id="overviewEngineBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-fixed text-primary text-xs font-semibold">
+                <span class="material-symbols-outlined text-[13px]">neurology</span>
+                <span data-engine-label>检测 AI 引擎中…</span>
+              </span>
+            </div>
+            
+            <p class="text-sm text-on-surface-variant mb-4">
+              碎片化探索 · 遇到不懂随时问 · 资料来源定位与学习记录关联
+            </p>
+
+            <!-- Quick Ask Input Box -->
+            <div class="bg-surface-container-low rounded-xl p-3.5 mb-4 border border-outline-variant/30">
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-outline absolute left-3 text-[18px]">search</span>
+                <input class="w-full pl-9 pr-20 py-2 bg-surface-container-lowest text-on-surface text-sm rounded-lg outline-none transition-all border border-outline-variant/30 focus:border-primary shadow-sm" id="overviewPromptInput" placeholder="输入讲义疑问、算法代码或考点公式..." type="text"/>
+                <button class="absolute right-1.5 px-3 py-1 bg-primary text-on-primary rounded-md flex items-center gap-1 text-xs font-semibold hover:bg-primary-container transition-all active:scale-95 shadow-sm" id="overviewSubmitPromptBtn" type="button">
+                  <span>提问</span>
+                  <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+                </button>
+              </div>
+
+              <!-- Clickable Suggestion Chips -->
+              <div class="mt-3 flex flex-col gap-1.5">
+                <span class="text-xs text-on-surface-variant flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px] text-primary">lightbulb</span>
+                  快速点火探索节点：
+                </span>
+                <div class="flex flex-wrap gap-1.5 pt-0.5" data-ov-prompt-chips>
+                  ${renderOverviewChips(quickPrompts)}
+                </div>
+              </div>
+            </div>
+
+            <!-- Features check list -->
+            <div class="flex flex-col gap-1 text-xs text-on-surface-variant mb-4">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[15px] text-primary">check_circle</span>
+                <span>查看资料来源与对应知识点，便于核对</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[15px] text-primary">check_circle</span>
+                <span>支持随笔批注、代码高亮与白板公式推导</span>
+              </div>
+            </div>
           </div>
-          <div class="ov-compose">
-            <input id="overviewPromptInput" placeholder="输入课程问题或知识点" aria-label="向伴学助手提问" type="text"/>
-            <button id="overviewSubmitPromptBtn" type="button">提问</button>
+
+          <!-- Mode Entry Button -->
+          <a class="w-full py-2.5 px-4 rounded-xl bg-surface-container-high hover:bg-primary-fixed text-primary font-semibold text-sm flex items-center justify-center gap-2 transition-all group-hover:shadow-sm" href="#space/ask">
+            <span>进入 AI 助手问答空间</span>
+            <span class="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">arrow_forward</span>
+          </a>
+        </div>
+
+        <!-- Card Right: 学习中心四大核心板块 -->
+        <div class="relative bg-surface-container-lowest/85 backdrop-blur-xl rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 hover:shadow-md transition-all flex flex-col justify-between group">
+          <div class="absolute -top-3 -right-3 w-28 h-28 bg-secondary-fixed/20 rounded-full blur-2xl pointer-events-none"></div>
+          <div>
+            <!-- Top Metadata -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center text-on-secondary shadow-sm">
+                  <span class="material-symbols-outlined text-[20px]">school</span>
+                </div>
+                <div>
+                  <span class="text-[11px] font-bold text-secondary tracking-wider uppercase">MODE BETA</span>
+                  <h2 class="font-headline-lg text-lg text-on-surface font-bold">学习中心核心板块</h2>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed text-xs font-semibold">
+                <span class="material-symbols-outlined text-[13px]">verified</span>
+                体系化研习与考点攻坚
+              </span>
+            </div>
+
+            <p class="text-sm text-on-surface-variant mb-4">
+              从视频精讲、专项题库刷题到错题定期归纳与 AI 全域诊断报告
+            </p>
+
+            <!-- 4 Module Mini Tiles Grid -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+              <!-- Tile 1: 课程学习 -->
+              <a href="#space/courses" class="p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all border border-outline-variant/30 flex flex-col justify-between group/tile">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="w-8 h-8 rounded-lg bg-primary-fixed text-primary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[18px]">play_lesson</span>
+                  </div>
+                  <span class="material-symbols-outlined text-outline text-[16px] group-hover/tile:text-primary transition-colors">arrow_forward</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-semibold text-sm text-on-surface">课程学习中心</span>
+                  <span class="text-[11px] text-on-surface-variant">精选视频课 · 实时伴学</span>
+                </div>
+              </a>
+
+              <!-- Tile 2: 专项练习 -->
+              <a href="#space/practice" class="p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all border border-outline-variant/30 flex flex-col justify-between group/tile">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="w-8 h-8 rounded-lg bg-secondary-fixed text-secondary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[18px]">quiz</span>
+                  </div>
+                  <span class="material-symbols-outlined text-outline text-[16px] group-hover/tile:text-secondary transition-colors">arrow_forward</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-semibold text-sm text-on-surface">专项练习与题库</span>
+                  <span class="text-[11px] text-on-surface-variant">Hot100 · 408考研真题</span>
+                </div>
+              </a>
+
+              <!-- Tile 3: 错题复习 -->
+              <a href="#space/review" class="p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all border border-outline-variant/30 flex flex-col justify-between group/tile">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="w-8 h-8 rounded-lg bg-tertiary-fixed text-tertiary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[18px]">edit_note</span>
+                  </div>
+                  <span class="material-symbols-outlined text-outline text-[16px] group-hover/tile:text-tertiary transition-colors">arrow_forward</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-semibold text-sm text-on-surface">错题复习与笔记</span>
+                  <span class="text-[11px] text-on-surface-variant">艾宾浩斯记忆循环 · 错因</span>
+                </div>
+              </a>
+
+              <!-- Tile 4: 学情分析 -->
+              <a href="#space/analysis" class="p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all border border-outline-variant/30 flex flex-col justify-between group/tile">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="w-8 h-8 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[18px]">insights</span>
+                  </div>
+                  <span class="material-symbols-outlined text-outline text-[16px] group-hover/tile:text-primary transition-colors">arrow_forward</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-semibold text-sm text-on-surface">AI 学情诊断报告</span>
+                  <span class="text-[11px] text-on-surface-variant">断层预警 · 针对性行动</span>
+                </div>
+              </a>
+            </div>
           </div>
-          <div data-ov-prompt-chips>${renderOverviewChips(getOverviewPrompts(state))}</div>
-        </section>
-      </div>
-    </div>`;
+
+          <!-- Bottom CTA -->
+          <a class="w-full py-2.5 px-4 rounded-xl bg-surface-container-high hover:bg-secondary-fixed text-secondary font-semibold text-sm flex items-center justify-center gap-2 transition-all group-hover:shadow-sm" href="#space/courses">
+            <span>浏览课程学习中心</span>
+            <span class="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">arrow_forward</span>
+          </a>
+        </div>
+      </section>
+    </div>
+    `;
   }
 
   function mountListeners(root, { ask, state, navigate }) {
@@ -162,7 +298,6 @@
       chipBox.addEventListener('click', event => {
         const btn = event.target.closest('.overview-prompt-chip');
         if (!btn) return;
-        event.stopPropagation();
         askFromOverview(btn.getAttribute('data-prompt'));
       });
       if (window.XingtuPromptRecs && typeof window.XingtuPromptRecs.ensureLoaded === 'function') {
@@ -183,7 +318,7 @@
     }
     submitBtn?.addEventListener('click', submit);
     input?.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.isComposing) submit();
+      if (e.key === 'Enter') submit();
     });
 
     // Frosted 3D stacked learning activity heatmap deck (all -> course -> algorithm -> exam408)
@@ -195,6 +330,18 @@
       ORDER.forEach(sc => { layers[sc] = hmBox.querySelector('[data-scene-card="' + sc + '"]'); });
       let activeScene = 'all';
       const cache = {};
+
+      function placeholderDays(count) {
+        const out = [];
+        const today = new Date();
+        for (let i = count - 1; i >= 0; i--) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - i);
+          const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          out.push({ date: iso, points: 0, attempts: 0, papers: 0, lessons: 0, retries: 0, level: 0 });
+        }
+        return out;
+      }
 
       const starSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5C12.8 7.8 16.2 11.2 22.5 12C16.2 12.8 12.8 16.2 12 22.5C11.2 16.2 7.8 12.8 1.5 12C7.8 11.2 11.2 7.8 12 1.5Z"/></svg>';
       function renderCells(gridEl, days) {
@@ -289,24 +436,19 @@
         const gridEl = hmBox.querySelector('[data-hm-grid="' + scene + '"]');
         const metaEl = hmBox.querySelector('[data-hm-meta="' + scene + '"]');
         const noteEl = hmBox.querySelector('[data-hm-note="' + scene + '"]');
-        if (!window.XingtuPlatform?.available) {
-          noteEl.textContent = '学习记录暂时无法同步';
-          return;
-        }
-        noteEl.textContent = '正在同步学习记录…';
+        renderCells(gridEl, placeholderDays(98));
+        if (!window.XingtuPlatform?.available) return;
         try {
           const tz = new Date().getTimezoneOffset();
           const res = await window.XingtuPlatform.spaceFetch('/api/learning/space/catalog/activity?scene=' + encodeURIComponent(scene) + '&days=98&tzOffsetMinutes=' + tz);
           const data = await res.json();
           if (!hmBox.isConnected) return;
-          if (!Array.isArray(data.days)) throw new Error('学习记录格式错误');
           cache[scene] = data;
-          renderCells(gridEl, data.days);
+          const days = Array.isArray(data.days) && data.days.length ? data.days : placeholderDays(98);
+          renderCells(gridEl, days);
           if (metaEl) metaEl.textContent = data.activeDays > 0 ? ('活跃 ' + data.activeDays + ' 天 · 连续 ' + data.streak + ' 天') : '最近 14 周';
-          noteEl.textContent = data.totalPoints > 0 ? ('累计 ' + data.totalPoints + ' 积分 · 作答 ' + data.totalAttempts + ' 题') : '最近 14 周还没有学习记录';
-        } catch {
-          noteEl.textContent = '学习记录暂时无法同步';
-        }
+          if (noteEl) noteEl.textContent = data.totalPoints > 0 ? ('累计 ' + data.totalPoints + ' 积分 · 作答 ' + data.totalAttempts + ' 题') : '题+1 / 复练+1 / 章节+2 / 模考+5';
+        } catch {}
       }
 
       tabs.forEach(btn => {
@@ -324,12 +466,11 @@
     }
     const engineBadge = document.getElementById('overviewEngineBadge');
     if (engineBadge) {
-      const local = root.querySelector('.ov-local');
+      const labelEl = engineBadge.querySelector('[data-engine-label]');
       const applyEngine = (engine) => {
-        if (!engineBadge.isConnected) return;
+        if (!engineBadge.isConnected || !labelEl) return;
         const ready = engine && engine !== 'local-fallback';
-        engineBadge.textContent = ready ? '已配置' : '本地模式';
-        local.hidden = Boolean(ready);
+        labelEl.textContent = ready ? 'AI 引擎已就绪' : '本地模式（未配置外部模型）';
         engineBadge.classList.toggle('opacity-75', !ready);
       };
       if (window.XingtuHealthEngine) applyEngine(window.XingtuHealthEngine);
@@ -340,5 +481,5 @@
     }
   }
 
-  window.XingtuOverview = { render, mountListeners, showToday };
+  window.XingtuOverview = { render, mountListeners };
 })();
