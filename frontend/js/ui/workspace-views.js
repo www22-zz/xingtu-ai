@@ -25,9 +25,19 @@ function createViews(ctx,base){
     }
     const hasRetrievalNotice=rows.some(row=>/^(RETRIEVAL|RAG|VECTOR)/i.test(row.code)||/检索降级|检索结果存在冲突|向量|资料库|资料检索/.test(row.message));
     if(!hasRetrievalNotice&&m.retrieval&&typeof m.retrieval==='object'){
-      const warnings=Array.isArray(m.retrieval.warnings)?m.retrieval.warnings.filter(item=>typeof item==='string'&&item.trim()):[];
+      const warningLabels={
+        VECTOR_INDEX_UNAVAILABLE:'部分课程资料尚未建立向量索引，已自动使用关键词检索',
+        VECTOR_API_UNAVAILABLE:'向量检索服务暂不可用，已自动使用关键词检索',
+        VECTOR_UNAVAILABLE:'向量检索服务暂不可用，已自动使用关键词检索',
+        EMBEDDING_UNAVAILABLE:'未配置向量检索服务，已使用关键词检索',
+        RERANK_UNAVAILABLE:'未配置重排服务，已使用融合排序',
+        RAG_SEARCH_FALLBACK:'向量检索未完成，已使用关键词检索兜底',
+      };
+      const warnings=(Array.isArray(m.retrieval.warnings)?m.retrieval.warnings:[])
+        .filter(item=>typeof item==='string'&&item.trim()&&item.trim()!=='LOW_RELEVANCE_FILTERED')
+        .map(code=>warningLabels[code.trim()]||'部分检索能力暂不可用，已使用可用结果');
       const conflicts=Array.isArray(m.retrieval.conflicts)?m.retrieval.conflicts:[];
-      if(warnings.length)push('RETRIEVAL_DEGRADED','检索降级：'+warnings.join('；'));
+      if(warnings.length)push('RETRIEVAL_DEGRADED','检索降级：'+[...new Set(warnings)].join('；')+'。');
       if(conflicts.length)push('RETRIEVAL_CONFLICTS','检索结果存在冲突，请核对来源。');
       if(!warnings.length&&!conflicts.length&&['degraded','failed','unavailable'].includes(m.retrieval.status))push('RETRIEVAL_DEGRADED','资料检索未能完全成功，请核对来源。');
     }
@@ -393,60 +403,12 @@ function createViews(ctx,base){
     return renderCheckinWidget() + base.renders.overview().replace(/<form id="chatForm"[\s\S]*?<\/form>/,composer()) + bottomBarHtml;
   }
 
-  function getFollowupQuestions(m, state) {
-    if (Array.isArray(m.suggestedQuestions) && m.suggestedQuestions.length) {
-      return m.suggestedQuestions;
-    }
-    const text = (m.title || '') + ' ' + (m.text || '');
-    const title = String(m.title || '');
-    const questions = [];
-    if (/循环队列|队列|queue|FIFO|enqueue|dequeue/i.test(title)) {
-      questions.push('循环队列怎么区分队空和队满？保留一个空位与计数法有什么区别？');
-      questions.push('用数组和用链表实现队列，在时间、空间和扩容上怎么选？');
-      questions.push('为什么广度优先搜索（BFS）一定要用队列而不是栈？');
-    } else if (/栈|stack|LIFO|push|pop|括号匹配|逆波兰/i.test(title)) {
-      questions.push('如何用两个栈实现一个队列，它的均摊时间复杂度是多少？');
-      questions.push('单调栈适合解决哪些典型题目？');
-      questions.push('顺序栈和链栈在溢出处理和内存开销上有何差异？');
-    } else if (/二叉搜索树|BST|二叉树|树高|AVL|平衡树|红黑树/i.test(text)) {
-      questions.push('如果二叉搜索树极度倾斜退化为链表，该如何恢复平衡？');
-      questions.push('AVL 树与红黑树在插入和查找性能上有什么核心区别？');
-      questions.push('如何在代码中用非递归方式实现二叉树遍历？');
-    } else if (/快速排序|归并排序|堆排序|冒泡|选择排序|插入排序|排序算法/i.test(text)) {
-      questions.push('快速排序在什么特殊数据分布下会退化到 O(n²)？');
-      questions.push('归并排序和堆排序各自适用的工业级场景是什么？');
-      questions.push('这几种排序算法的空间复杂度和稳定性如何对比？');
-    } else if (/哈希|散列表|hash|冲突|拉链法|开放寻址/i.test(text)) {
-      questions.push('哈希冲突的常见解决方式（拉链法 vs 开放寻址）各有什么优缺点？');
-      questions.push('当哈希表的装载因子过高时，rehash 的渐进式扩容是如何实现的？');
-      questions.push('在 Java HashMap 或 Python dict 中底层是如何优化的？');
-    } else if (/链表|顺序表|线性表|单链表|双链表/i.test(title)) {
-      questions.push('单链表反转的迭代和递归写法分别需要注意哪些边界条件？');
-      questions.push('顺序表和链表在随机访问、插入删除和缓存友好性上怎么对比？');
-      questions.push('如何用快慢指针判断链表是否存在环并找到入环点？');
-    } else if (/进程|线程|死锁|互斥|并发|CPU|调度/i.test(text)) {
-      questions.push('死锁产生的四个必要条件是什么，如何在设计中预防？');
-      questions.push('进程上下文切换与线程切换在性能开销上有何本质差异？');
-      questions.push('常见的进程间通信方式（IPC）有哪些，各自速度如何？');
-    } else if (/TCP|UDP|握手|挥手|HTTP|网络/i.test(text)) {
-      questions.push('为什么 TCP 挥手需要经历 TIME_WAIT 状态（2MSL）？');
-      questions.push('TCP 的拥塞控制机制（慢启动、拥塞避免、快重传）是如何协同工作的？');
-      questions.push('HTTP/2 的多路复用与 HTTP/3 基于 QUIC 的改进有什么关键点？');
-    } else if (/动态规划|DP|背包|贪心|状态转移/i.test(text)) {
-      questions.push('如何判断一个问题是否满足“最优子结构”和“重叠子问题”？');
-      questions.push('动态规划的状态转移方程在推导时有哪些系统化的思路？');
-      questions.push('空间压缩技巧：如何将二维 DP 数组优化为一维？');
-    } else {
-      const prevUser = [...(state.messages || [])].reverse().find(msg => msg.role === 'user' && msg.text !== m.title);
-      if (prevUser && prevUser.text) {
-        questions.push(`结合刚才讨论的「${prevUser.text.slice(0, 16)}」，这个方案有什么优化空间？`);
-      } else {
-        questions.push('能为我针对刚才解释的要点，出一道经典考查题吗？');
-      }
-      questions.push('在实际工业生产环境或大型项目中，通常怎么落地该技术？');
-      questions.push('这个概念最容易混淆的误区或踩坑点有哪些？');
-    }
-    return questions.slice(0, 3);
+  function getFollowupQuestions(m) {
+    if (!Array.isArray(m?.suggestedQuestions)) return [];
+    return m.suggestedQuestions
+      .filter(q => typeof q === 'string' && q.trim())
+      .map(q => q.trim())
+      .slice(0, 3);
   }
 
   function getInitialCourseSuggestions(state) {
@@ -653,8 +615,9 @@ function createViews(ctx,base){
     const actionButtons=!isThinking&&!m.failed&&!m.cancelled?`<div class="message-actions doubao-action-bar" role="toolbar" aria-label="回答操作"><button type="button" class="action-icon-btn" data-copy-message="${index}" title="复制回答" aria-label="复制回答">${copySvg}</button><button type="button" class="action-icon-btn ${isReadingThis?'is-playing':''}" data-tts-read="${index}" title="${isReadingThis?'停止朗读':'语音朗读'}" aria-label="${isReadingThis?'停止朗读':'语音朗读'}">${ttsSvg}</button><button type="button" class="action-icon-btn ${myFeedback?.rating==='helpful'?'is-active is-helpful':''}" data-feedback="${index}" data-rating="helpful" title="赞" aria-label="赞">${thumbUpSvg}</button><button type="button" class="action-icon-btn ${myFeedback?.rating==='unhelpful'?'is-active is-unhelpful':''}" data-feedback="${index}" data-rating="unhelpful" title="踩" aria-label="踩">${thumbDownSvg}</button><button type="button" class="action-icon-btn" data-branch="${index}" title="新建分支（从此处开启新对话）" aria-label="新建分支（从此处开启新对话）">${branchSvg}</button><button type="button" class="action-icon-btn action-icon-warn ${myFeedback?.rating==='incorrect'?'is-active':''}" data-feedback="${index}" data-rating="incorrect" title="引用或内容有误（报错）" aria-label="引用或内容有误（报错）">${alertSvg}</button><button type="button" class="action-icon-btn" data-regenerate="${index}" title="重新生成" aria-label="重新生成">${regenSvg}</button></div>`:'';
     const activeEngine=String(m.engine||'').replace(/^DeepSeek\s*/,'').trim();
     const suggestionsBlocked=isThinking||m.failed||m.cancelled||INCOMPLETE_STATUS.includes(m.answerStatus)||GUIDE_ENGINES.includes(activeEngine)||GUIDE_ENGINES.includes(m.engine);
-    const followupBlock = (!suggestionsBlocked && m.text && !m.artifacts?.studyPlanning && !m.artifacts?.quiz) ?
-      `<div class="suggested-followup-box" data-parent-index="${index}"><div class="suggested-followup-title"><span class="suggested-spark">✦</span><span>用户可能会提问的问题：</span></div><div class="suggested-chips">${getFollowupQuestions(m, state).map(q => `<button type="button" class="suggested-chip" data-prompt="${e(q)}" title="点击直接向星途提问"><span>${e(q)}</span><span class="chip-arrow" aria-hidden="true">↗</span></button>`).join('')}</div></div>` : '';
+    const followups = (!suggestionsBlocked && m.text && !m.artifacts?.studyPlanning && !m.artifacts?.quiz) ? getFollowupQuestions(m) : [];
+    const followupBlock = followups.length ?
+      `<div class="suggested-followup-box" data-parent-index="${index}"><div class="suggested-followup-title"><span class="suggested-spark">✦</span><span>你可能会继续追问：</span></div><div class="suggested-chips">${followups.map(q => `<button type="button" class="suggested-chip" data-prompt="${e(q)}" title="点击直接向星途提问"><span>${e(q)}</span><span class="chip-arrow" aria-hidden="true">↗</span></button>`).join('')}</div></div>` : '';
     const engineLabel=INCOMPLETE_STATUS.includes(m.answerStatus)&&activeEngine!=='已停止'?'回答未完成':(activeEngine||'资料问答');
     const sourceCount=Array.isArray(m.sources)?m.sources.length:0;
     const metaParts=[e(engineLabel)];

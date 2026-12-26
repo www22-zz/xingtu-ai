@@ -176,10 +176,10 @@ test('chat messages enforce allowed links, show notices/links and suppress sugge
   const guideHtml=messageHtml({id:'m5',role:'ai',engine:'资料增强回答',answerStatus:'answered',text:'入口在资料库。',sources:[{id:'g1',title:'系统指南',location:'#space/knowledge',quote:'指南原文',kind:'guide'}],links:[{title:'打开资料库',hash:'#space/knowledge'},{title:'坏链接',hash:'javascript:alert(1)'}]});
   assert.match(guideHtml,/citation-guide/);assert.match(guideHtml,/点击查看系统指南依据与原文/);assert.match(guideHtml,/data-open-hash="#space\/knowledge"/);assert.match(guideHtml,/打开资料库/);assert.doesNotMatch(guideHtml,/javascript:alert/);assert.doesNotMatch(guideHtml,/坏链接/);
   for(const engine of ['系统指南','系统指南未收录','学习数据']){
-    const html=messageHtml({id:'m6',role:'ai',engine,answerStatus:'answered',text:'说明。',sources:[]});
+    const html=messageHtml({id:'m6',role:'ai',engine,answerStatus:'answered',text:'说明。',sources:[],suggestedQuestions:['不应显示的追问']});
     assert.doesNotMatch(html,/suggested-followup-box/,engine);
   }
-  const normal=messageHtml({id:'m7',role:'ai',engine:'资料增强回答',answerStatus:'answered',text:'正常回答。',sources:[]});
+  const normal=messageHtml({id:'m7',role:'ai',engine:'资料增强回答',answerStatus:'answered',text:'正常回答。',sources:[],suggestedQuestions:['进一步追问一']});
   assert.match(normal,/suggested-followup-box/);
 });
 

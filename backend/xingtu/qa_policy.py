@@ -43,6 +43,144 @@ GUIDE_SOURCE_RULES = """【系统指南作答规则】
 3. sources 中没有出现的功能或页面必须明确说明“系统使用指南暂未收录”，不得编造入口、按钮、接口或数据。
 4. 不要联网、不要猜测；一般学习知识问题若没有指南依据，说明不属于系统指南范围即可。"""
 
+FOLLOWUP_MARKER = "---FOLLOWUP---"
+FOLLOWUP_PROMPT_RULE = """【延伸追问建议（必需尾部元数据）】
+只要本轮完成了知识解答（无论正文简短还是详尽；仅纯寒暄或无法回答时除外），都必须在正文完全结束后另起一行输出 `---FOLLOWUP---`，再紧跟 3 行与本轮内容紧密相关的后续追问（每行 1 个简短中文问句，不加解释、不输出 JSON，也不要在正文中提及该标记）。示例格式：
+---FOLLOWUP---
+具体追问问题一？
+具体追问问题二？
+具体追问问题三？"""
+
+_FOLLOWUP_LINE_RE = re.compile(
+    r"(?:^|\r?\n)[ \t]*(?:\*{0,2})-{2,}\s*FOLLOWUP\s*-{2,}(?:\*{0,2})[ \t]*[:：]?[ \t]*(?:\r?\n|$)",
+    re.I,
+)
+_FOLLOWUP_PREFIX_RE = re.compile(r"^\s*(?:[-*•·]+|\d+[.)、．:])\s*")
+
+
+def split_followup_suggestions(text: str, limit: int = 3) -> tuple[str, list[str]]:
+    """Split trailing ``---FOLLOWUP---`` section from model prose.
+
+    Returns ``(clean_body, suggestions)`` where ``suggestions`` contains up to
+    ``limit`` deduplicated, bounded user follow-up questions.
+    """
+    raw = str(text or "")
+    if not raw or "FOLLOWUP" not in raw.upper():
+        return raw, []
+    # Never match inside a fenced code block: scan non-fenced regions only.
+    match = None
+    in_fence = False
+    offset = 0
+    for line in raw.splitlines(keepends=True):
+        stripped = line.lstrip()
+        if stripped.startswith(_FENCE):
+            in_fence = not in_fence
+        elif not in_fence:
+            m = _FOLLOWUP_LINE_RE.match(line)
+            if m:
+                match = (offset, offset + len(line))
+                break
+        offset += len(line)
+    if match is None:
+        return raw, []
+    body = raw[:match[0]].rstrip()
+    tail = raw[match[1]:]
+    items: list[str] = []
+    seen: set[str] = set()
+    for line in tail.splitlines():
+        cleaned = _FOLLOWUP_PREFIX_RE.sub("", line).strip()
+        cleaned = cleaned.strip("\"'“”‘’`").strip()
+        if not cleaned or len(cleaned) < 4 or len(cleaned) > 120:
+            continue
+        if cleaned.startswith(_FENCE) or cleaned.upper().startswith("---"):
+            continue
+        key = cleaned.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append(cleaned)
+        if len(items) >= limit:
+            break
+    return body, items
+
+
+class FollowupStreamFilter:
+    """Suppress trailing ``---FOLLOWUP---`` lines during progressive SSE streaming.
+
+    Holds at most a few trailing characters only when the buffer ends with a
+    potential prefix of ``---FOLLOWUP---`` so ordinary prose streams with zero lag.
+    """
+
+    def __init__(self) -> None:
+        self._buf = ""
+        self._stopped = False
+        self._in_fence = False
+        self._at_line_start = True
+
+    def _safe_prefix_len(self, text: str) -> int:
+        # Never split mid-line if a trailing fragment could still become the marker line.
+        last_nl = text.rfind("\n")
+        line_start = 0 if last_nl < 0 else last_nl + 1
+        tail = text[line_start:]
+        stripped = tail.lstrip(" \t*")
+        # Could still be a fence marker ("```") or "---FOLLOWUP---"
+        if not stripped:
+            return line_start if line_start > 0 else 0
+        upper = stripped.upper()
+        if len(stripped) < 3 and all(ch in "-`" for ch in stripped):
+            return line_start
+        if stripped.startswith("--") and (
+            upper.startswith("---FOLLOWUP") or "---FOLLOWUP---".startswith(upper.rstrip(" :：*\r"))
+        ):
+            return line_start
+        return len(text)
+
+    def feed(self, chunk: str) -> str:
+        if self._stopped or not chunk:
+            return ""
+        self._buf += chunk
+        # Track complete lines to detect fences and exact marker lines cleanly.
+        emit_parts: list[str] = []
+        while "\n" in self._buf:
+            nl = self._buf.index("\n")
+            line = self._buf[:nl + 1]
+            self._buf = self._buf[nl + 1:]
+            stripped = line.lstrip()
+            if stripped.startswith(_FENCE):
+                self._in_fence = not self._in_fence
+                emit_parts.append(line)
+                continue
+            if not self._in_fence and _FOLLOWUP_LINE_RE.match(line):
+                self._stopped = True
+                self._buf = ""
+                return "".join(emit_parts).rstrip("\r\n")
+            emit_parts.append(line)
+        # Emit safe portion of current incomplete line immediately (zero lag for normal prose).
+        if not self._in_fence and self._buf:
+            if _FOLLOWUP_LINE_RE.match(self._buf):
+                self._stopped = True
+                self._buf = ""
+                return "".join(emit_parts).rstrip("\r\n")
+            safe = self._safe_prefix_len(self._buf)
+            if safe > 0:
+                emit_parts.append(self._buf[:safe])
+                self._buf = self._buf[safe:]
+        elif self._in_fence and self._buf:
+            emit_parts.append(self._buf)
+            self._buf = ""
+        return "".join(emit_parts)
+
+    def flush(self) -> str:
+        if self._stopped or not self._buf:
+            self._buf = ""
+            return ""
+        tail = self._buf
+        self._buf = ""
+        if not self._in_fence and _FOLLOWUP_LINE_RE.match(tail):
+            self._stopped = True
+            return ""
+        return tail
+
 SOURCE_POLICIES = ("augmented", "strict")
 SCOPE_KINDS = ("default", "explicit", "none")
 _TICK = chr(96)
@@ -289,7 +427,7 @@ def prompt_sources(sources):
 
 def augmented_messages(question, history, sources, *, web_status=None, notices=None, guide=False, extra=None):
     """Build the shared base-prompt + role prompt + bounded data JSON messages."""
-    rules = GUIDE_SOURCE_RULES if guide else AUGMENTED_SOURCE_RULES
+    rules = GUIDE_SOURCE_RULES if guide else (AUGMENTED_SOURCE_RULES + "\n\n" + FOLLOWUP_PROMPT_RULE)
     role = COMPANION_ROLE_PROMPT if guide else MAIN_ROLE_PROMPT
     system = BASE_SYSTEM_PROMPT + "\n\n" + role + "\n\n" + rules
     payload = {

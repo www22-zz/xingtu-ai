@@ -87,7 +87,7 @@ COMPANION_AUTO_RULES = """【小星课程资料工具边界】
 def auto_rag_system_prompt(*, companion: bool = False) -> str:
     from . import qa_policy as Q
     role = Q.COMPANION_ROLE_PROMPT if companion else Q.MAIN_ROLE_PROMPT
-    rules = AUTO_RAG_RULES + ("\n\n" + COMPANION_AUTO_RULES if companion else "")
+    rules = AUTO_RAG_RULES + ("\n\n" + COMPANION_AUTO_RULES if companion else "\n\n" + Q.FOLLOWUP_PROMPT_RULE)
     return Q.BASE_SYSTEM_PROMPT + "\n\n" + role + "\n\n" + rules
 
 

@@ -1,6 +1,6 @@
 /* Cache only the public application shell. API responses and account data are never cached here. */
 'use strict';
-const CACHE='xingtu-public-shell-20261226-v22';
+const CACHE='xingtu-public-shell-20261226-v23';
 const RUNTIME_IMG_CACHE='xingtu-public-images-v1';
 const MAX_RUNTIME_IMAGES=60;
 self.addEventListener('install',event=>event.waitUntil((async()=>{

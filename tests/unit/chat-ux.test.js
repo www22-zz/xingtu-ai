@@ -274,10 +274,21 @@ test('web source chips show the site hostname while keeping the click target',()
   assert.match(html,/点击在新窗口打开网页：https:\/\/www\.example\.com\/a\/b\?q=1/);
 });
 
-test('LLM suggested questions render as follow-up chips and beat the static fallback',()=>{
+test('LLM suggested questions render as follow-up chips and omit box when absent',()=>{
   const html=messageHtml({id:'m1',role:'ai',text:'回答内容。',engine:'资料问答',sources:[],suggestedQuestions:['LLM 追问一','LLM 追问二','LLM 追问三']});
   for(const question of ['LLM 追问一','LLM 追问二','LLM 追问三'])assert.match(html,new RegExp('data-prompt="'+question+'"'));
   assert.doesNotMatch(html,/能为我针对刚才解释的要点，出一道经典考查题吗/);
+  const noFollow=messageHtml({id:'m2',role:'ai',title:'冒泡排序是什么',text:'冒泡排序是相邻比较交换。',engine:'通用回答',sources:[]});
+  assert.doesNotMatch(noFollow,/suggested-followup-box/);
+});
+
+test('LOW_RELEVANCE_FILTERED is hidden from user notices while real retrieval warnings stay localized',()=>{
+  const filtered=messageHtml({id:'m1',role:'ai',text:'回答内容。',engine:'资料增强回答',sources:[],retrieval:{status:'ok',warnings:['LOW_RELEVANCE_FILTERED'],conflicts:[]}});
+  assert.doesNotMatch(filtered,/LOW_RELEVANCE_FILTERED/);
+  assert.doesNotMatch(filtered,/检索降级/);
+  const degraded=messageHtml({id:'m2',role:'ai',text:'回答内容。',engine:'资料增强回答',sources:[],retrieval:{status:'degraded',warnings:['VECTOR_API_UNAVAILABLE'],conflicts:[]}});
+  assert.doesNotMatch(degraded,/VECTOR_API_UNAVAILABLE/);
+  assert.match(degraded,/向量检索服务暂不可用/);
 });
 
 test('thinking panel streams reasoning, collapses to 已思考 with duration, and falls back to workflow labels',()=>{

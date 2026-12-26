@@ -845,8 +845,9 @@
       const guideEngine=['系统指南','系统指南未收录','学习数据'].includes(result.engine);
       const notices=Array.isArray(result.notices)?result.notices:[];
       const resultLinks=Array.isArray(result.links)?result.links:[];
-      const suggestionsAllowed=!incompleteStatus&&!guideEngine&&result.skipSuggestions!==true&&result.online===true&&!result.artifacts?.studyPlanning&&!result.artifacts?.quiz;
-      const suggested=suggestionsAllowed&&Array.isArray(result.suggestedQuestions)?result.suggestedQuestions.filter(item=>typeof item==='string'&&item.trim()).slice(0,3):[];
+      const inlineSuggestionsAllowed=!incompleteStatus&&!guideEngine&&!result.artifacts?.studyPlanning&&!result.artifacts?.quiz;
+      const suggestionsAllowed=inlineSuggestionsAllowed&&result.skipSuggestions!==true&&result.online===true;
+      const suggested=inlineSuggestionsAllowed&&Array.isArray(result.suggestedQuestions)?result.suggestedQuestions.filter(item=>typeof item==='string'&&item.trim()).slice(0,3):[];
       const elapsedMs=Math.max(100,Date.now()-thinkStart);
       const timings=result.timings&&typeof result.timings==='object'?{...result.timings,totalMs:Number.isFinite(result.timings.totalMs)?result.timings.totalMs:elapsedMs}:{totalMs:elapsedMs};
       Object.assign(ai,{text:finalAnswer,reasoning:result.reasoning||'',sources:Array.isArray(result.sources)?result.sources:[],engine:result.engine,failed:failedStatus,...(cancelledStatus?{cancelled:true}:{}),...(answerStatus?{answerStatus}:{}),notices,links:resultLinks,...(result.webStatus?{webStatus:result.webStatus}:{}),...(result.retrieval?{retrieval:result.retrieval}:{}),...(result.sourcePolicy?{sourcePolicy:result.sourcePolicy}:{}),...(result.scopeKind?{scopeKind:result.scopeKind}:{}),...(typeof result.deepThinkApplied==='boolean'?{deepThinkApplied:result.deepThinkApplied}:{}),...(result.skipSuggestions===true?{skipSuggestions:true}:{}),...(result.reason?{reason:result.reason}:{}),...(result.verification?{verification:result.verification}:{}),...(result.fallback?{fallback:result.fallback}:{}),timings,...(result.agent?{agent:result.agent}:{}),...(result.workflow?{workflow:result.workflow}:{}),...(result.artifacts?{artifacts:result.artifacts}:{}),...(result.semanticReview?{semanticReview:result.semanticReview}:{})});

@@ -526,9 +526,10 @@ class Agent(AgentRetrievalMixin, AgentLearningMixin):
             "EMBEDDING_UNAVAILABLE": "当前未配置向量检索，本轮使用关键词检索。",
             "RERANK_UNAVAILABLE": "当前未配置重排服务，本轮使用融合排序。",
             "RAG_SEARCH_FALLBACK": "图检索/向量检索本次未完成，已用授权范围内的关键词检索兜底。",
-            "LOW_RELEVANCE_FILTERED": "部分检索片段与问题相关度不足，已过滤；不会作为引用依据。",
         }
         for code in retrieval_meta["warnings"]:
+            if code == "LOW_RELEVANCE_FILTERED":
+                continue
             add_notice(code, warning_messages.get(code, "检索能力出现降级（%s），已使用可用的授权检索结果。" % code))
         if retrieval_meta["conflicts"]:
             add_notice("RETRIEVAL_CONFLICT_HINT", "检索结果中可能出现相互矛盾或否定表述，已在资料上下文中标记，请结合原文核对。")
@@ -645,6 +646,8 @@ class Agent(AgentRetrievalMixin, AgentLearningMixin):
             except Exception:
                 evidence_guard = None
         raw, announced, closed = "", False, False
+        visible_raw = ""
+        followup_filter = Q.FollowupStreamFilter()
         model_name = getattr(config, "model", "unconfigured")
         yield mark("generate", "正在结合资料组织回答")
 
@@ -674,11 +677,23 @@ class Agent(AgentRetrievalMixin, AgentLearningMixin):
                             raise AppError("STALE_EVIDENCE")
                         elif evidence_guard is not None:
                             evidence_guard.refresh()
-                    if not announced and not raw.strip():
+                    visible_piece = followup_filter.feed(chunk)
+                    if not visible_piece:
+                        continue
+                    visible_raw += visible_piece
+                    if not announced and not visible_raw.strip():
                         # Buffer whitespace-only prefixes so an empty/whitespace response
                         # never emits a misleading content envelope before unavailable.
                         continue
-                    encoded = json.dumps(raw if not announced else chunk, ensure_ascii=False)[1:-1]
+                    encoded = json.dumps(visible_raw if not announced else visible_piece, ensure_ascii=False)[1:-1]
+                    fragment = ('{"answer":"' if not announced else "") + encoded
+                    announced = True
+                    yield {"type": "content", "text": fragment, "model": model_name, "format": "markdown"}
+            flushed = followup_filter.flush()
+            if flushed:
+                visible_raw += flushed
+                if announced or visible_raw.strip():
+                    encoded = json.dumps(visible_raw if not announced else flushed, ensure_ascii=False)[1:-1]
                     fragment = ('{"answer":"' if not announced else "") + encoded
                     announced = True
                     yield {"type": "content", "text": fragment, "model": model_name, "format": "markdown"}
@@ -689,7 +704,8 @@ class Agent(AgentRetrievalMixin, AgentLearningMixin):
                 closed = True
             if stored and course_sources and not self.evidence_current(scope, course_sources, snapshot):
                 raise AppError("STALE_EVIDENCE")
-            cleaned, cited = Q.sanitize_citations(raw, len(sources), compact=True)
+            body, suggested = Q.split_followup_suggestions(raw)
+            cleaned, cited = Q.sanitize_citations(body, len(sources), compact=True)
             if not cleaned:
                 raise AppError("AI_EMPTY")
             cited_sources = [sources[i - 1] for i in sorted(cited) if 1 <= i <= len(sources)]
@@ -707,7 +723,8 @@ class Agent(AgentRetrievalMixin, AgentLearningMixin):
             yield finish(cleaned, cited_sources, engine=engine, verification=verification, model=model_name,
                          semanticReview="not_run", deepThinkApplied=applied, webStatus=web_state,
                          retrieval=retrieval_meta, notices=notices, citedSources=cited_numbers,
-                         skipSuggestions=True)
+                         skipSuggestions=True,
+                         **({"suggestedQuestions": suggested} if suggested else {}))
         except asyncio.CancelledError:
             raise
         except Exception as error:
@@ -731,7 +748,8 @@ class Agent(AgentRetrievalMixin, AgentLearningMixin):
                 return
             if raw.strip():
                 reason = getattr(error, "code", None) or ("AI_TIMEOUT" if isinstance(error, (TimeoutError, httpx.TimeoutException)) else "AI_GENERATION_FAILED")
-                cleaned, cited = Q.sanitize_citations(raw, len(sources), compact=True)
+                body_partial, _ = Q.split_followup_suggestions(raw)
+                cleaned, cited = Q.sanitize_citations(body_partial, len(sources), compact=True)
                 cited_sources = [sources[i - 1] for i in sorted(cited) if 1 <= i <= len(sources)]
                 cited_numbers = list(range(1, len(cited_sources) + 1))
                 add_notice("ANSWER_PARTIAL", "回答生成中断，以下为已接收到的部分内容；未完成的部分不会补写或重试。")

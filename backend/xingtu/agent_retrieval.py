@@ -420,6 +420,8 @@ class AgentRetrievalMixin:
         yield mark("generate", "正在理解问题并生成回答")
         first_started = perf_counter()
         raw, announced, closed, reasoning = "", False, False, ""
+        visible_raw = ""
+        followup_filter = Q.FollowupStreamFilter()
         decision_ms = None
         tool_call_payload = None
         try:
@@ -442,12 +444,24 @@ class AgentRetrievalMixin:
                         continue
                     raw += chunk
                     require(len(raw) <= 200000, "AI_INVALID_RESPONSE")
-                    if not announced and not raw.strip():
+                    model_name = event.get("model", model_name)
+                    visible_piece = followup_filter.feed(chunk)
+                    if not visible_piece:
                         continue
-                    encoded = json.dumps(raw if not announced else chunk, ensure_ascii=False)[1:-1]
+                    visible_raw += visible_piece
+                    if not announced and not visible_raw.strip():
+                        continue
+                    encoded = json.dumps(visible_raw if not announced else visible_piece, ensure_ascii=False)[1:-1]
                     fragment = ('{"answer":"' if not announced else "") + encoded
                     announced = True
-                    model_name = event.get("model", model_name)
+                    yield {"type": "content", "text": fragment, "model": model_name, "format": "markdown"}
+            flushed = followup_filter.flush()
+            if flushed:
+                visible_raw += flushed
+                if announced or visible_raw.strip():
+                    encoded = json.dumps(visible_raw if not announced else flushed, ensure_ascii=False)[1:-1]
+                    fragment = ('{"answer":"' if not announced else "") + encoded
+                    announced = True
                     yield {"type": "content", "text": fragment, "model": model_name, "format": "markdown"}
         except asyncio.CancelledError:
             if timing:
@@ -459,7 +473,8 @@ class AgentRetrievalMixin:
                 yield close_content()
                 closed = True
             if raw.strip():
-                cleaned, _cited = Q.sanitize_citations(raw, 0, compact=True)
+                body, _suggested = Q.split_followup_suggestions(raw)
+                cleaned, _cited = Q.sanitize_citations(body, 0, compact=True)
                 add_notice("ANSWER_PARTIAL", "回答生成中断，以下为已接收到的部分内容；未完成的部分不会补写或重试。")
                 yield mark("generate", "回答生成中断，已保留部分内容", "degraded")
                 yield finish(cleaned if cleaned else "回答生成中断，未完成。", [],
@@ -503,7 +518,8 @@ class AgentRetrievalMixin:
                              retrieval={"status": "not_requested", "warnings": [], "conflicts": []},
                              skipSuggestions=True, autoRag=auto_meta("direct", decision_ms=decision_ms))
                 return
-            cleaned, _cited = Q.sanitize_citations(raw, 0, compact=True)
+            body, suggested = Q.split_followup_suggestions(raw)
+            cleaned, _cited = Q.sanitize_citations(body, 0, compact=True)
             if not cleaned:
                 reason = "AI_EMPTY"
                 yield mark("generate", "回答未能完成，未生成可用正文", "degraded")
@@ -523,7 +539,9 @@ class AgentRetrievalMixin:
                          model=model_name, semanticReview="not_run", deepThinkApplied=applied,
                          webStatus={"status": "disabled"}, notices=notices,
                          retrieval={"status": "not_requested", "warnings": [], "conflicts": []},
-                         skipSuggestions=True, autoRag=auto_meta("direct", decision_ms=decision_ms))
+                         skipSuggestions=True,
+                         **({"suggestedQuestions": suggested} if suggested else {}),
+                         autoRag=auto_meta("direct", decision_ms=decision_ms))
             return
 
         if timing:
@@ -621,6 +639,8 @@ class AgentRetrievalMixin:
             content = tool_result if decision["query"] is not None else decision["rejection"]
             second_messages.append(A.tool_result_message(decision["call"]["id"], content))
         raw2, announced2, closed2 = "", False, False
+        visible_raw2 = ""
+        followup_filter2 = Q.FollowupStreamFilter()
         yield mark("generate", "正在结合资料组织回答")
         try:
             async with aclosing(self.model.stream(second_messages, scope=scope, max_output_tokens=output_limit,
@@ -648,9 +668,21 @@ class AgentRetrievalMixin:
                             raise AppError("STALE_EVIDENCE")
                         elif evidence_guard is not None:
                             evidence_guard.refresh()
-                    if not announced2 and not raw2.strip():
+                    visible_piece = followup_filter2.feed(chunk)
+                    if not visible_piece:
                         continue
-                    encoded = json.dumps(raw2 if not announced2 else chunk, ensure_ascii=False)[1:-1]
+                    visible_raw2 += visible_piece
+                    if not announced2 and not visible_raw2.strip():
+                        continue
+                    encoded = json.dumps(visible_raw2 if not announced2 else visible_piece, ensure_ascii=False)[1:-1]
+                    fragment = ('{"answer":"' if not announced2 else "") + encoded
+                    announced2 = True
+                    yield {"type": "content", "text": fragment, "model": model_name, "format": "markdown"}
+            flushed2 = followup_filter2.flush()
+            if flushed2:
+                visible_raw2 += flushed2
+                if announced2 or visible_raw2.strip():
+                    encoded = json.dumps(visible_raw2 if not announced2 else flushed2, ensure_ascii=False)[1:-1]
                     fragment = ('{"answer":"' if not announced2 else "") + encoded
                     announced2 = True
                     yield {"type": "content", "text": fragment, "model": model_name, "format": "markdown"}
@@ -661,13 +693,14 @@ class AgentRetrievalMixin:
                 closed2 = True
             if stored and retrieved_sources and not self.evidence_current(scope, retrieved_sources, snapshot):
                 raise AppError("STALE_EVIDENCE")
+            body2, suggested2 = Q.split_followup_suggestions(raw2)
             if retrieved_sources:
                 # Align model marker numbers by sentence support before
                 # filtering; models sometimes number by first mention rather
                 # than tool-result order (no extra model call).
-                cleaned, cited_sources = A.resolve_tool_citations(raw2, retrieved_sources)
+                cleaned, cited_sources = A.resolve_tool_citations(body2, retrieved_sources)
             else:
-                cleaned, cited = Q.sanitize_citations(raw2, 0, compact=True)
+                cleaned, cited = Q.sanitize_citations(body2, 0, compact=True)
                 cited_sources = []
             if not cleaned:
                 raise AppError("AI_EMPTY")
@@ -687,6 +720,7 @@ class AgentRetrievalMixin:
                                     "warnings": list(retrieval.get("warnings") or [])[:12],
                                     "conflicts": list(retrieval.get("conflicts") or [])[:8]},
                          notices=notices, citedSources=cited_numbers, skipSuggestions=True,
+                         **({"suggestedQuestions": suggested2} if suggested2 else {}),
                          autoRag=auto_meta("tool", tool_count=tool_count,
                                            retrieval_status=tool_result["status"],
                                            source_count=len(cited_sources), decision_ms=decision_ms))
@@ -720,12 +754,13 @@ class AgentRetrievalMixin:
                 return
             if raw2.strip():
                 reason = reason_of(error)
+                body2_partial, _ = Q.split_followup_suggestions(raw2)
                 if retrieved_sources:
                     # Partial/truncated prose cannot satisfy the sentence support
                     # filter reliably; align/compact numbers but keep valid refs.
-                    cleaned, cited_sources = A.resolve_tool_citations(raw2, retrieved_sources, filter_unsupported=False)
+                    cleaned, cited_sources = A.resolve_tool_citations(body2_partial, retrieved_sources, filter_unsupported=False)
                 else:
-                    cleaned, _cited = Q.sanitize_citations(raw2, 0, compact=True)
+                    cleaned, _cited = Q.sanitize_citations(body2_partial, 0, compact=True)
                     cited_sources = []
                 cited_numbers = list(range(1, len(cited_sources) + 1))
                 add_notice("ANSWER_PARTIAL", "回答生成中断，以下为已接收到的部分内容；未完成的部分不会补写或重试。")
