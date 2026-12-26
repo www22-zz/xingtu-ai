@@ -30,7 +30,7 @@ async function open({scope,strictSources=false,onApply,startsNewChat=false,escap
       <button type="button" class="lcs-close" data-close-scope aria-label="关闭">×</button>
     </header>
     ${hasRemoteScope?`<div class="lcs-segment" role="radiogroup" aria-label="检索范围">
-      <label class="lcs-seg-item"><input type="radio" name="mode" value="auto" ${initialMode==='auto'?'checked':''}><span>自动</span></label>
+      <label class="lcs-seg-item"><input type="radio" name="mode" value="auto" ${initialMode==='auto'?'checked':''}><span>全部资料</span></label>
       <label class="lcs-seg-item"><input type="radio" name="mode" value="libraries" ${initialMode==='libraries'?'checked':''}><span>指定资料库</span></label>
       <label class="lcs-seg-item"><input type="radio" name="mode" value="files" ${initialMode==='files'?'checked':''}><span>指定文件</span></label>
     </div>`:`<input type="hidden" name="mode" value="auto">`}
@@ -92,7 +92,7 @@ async function open({scope,strictSources=false,onApply,startsNewChat=false,escap
     status.textContent='';
     const currentMode=getMode();
     if(currentMode==='auto'){
-      choices.innerHTML='<p class="lcs-hint-box">自动模式：AI 会按问题自动决定是否检索课程资料，并正常结合通用知识解答。</p>';
+      choices.innerHTML='<p class="lcs-hint-box">默认不限范围，AI 会按问题在全部可用资料中检索。</p>';
       return;
     }
     if(!bases.length){
