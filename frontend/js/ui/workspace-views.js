@@ -158,8 +158,40 @@ function createViews(ctx,base){
     `</aside>`+
     `<button type="button" class="history-backdrop" data-history-close aria-label="关闭对话历史"></button>`;
   }
+  function renderQueueDockHtml(items, editingId){
+    const list=Array.isArray(items)?items:[];
+    if(!list.length)return '';
+    const gripSvg='<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="4" r="1.1"/><circle cx="10.5" cy="4" r="1.1"/><circle cx="5.5" cy="8" r="1.1"/><circle cx="10.5" cy="8" r="1.1"/><circle cx="5.5" cy="12" r="1.1"/><circle cx="10.5" cy="12" r="1.1"/></svg>';
+    const editSvg='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+    const trashSvg='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+    return list.map(item=>{
+      const isEditing=Boolean(editingId&&String(editingId)===String(item.id));
+      if(isEditing){
+        return `<div class="composer-queue-item is-editing" data-queue-item="${e(item.id)}">`+
+          `<span class="composer-queue-grip">${gripSvg}</span>`+
+          `<input type="text" class="composer-queue-edit-input" data-queue-edit-input="${e(item.id)}" value="${e(item.text)}" maxlength="4000" aria-label="修改排队问题">`+
+          `<div class="composer-queue-actions">`+
+            `<button type="button" class="composer-queue-save" data-queue-save="${e(item.id)}">保存</button>`+
+            `<button type="button" class="composer-queue-cancel" data-queue-cancel-edit>取消</button>`+
+          `</div>`+
+        `</div>`;
+      }
+      return `<div class="composer-queue-item" data-queue-item="${e(item.id)}">`+
+        `<span class="composer-queue-grip">${gripSvg}</span>`+
+        `<span class="composer-queue-text" title="${e(item.text)}">${e(item.text)}</span>`+
+        `<div class="composer-queue-actions">`+
+          `<button type="button" class="composer-queue-now" data-queue-send-now="${e(item.id)}" title="停止当前回复并立即发送此问题">↑ 立即</button>`+
+          `<button type="button" class="composer-queue-icon" data-queue-edit="${e(item.id)}" aria-label="修改排队问题" title="修改">${editSvg}</button>`+
+          `<button type="button" class="composer-queue-icon is-danger" data-queue-delete="${e(item.id)}" aria-label="删除排队问题" title="删除">${trashSvg}</button>`+
+        `</div>`+
+      `</div>`;
+    }).join('');
+  }
   function composer(){
     const currentPending=Boolean(ctx.isSessionPending?ctx.isSessionPending(state.sessionId):state.pending);
+    const queuedItems=typeof ctx.getQueuedAsks==='function'?ctx.getQueuedAsks(state.sessionId):[];
+    const editingQueueId=typeof ctx.getEditingQueueId==='function'?ctx.getEditingQueueId():'';
+    const queueHtml=renderQueueDockHtml(queuedItems,editingQueueId);
     const libraryScope=state.sessions.find(session=>session.id===state.sessionId)?.libraryScope;
     const explicitLibraryScope=libraryScope?.mode==='libraries'||libraryScope?.mode==='files';
     const baseScopeLabel=libraryScope?.mode==='libraries'?`${libraryScope.libraryIds.length} 个资料库`:libraryScope?.mode==='files'?`${libraryScope.files.length} 份文件`:'资料范围';
@@ -173,8 +205,9 @@ function createViews(ctx,base){
     const plusIcon='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
     const sendArrow='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
     return `<form id="chatForm" class="composer">`+
+      `<div id="chatQueueDock" class="composer-queue-dock" aria-label="排队中的问题"${queueHtml?'':' hidden'}>${queueHtml}</div>`+
       `<label class="sr-only" for="chatInput">输入课程问题</label>`+
-      `<textarea id="chatInput" aria-label="输入课程问题" placeholder="输入你想问的问题，或选择一条旧回答继续追问…" rows="2" maxlength="4000">${e(state.draft)}</textarea>`+
+      `<textarea id="chatInput" aria-label="输入课程问题" placeholder="${currentPending?'继续输入以加入排队队列…':'输入你想问的问题，或选择一条旧回答继续追问…'}" rows="2" maxlength="4000">${e(state.draft)}</textarea>`+
       (state.followupIndex!==null&&state.followupIndex!==undefined?`<div class="reply-context">正在追问：${e(state.messages[state.followupIndex]?.title||'指定回答')}${button('取消','data-cancel-followup')}</div>`:'')+
       `<div class="attachment-list">${getAttachments().map((a,i)=>`<div class="image-attachment">${a.file.type.startsWith('audio/')||/\.(wav|mp3)$/i.test(a.file.name)?`<audio controls preload="metadata" src="${e(a.url)}" aria-label="待提问语音：${e(a.file.name)}"></audio>`:a.file.type.startsWith('image/')?`<img src="${e(a.url)}" alt="待提问图片：${e(a.file.name)}">`:'<span class="composer-file-icon" aria-hidden="true">'+icon('file')+'</span>'}<span>${e(a.file.name)}</span><button type="button" data-remove-image="${i}" aria-label="移除附件 ${e(a.file.name)}" ${locked?'disabled':''}>×</button></div>`).join('')}</div>`+
       `<input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,.pdf,.docx,.txt,.md,.markdown" multiple hidden>`+
@@ -720,7 +753,7 @@ function chat(){
   function practice(){return base.renders.practice();}
   function review(){return base.renders.review();}
   function media(){return `${heading('图片、声音，也能成为学习材料。','选择文件后预览，再交给已接通的学习服务。')}<div class="media-grid">${[['transcribe','课程录音','audio/*','上传音频并转写'],['video','课程片段','video/*','提取片段要点']].map(([name,title,accept,label])=>`<section class="panel media-panel"><h2>${title}</h2><p class="panel-description">${name==='transcribe'?'保留原音频与实际片段时间，转写可修改。':'片段分析会标明实际采样与时间，不等于观察所有帧。'}</p><label class="form-field">选择本地文件<input type="file" data-media-file="${name}" accept="${accept}"></label><span class="media-filename">${e(state.mediaFiles?.[name]||'尚未选择文件')}</span>${state.mediaPreviews?.[name]?`<${name==='video'?'video':'audio'} id="mediaPreview-${name}" class="media-preview" controls preload="metadata" src="${e(state.mediaPreviews[name])}" aria-label="本地${title}预览"></${name==='video'?'video':'audio'}>`:''}${button(label,`data-media-run="${name}" ${service.capabilities[name]?'':'disabled'}`,'button-blue')}${service.capabilities[name]?'':unavailable(title+'服务')}</section>`).join('')}<section class="panel media-panel"><h2>语音讲解</h2><label class="form-field">想听的内容<textarea id="speechText" rows="4" maxlength="6000" placeholder="粘贴或输入需要讲解的重点">${e(state.speechText||'')}</textarea></label>${button('生成语音',`data-media-run="speak" ${service.capabilities.speak?'':'disabled'}`,'button-blue')}${service.capabilities.speak?'':unavailable('语音合成')}</section><section class="panel media-panel"><h2>拍照与图表问答</h2><p class="panel-description">在资料问答中添加图片，选择课程资料作为依据；先确认图像服务已接通。</p><a class="button button-outline button-small" href="#space/ask">进入图文问答 →</a>${service.capabilities.imageChat?'':unavailable('图像理解')}</section></div><div id="mediaJob">${state.mediaJob?`<section class="panel media-job" role="status"><strong>${e(state.mediaJob.label)}</strong>${state.mediaJob.running?button('停止处理','data-stop-media'):''}${state.mediaJob.error?`<p>${e(state.mediaJob.error)}</p>`:''}</section>`:''}</div>${state.mediaResults?.length?`<section class="panel media-results"><h2>处理结果</h2>${state.mediaResults.map((r,i)=>`<article><h3>${e(r.title)}</h3><div class="rich-content">${rich.render(r.text)}</div>${r.audioURL?`<audio controls src="${e(r.audioURL)}"></audio>`:''}${Array.isArray(r.segments)?r.segments.map(s=>`<p>${Number.isFinite(Number(s.start))&&r.inputToken&&r.inputToken===state.mediaTokens?.[r.kind]?button(Number(s.start).toFixed(1)+'s',`data-seek-media="${i}" data-seconds="${Math.max(0,Number(s.start))}"`):Number.isFinite(Number(s.start))?Number(s.start).toFixed(1)+'s':'时间未提供'} · ${e(s.text)}</p>`).join(''):''}${button('编辑并保存笔记',`data-media-note="${i}"`)}</article>`).join('')}</section>`:''}`;}
-  return{titles:{...base.titles,media:'录音与视频工具'},renders:{...base.renders,overview,ask:chat,chat,library,practice,review,media},messageHtml:message,documentRows,currentQuestions:base.currentQuestions};
+  return{titles:{...base.titles,media:'录音与视频工具'},renders:{...base.renders,overview,ask:chat,chat,library,practice,review,media},messageHtml:message,renderQueueDockHtml,documentRows,currentQuestions:base.currentQuestions};
 }
 return{createViews};
 });

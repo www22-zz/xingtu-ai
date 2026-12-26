@@ -71,11 +71,17 @@
   });
   const activeChats=new Map();
   const queuedAsks=new Map();
+  const forceSendNext=new Map();
   const askStartingSessions=new Set();
+  let editingQueueId='';
+  function getQueuedAsks(sessionId){
+    const sid=String(sessionId||'');
+    return queuedAsks.get(sid)||[];
+  }
   function isSessionPending(sessionId){return activeChats.has(String(sessionId||''));}
   function syncPendingState(){state.pending=isSessionPending(state.sessionId);}
-  const workspace=window.XingtuWorkspace.createWorkspace({state,L:viewLearning,store,e,icon,persist,toast,render,sourceById,allSources,libraryService:window.XingtuLibrary,isSessionPending,syncPendingState});
-  const {titles,renders,documentRows,currentQuestions,messageHtml}=workspace.enhance(window.XingtuViews.createViews({state,L:viewLearning,e,icon,sourceById}));
+  const workspace=window.XingtuWorkspace.createWorkspace({state,L:viewLearning,store,e,icon,persist,toast,render,sourceById,allSources,libraryService:window.XingtuLibrary,isSessionPending,syncPendingState,getQueuedAsks,getEditingQueueId:()=>editingQueueId});
+  const {titles,renders,documentRows,currentQuestions,messageHtml,renderQueueDockHtml}=workspace.enhance(window.XingtuViews.createViews({state,L:viewLearning,e,icon,sourceById}));
   titles.ask='AI 助手';titles.overview='工作台概览';titles.knowledge='个人资料库';titles.media='课堂录音与视频研读';renders.knowledge=()=>'';
   renders.overview=()=>window.XingtuOverview?window.XingtuOverview.render({state,store}):'';
   renders.practice=()=>'<div id="practiceModule"></div>';
@@ -455,8 +461,34 @@
     }
     return workspace.openSource(source);
   }
-  /* Per-session queued follow-up slot: different sessions run independently in
-     parallel, while the same busy session queues one follow-up automatically. */
+  function syncComposerQueueDom(focusEditId=''){
+    const dock=$('#chatQueueDock');
+    if(!dock||typeof renderQueueDockHtml!=='function')return;
+    const list=getQueuedAsks(state.sessionId);
+    const html=renderQueueDockHtml(list,editingQueueId);
+    dock.innerHTML=html;
+    dock.hidden=!html;
+    const input=$('#chatInput');
+    if(input){
+      input.placeholder=isSessionPending(state.sessionId)?'继续输入以加入排队队列…':'输入你想问的问题，或选择一条旧回答继续追问…';
+    }
+    if(focusEditId){
+      const editEl=dock.querySelector(`[data-queue-edit-input="${CSS.escape(String(focusEditId))}"]`);
+      if(editEl){editEl.focus();editEl.setSelectionRange(editEl.value.length,editEl.value.length);}
+    }
+  }
+  function removeQueuedItem(sid,itemId){
+    const list=queuedAsks.get(sid);
+    if(!Array.isArray(list)||!list.length)return null;
+    const idx=list.findIndex(item=>String(item.id)===String(itemId));
+    if(idx<0)return null;
+    const [removed]=list.splice(idx,1);
+    if(!list.length)queuedAsks.delete(sid);
+    if(editingQueueId===String(itemId))editingQueueId='';
+    return removed;
+  }
+  /* Per-session multi-item queue: busy sessions dock follow-ups above the composer
+     with inline force-send, edit, and delete controls and zero disruptive toasts. */
   function ask(question){
     window.XingtuAsk=ask;
     const clean=String(question==null?'':question).trim()||(workspace.attachments.length?'请根据附件内容帮我解答。':'');
@@ -464,18 +496,16 @@
     if(!workspace.canAsk())return false;
     const sid=String(state.sessionId||'');
     if(isSessionPending(sid)||askStartingSessions.has(sid)){
-      const existingQueue=queuedAsks.get(sid)||'';
-      if(existingQueue){
-        if(existingQueue===clean){toast('这条问题已在当前对话排队，请等待上一条回答完成');return true;}
-        state.draft=clean;persist();
-        if(state.view!=='ask')location.hash='space/ask';else render();
-        toast('当前对话已有问题在排队；也可点击「新对话」另开窗口立即提问');
-        return true;
-      }
-      queuedAsks.set(sid,clean);
+      const list=queuedAsks.get(sid)||[];
+      if(list.length>=10)return true;
+      list.push({id:crypto.randomUUID(),text:clean});
+      queuedAsks.set(sid,list);
       state.draft='';
       persist();
-      toast('已加入当前对话队列，上一条完成后自动发送（也可新建对话同时提问）');
+      const input=$('#chatInput');
+      if(input)input.value='';
+      if(state.view!=='ask')location.hash='space/ask';
+      else syncComposerQueueDom();
       return true;
     }
     startAsk(clean,{fromQueue:false,sessionId:sid});
@@ -483,29 +513,35 @@
   }
   function startAsk(clean,{fromQueue=false,sessionId=state.sessionId}={}){
     const sid=String(sessionId||state.sessionId||'');
-    if(!fromQueue&&state.sessionId===sid)state.draft='';
-    else if(fromQueue&&state.sessionId===sid&&(state.draft||'').trim()===clean)state.draft='';
+    if(!fromQueue&&state.sessionId===sid){
+      state.draft='';
+      const input=$('#chatInput');if(input)input.value='';
+    }else if(fromQueue&&state.sessionId===sid&&(state.draft||'').trim()===clean){
+      state.draft='';
+      const input=$('#chatInput');if(input)input.value='';
+    }
     askStartingSessions.add(sid);
     const releasePreload=window.XingtuPlatform?.deferLearningPreload?.();
     void Promise.resolve(askNow(clean,sid)).finally(()=>{askStartingSessions.delete(sid);releasePreload?.();});
   }
   function settleQueuedAsk(sid,stopped=false,reason=''){
-    const next=queuedAsks.get(sid);
-    if(!next)return;
-    const prefix=reason==='cancelled'?'已停止生成。':'';
-    if(stopped){
-      queuedAsks.delete(sid);
-      if(state.sessionId===sid&&(!state.draft||state.draft.trim()===next)){
-        state.draft=next;persist();
-        toast(prefix+'排队的问题未自动发送，已保留在输入框。');
-      }else{
-        persist();
-        toast(prefix+'排队的问题未自动发送。');
-      }
+    const forced=forceSendNext.get(sid);
+    if(forced){
+      forceSendNext.delete(sid);
+      setTimeout(()=>{if(!isSessionPending(sid)&&!askStartingSessions.has(sid))startAsk(forced,{fromQueue:true,sessionId:sid});},40);
       return;
     }
-    queuedAsks.delete(sid);
-    setTimeout(()=>{if(!isSessionPending(sid)&&!askStartingSessions.has(sid))startAsk(next,{fromQueue:true,sessionId:sid});},80);
+    const list=queuedAsks.get(sid);
+    if(!Array.isArray(list)||!list.length)return;
+    if(stopped){
+      if(state.sessionId===sid)syncComposerQueueDom();
+      return;
+    }
+    const next=list.shift();
+    if(!list.length)queuedAsks.delete(sid);
+    if(editingQueueId===String(next.id))editingQueueId='';
+    if(state.sessionId===sid)syncComposerQueueDom();
+    setTimeout(()=>{if(!isSessionPending(sid)&&!askStartingSessions.has(sid))startAsk(next.text,{fromQueue:true,sessionId:sid});},60);
   }
   /* Every UI entry that jumps to the ask surface goes through this helper so the
      question survives the route render and is never lost on a busy assistant. */
@@ -748,6 +784,7 @@
         const sidebarBtn=document.querySelector(`.session-item-btn[data-session="${CSS.escape(String(state.sessionId||''))}"]`);
         sidebarBtn?.querySelector('.animate-pulse')?.remove();
       }
+      syncComposerQueueDom();
       const note=$('#chatForm .composer-note');
       if(note&&!state.pending){note.textContent='';note.hidden=true;}
       icons();
@@ -896,7 +933,7 @@
     }catch(error){
       const cancelled=controller.signal.aborted||error?.name==='AbortError';
       Object.assign(ai,{text:cancelled?'已停止生成。你可以修改问题或重新发送。':({IMAGE_MODEL_NOT_CONFIGURED:'图片服务未配置，请在更多中的服务设置查看。',ASR_NOT_CONFIGURED:'语音识别服务未配置，请在更多中的服务设置查看。',AI_UNAVAILABLE:'服务暂不可用，请在更多中的服务设置查看。'}[error?.code]||'这次回答未能完成，请检查服务设置后重试。'),reasoning:'',sources:[],engine:cancelled?'已停止':'回答未完成',cancelled,failed:!cancelled,answerStatus:cancelled?'cancelled':'unavailable',notices:Array.isArray(ai.notices)?ai.notices:[]});
-      if(!state.draft)state.draft=clean;
+      if(!state.draft&&!forceSendNext.has(targetSessionId))state.draft=clean;
     }finally{
       stopThinkTick();
       renderHold=null;
@@ -949,7 +986,27 @@
       if(p.uiBuild&&window.XINGTU_UI_BUILD&&p.uiBuild!==window.XINGTU_UI_BUILD){try{const key='xingtu-ui-build-reload';if(sessionStorage.getItem(key)!==p.uiBuild){sessionStorage.setItem(key,p.uiBuild);location.reload();}}catch{}}}).catch(()=>{baseEngineStatus='本地模式';baseEngineOnline=false;$('#engineStatus').textContent=baseEngineStatus;});
     $('#spaceContent').addEventListener('submit',event=>{event.preventDefault();if(workspace.handleSubmit(event))return;if(event.target.id==='chatForm')ask($('#chatInput').value);});
     $('#spaceContent').addEventListener('input',event=>{if(workspace.handleInput(event))return;if(event.target.id==='chatInput')state.draft=event.target.value;if(event.target.id==='librarySearch'){state.libraryQuery=event.target.value;$('#documentList').innerHTML=documentRows(state.libraryQuery);icons();}});
-    $('#spaceContent').addEventListener('keydown',event=>{if(event.target.id==='chatInput'&&event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();event.target.form.requestSubmit();}});
+    $('#spaceContent').addEventListener('keydown',event=>{
+      if(event.target.matches('[data-queue-edit-input]')){
+        if(event.key==='Enter'&&!event.isComposing){
+          event.preventDefault();
+          const itemId=event.target.dataset.queueEditInput;
+          const sid=String(state.sessionId||'');
+          const list=queuedAsks.get(sid)||[];
+          const nextText=event.target.value.trim();
+          if(!nextText){removeQueuedItem(sid,itemId);}
+          else{const item=list.find(entry=>String(entry.id)===String(itemId));if(item)item.text=nextText;}
+          editingQueueId='';
+          syncComposerQueueDom();
+        }else if(event.key==='Escape'){
+          event.preventDefault();
+          editingQueueId='';
+          syncComposerQueueDom();
+        }
+        return;
+      }
+      if(event.target.id==='chatInput'&&event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();event.target.form.requestSubmit();}
+    });
     $('#spaceContent').addEventListener('change',event=>{if(workspace.handleChange(event))return;if(event.target.id==='fileInput')upload([...event.target.files]);});
     $('#spaceContent').addEventListener('dragover',event=>{if(event.target.closest('#uploadZone')){event.preventDefault();$('#uploadZone').classList.add('drag-over');}});
     $('#spaceContent').addEventListener('dragleave',event=>{if(event.target.closest('#uploadZone'))$('#uploadZone').classList.remove('drag-over');});
@@ -976,6 +1033,47 @@
           state.mode='ask';persist();render();
           $('[data-library-chat-scope]')?.focus();
         }});
+        return;
+      }
+      if(d.queueSendNow){
+        const sid=String(state.sessionId||'');
+        const removed=removeQueuedItem(sid,d.queueSendNow);
+        if(removed){
+          if(isSessionPending(sid)||askStartingSessions.has(sid)){
+            forceSendNext.set(sid,removed.text);
+            syncComposerQueueDom();
+            activeChats.get(sid)?.controller?.abort();
+          }else{
+            syncComposerQueueDom();
+            startAsk(removed.text,{fromQueue:true,sessionId:sid});
+          }
+        }
+        return;
+      }
+      if(d.queueEdit){
+        editingQueueId=String(d.queueEdit);
+        syncComposerQueueDom(editingQueueId);
+        return;
+      }
+      if(d.queueSave){
+        const sid=String(state.sessionId||'');
+        const itemId=String(d.queueSave);
+        const editEl=$(`[data-queue-edit-input="${CSS.escape(itemId)}"]`);
+        const nextText=(editEl?.value||'').trim();
+        if(!nextText){removeQueuedItem(sid,itemId);}
+        else{const item=(queuedAsks.get(sid)||[]).find(entry=>String(entry.id)===itemId);if(item)item.text=nextText;}
+        editingQueueId='';
+        syncComposerQueueDom();
+        return;
+      }
+      if('queueCancelEdit'in d){
+        editingQueueId='';
+        syncComposerQueueDom();
+        return;
+      }
+      if(d.queueDelete){
+        removeQueuedItem(String(state.sessionId||''),d.queueDelete);
+        syncComposerQueueDom();
         return;
       }
       if('closeDialog'in d)b.closest('dialog').close();if(d.citation)openSource(sourceById(d.citation));if(d.document)showDocument(d.document);if('upload'in d)$('#fileInput').click();if(d.prompt)ask(d.prompt);
