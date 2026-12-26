@@ -2338,20 +2338,47 @@ html[data-theme="light"] .hot100-v2-stat.is-hard strong { color: #be123c; }
   pointer-events: none;
 }
 
-.hot100-v2-search input {
+.hot100-v2-search input,
+html[data-theme="dark"] .hot100-v2-search input,
+html[data-theme="light"] .hot100-v2-search input {
   width: 100%;
   height: 32px;
   padding: 0 10px 0 32px;
   border-radius: 8px;
-  border: 1px solid rgb(var(--stitch-color-outline-variant) / 0.42);
-  background: rgb(var(--stitch-color-surface-container-low) / 0.85);
-  color: var(--stitch-on-surface);
+  border: 1px solid rgb(var(--stitch-color-outline-variant) / 0.42) !important;
+  background: rgb(var(--stitch-color-surface-container)) !important;
+  color: var(--stitch-on-surface) !important;
   font-size: 12.5px;
   outline: none;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.hot100-v2-search input:focus {
-  border-color: rgb(var(--stitch-color-primary) / 0.7);
+.hot100-v2-search input:hover,
+html[data-theme="dark"] .hot100-v2-search input:hover,
+html[data-theme="light"] .hot100-v2-search input:hover {
+  background: rgb(var(--stitch-color-surface-container-high)) !important;
+  border-color: rgb(var(--stitch-color-primary) / 0.45) !important;
+}
+
+.hot100-v2-search input:focus,
+html[data-theme="dark"] .hot100-v2-search input:focus,
+html[data-theme="light"] .hot100-v2-search input:focus {
+  background: rgb(var(--stitch-color-surface-container-high)) !important;
+  border-color: rgb(var(--stitch-color-primary) / 0.72) !important;
+  box-shadow: 0 0 0 2px rgb(var(--stitch-color-primary) / 0.16);
+}
+
+html[data-theme="dark"] .practice-filters input[type="search"],
+html[data-theme="dark"]:not(.workspace-original) .practice-filters .practice-select-trigger {
+  background: rgb(var(--stitch-color-surface-container)) !important;
+  border-color: rgb(var(--stitch-color-outline-variant) / 0.42) !important;
+  color: var(--stitch-on-surface) !important;
+}
+
+html[data-theme="dark"] .practice-filters input[type="search"]:focus,
+html[data-theme="dark"]:not(.workspace-original) .practice-filters .practice-select-trigger:hover {
+  background: rgb(var(--stitch-color-surface-container-high)) !important;
+  border-color: rgb(var(--stitch-color-primary) / 0.55) !important;
 }
 
 .hot100-v2-topics {
