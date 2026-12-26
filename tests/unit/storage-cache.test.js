@@ -93,19 +93,19 @@ function fakeIDB(){
 }
 
 const OWNER='account-test-owner', ACCOUNT='student';
-const V3='xueya-copilot-workspace-v3:'+OWNER, V2='xueya-copilot-state-v2:'+OWNER;
+const V3='xingtu-copilot-workspace-v3:'+OWNER, V2='xingtu-copilot-state-v2:'+OWNER;
 function workspacePayload(text){
   return JSON.stringify({version:3,activeId:'course-default',courses:[{id:'course-default',name:'测试课程',data:{messages:[{id:'m1',role:'user',text}],sessions:[]}}]});
 }
 
 test('browser-cache migrates v3, verifies it in IndexedDB and only then removes the old localStorage copy',async()=>{
-  const storage=fakeStorage({[V3]:workspacePayload('历史消息'),[V2]:JSON.stringify({legacy:true}),'xueya-theme':'dark'});
+  const storage=fakeStorage({[V3]:workspacePayload('历史消息'),[V2]:JSON.stringify({legacy:true}),'xingtu-theme':'dark'});
   const idb=fakeIDB();
   const facade=await open({storage,indexedDB:idb,owner:OWNER,accountId:ACCOUNT});
   assert.equal(facade.large,true);
   assert.equal(facade.getItem(V3),workspacePayload('历史消息'));
   assert.equal(facade.getItem(V2),null);
-  assert.equal(facade.getItem('xueya-theme'),'dark');
+  assert.equal(facade.getItem('xingtu-theme'),'dark');
   assert.equal(storage.getItem(V3),null);
   assert.equal(storage.getItem(V2),null);
   assert.equal(facade.status().mode,'indexeddb');
@@ -136,7 +136,7 @@ test('browser-cache persists coalesced writes and reloads from IndexedDB',async(
   await facade.flush();
   assert.equal(facade.getItem(V3),second);
   assert.equal(storage.getItem(V3),null);
-  const record=idb.dbs.get('xueya-browser-cache-v1:'+OWNER).stores.get('workspace').get(V3);
+  const record=idb.dbs.get('xingtu-browser-cache-v1:'+OWNER).stores.get('workspace').get(V3);
   assert.equal(record.value,second);
   const reloaded=await open({storage,indexedDB:idb,owner:OWNER,accountId:ACCOUNT});
   assert.equal(reloaded.getItem(V3),second);
@@ -155,14 +155,14 @@ test('browser-cache falls back to localStorage and recovers the latest state aft
   assert.equal(facade.status().emergency,true);
   assert.equal(storage.getItem(V3),newValue);
   assert.equal(facade.getItem(V3),newValue);
-  assert.ok(storage.getItem('xueya-browser-cache-emergency:'+OWNER));
+  assert.ok(storage.getItem('xingtu-browser-cache-emergency:'+OWNER));
   // Next session: local emergency copy is newer than the stale IDB record and is
   // migrated back to IndexedDB before the localStorage copy is cleared.
   idb.failPuts=0;
   const recovered=await open({storage,indexedDB:idb,owner:OWNER,accountId:ACCOUNT});
   assert.equal(recovered.getItem(V3),newValue);
   assert.equal(storage.getItem(V3),null);
-  assert.equal(storage.getItem('xueya-browser-cache-emergency:'+OWNER),null);
+  assert.equal(storage.getItem('xingtu-browser-cache-emergency:'+OWNER),null);
 });
 
 test('browser-cache falls back cleanly when IndexedDB cannot open',async()=>{
@@ -208,13 +208,13 @@ test('browser-cache persistent read cache survives reopening and can be invalida
 });
 
 test('browser-cache migration is isolated to the active data owner',async()=>{
-  const OTHER='xueya-copilot-workspace-v3:account-other';
+  const OTHER='xingtu-copilot-workspace-v3:account-other';
   const storage=fakeStorage({[V3]:workspacePayload('当前账号'),[OTHER]:workspacePayload('其他账号'),['study-companion-v1:'+OWNER+':chat:c']:'当前伴学',['study-companion-v1:account-other:chat:c']:'其他伴学'});
   const idb=fakeIDB();
   const facade=await open({storage,indexedDB:idb,owner:OWNER,accountId:ACCOUNT});
   assert.equal(facade.getItem(V3),workspacePayload('当前账号'));
   assert.equal(storage.getItem(OTHER),workspacePayload('其他账号'));
-  const ws=idb.dbs.get('xueya-browser-cache-v1:'+OWNER).stores.get('workspace');
+  const ws=idb.dbs.get('xingtu-browser-cache-v1:'+OWNER).stores.get('workspace');
   assert.equal(ws.has(OTHER),false);
   assert.equal(ws.has('study-companion-v1:account-other:chat:c'),false);
   assert.equal(facade.getItem(OTHER),workspacePayload('其他账号'));
@@ -223,7 +223,7 @@ test('browser-cache migration is isolated to the active data owner',async()=>{
 });
 
 test('legacy-only migration clears the old copy only after v3 is durably written',async()=>{
-  const storage=fakeStorage({[V2]:workspacePayload('来自旧版的历史'),'xueya-theme':'light'});
+  const storage=fakeStorage({[V2]:workspacePayload('来自旧版的历史'),'xingtu-theme':'light'});
   const idb=fakeIDB();
   const facade=await open({storage,indexedDB:idb,owner:OWNER,accountId:ACCOUNT});
   assert.equal(facade.getItem(V2),workspacePayload('来自旧版的历史'));
@@ -233,7 +233,7 @@ test('legacy-only migration clears the old copy only after v3 is durably written
   assert.equal(storage.getItem(V2),null);
   assert.ok(facade.status().droppedLegacy.includes(V2));
   assert.ok(facade.getItem(V3).includes('已升级为新版'));
-  assert.equal(storage.getItem('xueya-theme'),'light');
+  assert.equal(storage.getItem('xingtu-theme'),'light');
 });
 
 test('browser-cache prunes the oldest persistent read entries beyond the limit',async()=>{

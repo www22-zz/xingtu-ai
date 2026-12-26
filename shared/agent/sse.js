@@ -1,5 +1,5 @@
 /* UTF-8 SSE framing shared by the model adapter and browser chat service. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaSSE=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuSSE=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
 
   /**

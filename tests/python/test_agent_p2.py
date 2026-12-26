@@ -7,7 +7,7 @@ BASE = '/api/learning/agent-runs'
 
 
 def create(client, **extra):
-    client.headers['x-xueya-token'] = client.app.state.token
+    client.headers['x-xingtu-token'] = client.app.state.token
     r = client.post(BASE, json={'id': 'durable-test', 'question': '帮我学习队列这一章', **extra})
     assert r.status_code == 200, r.text
     return r.json()['result']

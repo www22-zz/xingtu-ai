@@ -29,11 +29,11 @@ def main(argv=None):
                         help='Disposable isolated data directory (default: .acceptance/data)')
     args = parser.parse_args(argv)
     os.environ['PORT'] = str(args.port)
-    os.environ['XUEYA_DATA_DIR'] = str(Path(args.data_dir).resolve())
+    os.environ['XINGTU_DATA_DIR'] = str(Path(args.data_dir).resolve())
     # Import only after the guard has blanked credentials and blocked egress.
     from scripts.check_isolated import isolate
     isolate()
-    from backend.xueya.server import serve
+    from backend.xingtu.server import serve
     asyncio.run(serve())
     return 0
 

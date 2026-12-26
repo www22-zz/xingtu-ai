@@ -9,10 +9,10 @@ import pytest
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-from backend.xueya.common import AppError
-from backend.xueya.rag_api import ApiSettings, OcrProvider
-from backend.xueya.rag_search import exact, fuse, lexical
-from backend.xueya.rag_service import RagService
+from backend.xingtu.common import AppError
+from backend.xingtu.rag_api import ApiSettings, OcrProvider
+from backend.xingtu.rag_search import exact, fuse, lexical
+from backend.xingtu.rag_service import RagService
 from test_knowledge_base import wait
 from test_rag import completed
 from test_visual_review import slides

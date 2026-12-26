@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from backend.agent.answer_policy import finalize_answer
-from backend.xueya.agent import Agent
+from backend.xingtu.agent import Agent
 
 SOURCE = {'id': 'syn-source', 'documentId': 'syn-doc', 'title': '队列', 'location': '第1页',
           'version': '1', 'quote': '队列遵循先进先出。队尾入队，队首出队。', 'keywords': ['队列']}
@@ -75,7 +75,7 @@ def test_suggested_questions_are_bounded_and_validated():
 
 def test_suggestions_endpoint_rejects_empty_answer():
     import asyncio
-    from backend.xueya.common import AppError
+    from backend.xingtu.common import AppError
     agent = Agent(Provider())
     with pytest.raises(AppError):
         asyncio.run(agent.suggestions({'question': 'AVL 怎么旋转？', 'answer': ' '}))
@@ -84,9 +84,9 @@ def test_suggestions_endpoint_rejects_empty_answer():
 def test_suggestions_http_route_returns_llm_questions(tmp_path):
     import httpx
     from fastapi.testclient import TestClient
-    from backend.xueya.app import create_app
-    from backend.xueya.config import Config
-    from backend.xueya.provider import DeepSeekProvider
+    from backend.xingtu.app import create_app
+    from backend.xingtu.config import Config
+    from backend.xingtu.provider import DeepSeekProvider
 
     calls = []
 

@@ -12,12 +12,12 @@ import json
 import httpx
 import pytest
 
-from backend.xueya import auto_rag as A
-from backend.xueya.agent import Agent
-from backend.xueya.common import AppError, Scope
-from backend.xueya.config import Config
-from backend.xueya.platform import Platform
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu import auto_rag as A
+from backend.xingtu.agent import Agent
+from backend.xingtu.common import AppError, Scope
+from backend.xingtu.config import Config
+from backend.xingtu.platform import Platform
+from backend.xingtu.provider import DeepSeekProvider
 from test_qa_refactor_acceptance import (
     MODEL,
     QUEUE,
@@ -529,7 +529,7 @@ def test_auto_flag_on_keeps_web_search_on_legacy_path(tmp_path, monkeypatch, bod
     async def fake_search(query, limit=5, api_key=None):
         return {"sources": [], "warnings": []}
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", fake_search)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", fake_search)
 
     def handler(payload):
         requests.append(payload)
@@ -678,7 +678,7 @@ async def test_auto_stale_evidence_during_second_stream_retracts_answer(platform
     source = dict(QUEUE)
     scope = platform.scope()
     platform.repo.put(scope, "source", source["id"], source, 0)
-    rag = __import__("backend.xueya.rag_service", fromlist=["RagService"]).RagService(platform)
+    rag = __import__("backend.xingtu.rag_service", fromlist=["RagService"]).RagService(platform)
     rag.embedding = None
 
     class Model:

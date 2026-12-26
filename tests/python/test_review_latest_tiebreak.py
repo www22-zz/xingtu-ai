@@ -1,7 +1,7 @@
 """Latest-attempt review must be deterministic when two attempts share a timestamp."""
-from backend.xueya.catalog import CatalogRepository, apply_schema
-from backend.xueya.common import dumps
-from backend.xueya.database import Database
+from backend.xingtu.catalog import CatalogRepository, apply_schema
+from backend.xingtu.common import dumps
+from backend.xingtu.database import Database
 
 
 def test_same_millisecond_attempts_use_later_rowid(tmp_path):

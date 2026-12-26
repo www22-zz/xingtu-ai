@@ -5,11 +5,11 @@ import json
 import httpx
 import pytest
 
-from backend.xueya.agent import Agent
-from backend.xueya.common import AppError
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
-from backend.xueya import qa_policy as Q
+from backend.xingtu.agent import Agent
+from backend.xingtu.common import AppError
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
+from backend.xingtu import qa_policy as Q
 
 
 @pytest.mark.parametrize('path', ['/api/agent', '/api/agent/stream'])
@@ -230,7 +230,7 @@ def test_general_edit_followup_does_not_enter_course_planning(monkeypatch, hint,
         planning.append(True)
         yield {'type': 'done', 'engine': 'course-guard', 'answer': 'course path', 'sources': []}
 
-    monkeypatch.setattr('backend.xueya.learning_integration.stream_readonly_agent', planner)
+    monkeypatch.setattr('backend.xingtu.learning_integration.stream_readonly_agent', planner)
     source = {'id': 'code-course', 'title': '代码块', 'quote': '课程中的代码块和字段修改规则。', 'keywords': ['代码块', '名字']}
     value = {'question': question, 'context': {'library': [source], 'previousSourceIds': previous},
              'history': [{'role': 'assistant', 'content': history}] if history else []}

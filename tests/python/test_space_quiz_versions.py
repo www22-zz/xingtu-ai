@@ -4,9 +4,9 @@ import copy
 import json
 import pytest
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.common import AppError
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.common import AppError
 
 
 class Model:
@@ -28,7 +28,7 @@ def setup(tmp_path,http_root):
     app=create_app(config,provider=model,start_jobs=False)
     with TestClient(app,base_url='http://127.0.0.1') as client:
         client.post('/api/account/register',json={'username':'alice','password':'Fixture123','confirmPassword':'Fixture123'})
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         yield app,client,model,config
 
 
@@ -170,7 +170,7 @@ def test_duplicate_batch_does_not_publish_fake_successful_question_cards(setup):
 
 
 def test_fixed_subjective_bridge_keeps_original_rubric_and_one_attempt(setup):
-    from backend.xueya.practice_catalog import exam_bank
+    from backend.xingtu.practice_catalog import exam_bank
     app,client,model,_=setup
     q=next(q for q in exam_bank()['questions'] if q['type']=='short' and q.get('selfScoreMode')!='mastery')
     value={'questionId':q['id'],'answer':'我按小问说明了资源分配、状态变化和必要条件。','operationId':'fixed-one','score':1000,'rubric':[{'id':'fake','points':1000}]}
@@ -187,7 +187,7 @@ def test_fixed_subjective_bridge_keeps_original_rubric_and_one_attempt(setup):
 
 
 def test_hot100_text_review_does_not_execute_code_or_invent_numeric_rubric(setup):
-    from backend.xueya.practice_bank import bank
+    from backend.xingtu.practice_bank import bank
     app,client,model,_=setup
     q=next(q for q in bank()['questions'] if q['type']=='code')
     value={'questionId':q['id'],'answer':'print("example") # 只作为文本，不执行','operationId':'code-one'}

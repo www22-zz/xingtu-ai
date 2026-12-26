@@ -19,10 +19,10 @@ from pathlib import Path
 
 import pytest
 
-from backend.xueya import practice_bank
+from backend.xingtu import practice_bank
 
 ROOT = Path(__file__).resolve().parents[1]
-STARTER_FILE = ROOT / 'backend' / 'xueya' / 'data' / 'hot100_starters.json'
+STARTER_FILE = ROOT / 'backend' / 'xingtu' / 'data' / 'hot100_starters.json'
 BUILD_SCRIPT = ROOT / 'scripts' / 'build_practice_starters.py'
 VIEW_FILE = ROOT / 'frontend' / 'js' / 'practice-view.js'
 PLACEHOLDER = '请在这里编写代码'

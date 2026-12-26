@@ -6,11 +6,11 @@ import httpx
 import pytest
 from pypdf import PdfReader, PdfWriter
 
-from backend.xueya.common import AppError
-from backend.xueya.rag_api import ApiSettings
-from backend.xueya.rag_moark import MinerUProvider, QwenEmbeddingProvider
-from backend.xueya.rag_http import configured_service
-from backend.xueya.rag_service import RagService
+from backend.xingtu.common import AppError
+from backend.xingtu.rag_api import ApiSettings
+from backend.xingtu.rag_moark import MinerUProvider, QwenEmbeddingProvider
+from backend.xingtu.rag_http import configured_service
+from backend.xingtu.rag_service import RagService
 from tests.python.test_rag import completed, ingest
 
 

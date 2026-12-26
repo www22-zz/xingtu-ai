@@ -1,5 +1,5 @@
 /* A owns UI orchestration; domain algorithms remain in B/C and repositories in E. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaWorkspace=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuWorkspace=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const clone=value=>JSON.parse(JSON.stringify(value));
 function createWorkspace(ctx){
@@ -8,12 +8,12 @@ function createWorkspace(ctx){
   if(state.webSearch!==true)state.webSearch=false;
   if(state.deepThink!==true)state.deepThink=false;
   if(state.strictSources!==true)state.strictSources=false;
-  const rich=globalThis.XueyaRich,service=globalThis.XueyaWorkspaceService.createService({adapter:globalThis.XueyaWorkspaceBackend||{}}),cache=globalThis.XueyaFileCache.createCache();
+  const rich=globalThis.XingtuRich,service=globalThis.XingtuWorkspaceService.createService({adapter:globalThis.XingtuWorkspaceBackend||{}}),cache=globalThis.XingtuFileCache.createCache();
   const $=s=>document.querySelector(s),id=()=>crypto.randomUUID();
   let attachments=[],queue=[],uploading=false,nextUpload=null,editorSubmit,readerURL,mediaController;
   const mediaFiles={},mediaURLs=new Set(),audioLoads=new Set();
-  const messageImages=globalThis.XueyaMessageImages?.create({state,cache,toast});
-  const voice=globalThis.XueyaComposerInput?.create({state,persist,render,toast});
+  const messageImages=globalThis.XingtuMessageImages?.create({state,cache,toast});
+  const voice=globalThis.XingtuComposerInput?.create({state,persist,render,toast});
   function mediaURL(blob){const url=URL.createObjectURL(blob);mediaURLs.add(url);return url;}
   const newButton=(label,attrs='')=>`<button class="button button-outline button-small" type="button" ${attrs}>${e(label)}</button>`;
   function notifyError(error){toast(error?.message||'操作未完成，请重试。');}
@@ -22,7 +22,7 @@ function createWorkspace(ctx){
     const dialog=$('#workspaceDialog');if(dialog.open)dialog.close();editorSubmit=onSubmit;
     $('#workspaceDialogTitle').textContent=title;
     $('#workspaceDialogBody').innerHTML=`<form id="workspaceForm">${body}<p id="editorError" class="form-error" role="alert"></p>${readonly?'':`<div class="dialog-actions"><button type="button" class="button button-outline button-small" data-close-dialog>取消</button><button type="submit" class="button button-blue button-small">${e(submit)}</button></div>`}</form>`;
-    globalThis.XueyaIcons?.();dialog.showModal();
+    globalThis.XingtuIcons?.();dialog.showModal();
     dialog.querySelector('input:not([type="hidden"]),textarea,select,button')?.focus();
   }
   function field(label,name,value='',{textarea=false,type='text',required=false}={}){return `<label class="form-field">${e(label)}${textarea?`<textarea name="${name}" rows="6" ${required?'required':''}>${e(value)}</textarea>`:`<input name="${name}" type="${type}" value="${e(value)}" ${required?'required':''} maxlength="${name==='title'?160:1000}">`}</label>`;}
@@ -41,7 +41,7 @@ function createWorkspace(ctx){
       if(!existing&&state.documents.some(d=>!d.superseded&&d.name===item.file.name&&d.bytes===item.file.size)){item.status='已存在，未重复添加';item.progress=100;refresh();continue;}
       item.status='正在读取与解析';item.progress=20;refresh();
       try{
-        const doc=service.capabilities.uploadDocument?globalThis.XueyaWorkspaceService.normalizeDocument(await service.call('uploadDocument',{courseId,file:item.file,previousDocumentId:existing?.id,generatePractice:true},{onProgress:progress=>{if(typeof progress==='string')item.status=progress;else if(progress&&typeof progress.label==='string'){item.status=progress.label;if(Number.isFinite(progress.percent))item.progress=Math.max(0,Math.min(100,progress.percent));}refresh();}})):await libraryService.prepareDocument(item.file);if(state.courseId!==courseId)break;
+        const doc=service.capabilities.uploadDocument?globalThis.XingtuWorkspaceService.normalizeDocument(await service.call('uploadDocument',{courseId,file:item.file,previousDocumentId:existing?.id,generatePractice:true},{onProgress:progress=>{if(typeof progress==='string')item.status=progress;else if(progress&&typeof progress.label==='string'){item.status=progress.label;if(Number.isFinite(progress.percent))item.progress=Math.max(0,Math.min(100,progress.percent));}refresh();}})):await libraryService.prepareDocument(item.file);if(state.courseId!==courseId)break;
         if(service.capabilities.uploadDocument)doc.remote=true;
         if(state.documents.some(existingDoc=>existingDoc.id===doc.id))throw new Error('资料服务必须为新版本提供独立记录ID，本次未覆盖已有原件。');
         doc.tags=doc.tags||existing?.tags||[];doc.chapter=doc.chapter||existing?.chapter||'';doc.version=Number.isInteger(doc.version)&&doc.version>0?doc.version:existing?(Number(existing.version)||1)+1:1;doc.familyId=doc.familyId||existing?.familyId||existing?.id||doc.id;doc.createdAt=doc.createdAt||new Date().toISOString();
@@ -112,18 +112,18 @@ function createWorkspace(ctx){
   function historyFor(question){const index=Number.isInteger(state.followupIndex)?state.followupIndex:state.messages.length-1;const messages=state.messages.slice(0,index+1).filter(m=>!m.failed&&!m.cancelled);const latest=[...messages].reverse().find(m=>m.role==='ai');const prior=Number.isInteger(state.followupIndex)?state.messages[state.followupIndex]:[...messages].reverse().find(m=>m.role==='ai'&&m.sources?.length);const generalEngine=['通用回答','自主回答','应用信息','DeepSeek 通用问答','DeepSeek 自主回答','系统指南','系统指南未收录','学习数据'].includes(latest?.engine);return{history:messages.slice(-12).map(m=>({role:m.role==='ai'?'assistant':'user',content:m.text})),previousSources:generalEngine?[]:prior?.sources||[],...(generalEngine?{previousAnswerKind:'general'}:{}),question};}
   async function imageChat(request,options,batch){
     const sent=batch||attachments;
-    if(globalThis.XueyaChatAttachments){
+    if(globalThis.XingtuChatAttachments){
       const documents=sent.filter(a=>a.documentFile),courseId=state.courseId;
       for(const item of documents){
         options.signal?.throwIfAborted();
-        if(!item.document){options.onUpdate?.({progress:'正在解析附件：'+item.file.name});item.document=globalThis.XueyaWorkspaceService.normalizeDocument(await service.call('uploadDocument',{courseId,file:item.file},options));}
+        if(!item.document){options.onUpdate?.({progress:'正在解析附件：'+item.file.name});item.document=globalThis.XingtuWorkspaceService.normalizeDocument(await service.call('uploadDocument',{courseId,file:item.file},options));}
         options.signal?.throwIfAborted();if(state.courseId!==courseId)throw new DOMException('课程已切换','AbortError');
         const doc=item.document;
         if(!state.documents.some(d=>d.id===doc.id)){state.documents.unshift({...doc,remote:true});persist();}
         if(!doc.chunks.length)throw Error(item.file.name+' 没有可用正文，请到资料页核对解析结果后再提问。');
       }
       if(documents.length){const docs=documents.map(a=>a.document);request={...request,documentIds:[...new Set([...(request.documentIds||[]),...docs.map(d=>d.id)])],sources:[...new Map([...request.sources,...docs.flatMap(d=>d.chunks)].map(s=>[s.id,s])).values()]};}
-      const result=await globalThis.XueyaChatAttachments.respond(sent.filter(a=>!a.documentFile).map(a=>a.file),request,options);
+      const result=await globalThis.XingtuChatAttachments.respond(sent.filter(a=>!a.documentFile).map(a=>a.file),request,options);
       return result;
     }
     const inputFiles=sent.map(a=>a.file),names=inputFiles.map(f=>f.name),response=await service.call('imageChat',{...request,courseId:state.courseId,images:inputFiles},options);
@@ -146,7 +146,7 @@ function createWorkspace(ctx){
     finally{mediaController=null;if(state.view==='media')render();}
   }
   let views;
-  function enhance(base){views=globalThis.XueyaWorkspaceViews.createViews({...ctx,rich,service,isSpeaking:text=>globalThis.XueyaTTS?.isPlaying(text),getAttachments:()=>attachments,getMessageImage:ref=>messageImages?.source(ref)||'',getVoiceState:()=>voice?.status,getQueue:()=>queue},base);return views;}
+  function enhance(base){views=globalThis.XingtuWorkspaceViews.createViews({...ctx,rich,service,isSpeaking:text=>globalThis.XingtuTTS?.isPlaying(text),getAttachments:()=>attachments,getMessageImage:ref=>messageImages?.source(ref)||'',getVoiceState:()=>voice?.status,getQueue:()=>queue},base);return views;}
   function beforeRender(){
     voice?.mount();
   }
@@ -160,7 +160,7 @@ function createWorkspace(ctx){
   }
   function handleChange(event){const t=event.target;
     if(t.id==='imageInput'||t.id==='audioInput'){attachImages([...t.files]).catch(notifyError);return true;}
-    if(t.dataset.scope!==undefined){state.selectedDocuments=[...document.querySelectorAll('[data-scope]:checked')].map(el=>el.dataset.scope);try{localStorage.setItem((window.XueyaDataKey||((key)=>key))('xueya-c-learning:'+state.courseId+':scope:'+state.sessionId),JSON.stringify(state.selectedDocuments));}catch{}persist();const summary=document.querySelector('.scope-picker summary');if(summary)summary.textContent='资料范围：'+state.selectedDocuments.length+' 份资料';window.dispatchEvent(new Event('xueya:scope-change'));return true;}
+    if(t.dataset.scope!==undefined){state.selectedDocuments=[...document.querySelectorAll('[data-scope]:checked')].map(el=>el.dataset.scope);try{localStorage.setItem((window.XingtuDataKey||((key)=>key))('xingtu-c-learning:'+state.courseId+':scope:'+state.sessionId),JSON.stringify(state.selectedDocuments));}catch{}persist();const summary=document.querySelector('.scope-picker summary');if(summary)summary.textContent='资料范围：'+state.selectedDocuments.length+' 份资料';window.dispatchEvent(new Event('xingtu:scope-change'));return true;}
     if(t.dataset.mediaFile){const file=t.files[0];if(file){const name=t.dataset.mediaFile;if(file.size>100*1024*1024){toast('音视频文件暂限100MB，请先剪成片段。');t.value='';return true;}if(name==='transcribe'&&!file.type.startsWith('audio/')||name==='video'&&!file.type.startsWith('video/')){toast('请选择对应类型的音频或视频。');return true;}if(state.mediaJob?.running){toast('请先停止当前处理，再更换原件。');return true;}mediaFiles[name]=file;state.mediaFiles=state.mediaFiles||{};state.mediaFiles[name]=file.name;state.mediaPreviews=state.mediaPreviews||{};state.mediaTokens=state.mediaTokens||{};if(state.mediaPreviews[name]){URL.revokeObjectURL(state.mediaPreviews[name]);mediaURLs.delete(state.mediaPreviews[name]);}state.mediaPreviews[name]=mediaURL(file);state.mediaTokens[name]=id();render();}return true;}
     return false;
   }
@@ -169,7 +169,7 @@ function createWorkspace(ctx){
     state.selectedDocuments=(state.selectedDocuments||[]).filter(value=>value!==documentId);
     for(const session of state.sessions||[])if(Array.isArray(session.scopeDocumentIds))session.scopeDocumentIds=session.scopeDocumentIds.filter(value=>value!==documentId);
     try{
-      const keyFor=sessionId=>(globalThis.XueyaDataKey||((key)=>key))('xueya-c-learning:'+state.courseId+':scope:'+sessionId);
+      const keyFor=sessionId=>(globalThis.XingtuDataKey||((key)=>key))('xingtu-c-learning:'+state.courseId+':scope:'+sessionId);
       const sessionIds=new Set([state.sessionId,...(state.sessions||[]).map(session=>session.id)]);
       for(const sessionId of sessionIds){const key=keyFor(sessionId);const raw=localStorage.getItem(key);if(raw==null)continue;let value;try{value=JSON.parse(raw);}catch{continue;}if(Array.isArray(value)&&value.includes(documentId))localStorage.setItem(key,JSON.stringify(value.filter(item=>item!==documentId)));}
     }catch{}
@@ -190,8 +190,8 @@ function createWorkspace(ctx){
     toggleDeepThink:()=>{state.deepThink=!state.deepThink;persist();render();},
     toggleStrictSources:()=>toggleStrictSources(),
     toggleStrict:()=>toggleStrictSources(),
-    newSession:()=>{store.newSession();ctx.syncPendingState?.();render();},clearChat:()=>{store.newSession();ctx.syncPendingState?.();render();},refreshSuggestions:()=>{if(window.XueyaPromptRecs?.refresh)window.XueyaPromptRecs.refresh(state.sessionId);else state.suggestionOffset=((state.suggestionOffset||0)+4);render();},session:d=>{store.selectSession(d.session);ctx.syncPendingState?.();render();},
-    toggleSidebar:()=>{if(typeof window.XueyaToggleSidebar==='function')window.XueyaToggleSidebar();else document.body.classList.toggle('sidebar-collapsed');},
+    newSession:()=>{store.newSession();ctx.syncPendingState?.();render();},clearChat:()=>{store.newSession();ctx.syncPendingState?.();render();},refreshSuggestions:()=>{if(window.XingtuPromptRecs?.refresh)window.XingtuPromptRecs.refresh(state.sessionId);else state.suggestionOffset=((state.suggestionOffset||0)+4);render();},session:d=>{store.selectSession(d.session);ctx.syncPendingState?.();render();},
+    toggleSidebar:()=>{if(typeof window.XingtuToggleSidebar==='function')window.XingtuToggleSidebar();else document.body.classList.toggle('sidebar-collapsed');},
     toggleArchived:()=>{state.archivedOpen=!state.archivedOpen;render();},
     archiveSession:d=>{const isArchived=store.toggleArchiveSession(d.archiveSession);state.activeSessionMenuId=null;render();toast(isArchived?'已归档对话':'已取消归档');},
     toggleSessionSearch:()=>{state.sessionSearchOpen=!state.sessionSearchOpen;render();if(state.sessionSearchOpen){setTimeout(()=>$('#sessionSearch')?.focus(),50);}},
@@ -222,7 +222,7 @@ function createWorkspace(ctx){
       },{submit:'确认删除'});
     },
     dailyCheckin: e => {
-      const res = globalThis.XueyaDailyCheckin?.checkin?.();
+      const res = globalThis.XingtuDailyCheckin?.checkin?.();
       if (!res) return;
       if (res.already) {
         toast(`今天已经打过卡啦，已坚持学习 ${res.streak} 天，明天继续加油！`);
@@ -230,21 +230,21 @@ function createWorkspace(ctx){
         toast(`🎉 打卡成功！已连续坚持学习 ${res.streak} 天，继续保持！`);
         render();
         const btn = document.querySelector('[data-daily-checkin]');
-        globalThis.XueyaDailyCheckin?.celebrate?.(btn);
+        globalThis.XingtuDailyCheckin?.celebrate?.(btn);
       }
     },
     openSettings:()=>{
-      if(window.XueyaPreferences?.open){window.XueyaPreferences.open('general');return;}
+      if(window.XingtuPreferences?.open){window.XingtuPreferences.open('general');return;}
       const btn=$('#appSettingsButton');if(btn)btn.click();
       else{$('#appSettingsDialog')?.showModal?.();}
     },
     followup:d=>{const index=Number(d.followup);if(state.messages[index]?.role!=='ai')return;state.followupIndex=index;state.draft='请进一步解释这个问题，并给出资料中的依据。';render();$('#chatInput').focus();},cancelFollowup:()=>{state.followupIndex=null;render();},
-    ttsRead:d=>{const index=Number(d.ttsRead);const m=state.messages[index];if(!m||!m.text)return;if(globalThis.XueyaTTS?.isPlaying(m.text))globalThis.XueyaTTS.stop();else globalThis.XueyaTTS?.speak(m.text);},
+    ttsRead:d=>{const index=Number(d.ttsRead);const m=state.messages[index];if(!m||!m.text)return;if(globalThis.XingtuTTS?.isPlaying(m.text))globalThis.XingtuTTS.stop();else globalThis.XingtuTTS?.speak(m.text);},
     copyMessage:d=>{const m=state.messages[Number(d.copyMessage)];if(!m||!m.text)return;const text=m.text;if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>toast('已复制回答')).catch(()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('已复制回答');}catch{toast('复制失败，请手动选取文字');}document.body.removeChild(ta);});}else{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('已复制回答');}catch{toast('复制失败，请手动选取文字');}document.body.removeChild(ta);}},
     branch:d=>{const index=Number(d.branch);if(state.pending){toast('正在生成中，请稍候再创建分支');return;}const session=store.branchSession?store.branchSession(index):null;if(session){render();toast('已新建分支对话：'+session.title);const input=$('#chatInput');if(input){input.focus();try{input.scrollIntoView({behavior:'smooth',block:'center'});}catch{}}}else{toast('创建分支失败，请重试');}},
-    regenerate:d=>{const index=Number(d.regenerate);if(state.pending){toast('正在生成中，请稍候');return;}const m=state.messages[index];if(!m)return;let question='',userIndex=-1;for(let i=index-1;i>=0;i--){if(state.messages[i].role==='user'){question=state.messages[i].text;userIndex=i;break;}}if(!question&&m.title)question=m.title;if(!question){toast('未找到对应问题，无法重新生成');return;}if(userIndex>=0){state.messages.splice(userIndex,index-userIndex+1);}else{state.messages.splice(index,1);}persist();render();if(typeof window.XueyaAsk==='function'){window.XueyaAsk(question);}else{const input=$('#chatInput');if(input){input.value=question;input.form?.requestSubmit();}}},
+    regenerate:d=>{const index=Number(d.regenerate);if(state.pending){toast('正在生成中，请稍候');return;}const m=state.messages[index];if(!m)return;let question='',userIndex=-1;for(let i=index-1;i>=0;i--){if(state.messages[i].role==='user'){question=state.messages[i].text;userIndex=i;break;}}if(!question&&m.title)question=m.title;if(!question){toast('未找到对应问题，无法重新生成');return;}if(userIndex>=0){state.messages.splice(userIndex,index-userIndex+1);}else{state.messages.splice(index,1);}persist();render();if(typeof window.XingtuAsk==='function'){window.XingtuAsk(question);}else{const input=$('#chatInput');if(input){input.value=question;input.form?.requestSubmit();}}},
     messageImage:d=>messageImages?.open(d.messageImage),addAudio:()=>voice?.toggle(),cancelVoice:()=>voice?.cancel(),retryVoice:()=>voice?.retry(),addImages:()=>$('#imageInput').click(),removeImage:d=>{const [item]=attachments.splice(Number(d.removeImage),1);if(item)URL.revokeObjectURL(item.url);render();},
-    editDocument:d=>editDocument(d.editDocument),refreshDocuments:async()=>{const courseId=state.courseId;const result=await service.call('listDocuments',{courseId});const list=Array.isArray(result)?result:result.documents;if(!Array.isArray(list))throw new Error('资料服务没有返回有效列表。');const remote=list.map(globalThis.XueyaWorkspaceService.normalizeDocument).map(doc=>{const old=state.documents.find(item=>item.id===doc.id);return{...doc,...old?.uiMetadata,uiMetadata:old?.uiMetadata,originalAvailable:doc.originalAvailable||old?.originalAvailable,remote:true};});if(state.courseId!==courseId)return;const ids=new Set(remote.map(doc=>doc.id));if(ids.size!==remote.length)throw new Error('资料服务返回了重复版本ID，本次未替换原件记录。');state.documents=[...remote,...state.documents.filter(doc=>!doc.remote&&!ids.has(doc.id))];persist();render();toast('资料状态已同步。');},versionDocument:d=>{nextUpload=state.documents.find(doc=>doc.id===d.versionDocument);$('#fileInput').click();},retryDocument:d=>{nextUpload=state.documents.find(doc=>doc.id===d.retryDocument);$('#fileInput').click();},retryUpload:d=>{const item=queue.find(item=>item.id===d.retryUpload);if(item)upload([item.file]).catch(notifyError);},
+    editDocument:d=>editDocument(d.editDocument),refreshDocuments:async()=>{const courseId=state.courseId;const result=await service.call('listDocuments',{courseId});const list=Array.isArray(result)?result:result.documents;if(!Array.isArray(list))throw new Error('资料服务没有返回有效列表。');const remote=list.map(globalThis.XingtuWorkspaceService.normalizeDocument).map(doc=>{const old=state.documents.find(item=>item.id===doc.id);return{...doc,...old?.uiMetadata,uiMetadata:old?.uiMetadata,originalAvailable:doc.originalAvailable||old?.originalAvailable,remote:true};});if(state.courseId!==courseId)return;const ids=new Set(remote.map(doc=>doc.id));if(ids.size!==remote.length)throw new Error('资料服务返回了重复版本ID，本次未替换原件记录。');state.documents=[...remote,...state.documents.filter(doc=>!doc.remote&&!ids.has(doc.id))];persist();render();toast('资料状态已同步。');},versionDocument:d=>{nextUpload=state.documents.find(doc=>doc.id===d.versionDocument);$('#fileInput').click();},retryDocument:d=>{nextUpload=state.documents.find(doc=>doc.id===d.retryDocument);$('#fileInput').click();},retryUpload:d=>{const item=queue.find(item=>item.id===d.retryUpload);if(item)upload([item.file]).catch(notifyError);},
     original:d=>original(d.original),exportDocument:d=>{const doc=state.documents.find(doc=>doc.id===d.exportDocument);if(doc)download(doc.name+'.txt',new Blob([doc.chunks.map(c=>c.quote).join('\n\n')],{type:'text/plain;charset=utf-8'}));},correctSource:d=>correctSource(d.correctSource),
     manageCourses:()=>courses(),selectCourse:d=>selectCourse(d.selectCourse),restoreCourse:d=>{store.restoreCourse(d.restoreCourse);courses();render();},archiveCourse:d=>{if(busy())return;if(store.archive(d.archiveCourse)){resetTransient();courses();render();}else toast('至少保留一门使用中的课程。');},
     exportWorkspace:()=>download('星途学习记录-'+L.today()+'.json',new Blob([store.exportData()],{type:'application/json'})),
@@ -280,8 +280,8 @@ function createWorkspace(ctx){
       }
       box.innerHTML = list.map(msg => {
         if (msg.role === 'user') return `<div class="sa-msg is-user"><div class="sa-bubble">${escapeSa(msg.text)}</div></div>`;
-        const body = msg.text && globalThis.XueyaRich && typeof globalThis.XueyaRich.render === 'function'
-          ? globalThis.XueyaRich.render(msg.text, { allowedUrls: [] })
+        const body = msg.text && globalThis.XingtuRich && typeof globalThis.XingtuRich.render === 'function'
+          ? globalThis.XingtuRich.render(msg.text, { allowedUrls: [] })
           : escapeSa(msg.text || (msg.pending ? '正在思考…' : ''));
         return `<div class="sa-msg is-ai${msg.failed ? ' is-error' : ''}" data-sa-msg-id="${escapeSa(msg.id || '')}">` +
           `<div class="sa-ai-head"><span class="sa-ai-avatar" aria-hidden="true">✦</span><strong>星途 AI</strong></div>` +
@@ -297,8 +297,8 @@ function createWorkspace(ctx){
       if (state.sidebarAskPending) return;
       const userText = String(displayQuestion || '').trim();
       if (!userText) return;
-      if (typeof globalThis.XueyaAskCompanion !== 'function') {
-        if (globalThis.XueyaAsk) globalThis.XueyaAsk(apiQuestion || userText);
+      if (typeof globalThis.XingtuAskCompanion !== 'function') {
+        if (globalThis.XingtuAsk) globalThis.XingtuAsk(apiQuestion || userText);
         return;
       }
       if (!Array.isArray(state.sidebarAskMessages)) state.sidebarAskMessages = [];
@@ -314,7 +314,7 @@ function createWorkspace(ctx){
       sidebarAskController = new AbortController();
       render();
       paintSidebarThread(true);
-      const topic = globalThis.XueyaSidebarRecs?.deriveSidebarTopic ? globalThis.XueyaSidebarRecs.deriveSidebarTopic(state) : '';
+      const topic = globalThis.XingtuSidebarRecs?.deriveSidebarTopic ? globalThis.XingtuSidebarRecs.deriveSidebarTopic(state) : '';
       const snippet = state.sidebarAskText ? state.sidebarAskText.slice(0, 180) : '';
       const fullPrompt = apiQuestion || (snippet
         ? `我正在阅读「${topic || '当前回答'}」，划选了这段内容：\n「${snippet}」\n\n我的追问：${userText}\n\n请直接围绕选中内容和问题精炼解答。`
@@ -327,7 +327,7 @@ function createWorkspace(ctx){
         });
       };
       try {
-        const result = await globalThis.XueyaAskCompanion(fullPrompt, {
+        const result = await globalThis.XingtuAskCompanion(fullPrompt, {
           courseId: state.courseId,
           history,
           signal: sidebarAskController.signal,
@@ -361,7 +361,7 @@ function createWorkspace(ctx){
       }
     }
 
-    globalThis.addEventListener('xueya:sidebar-ask', event => {
+    globalThis.addEventListener('xingtu:sidebar-ask', event => {
       const { text, messageIndex } = event.detail || {};
       if (!text) return;
       const changed = text !== state.sidebarAskText;
@@ -453,7 +453,7 @@ function createWorkspace(ctx){
       }
     });
 
-    globalThis.addEventListener('xueya:followup-selection',event=>{
+    globalThis.addEventListener('xingtu:followup-selection',event=>{
       const {text,messageIndex}=event.detail||{};
       if(!text)return;
       if(Number.isInteger(messageIndex)&&state.messages[messageIndex]?.role==='ai')state.followupIndex=messageIndex;
@@ -468,8 +468,8 @@ function createWorkspace(ctx){
       }
       toast('已带入追问内容');
     });
-    globalThis.XueyaTTS?.subscribe(()=>{if(state.view==='ask')render();});
-    globalThis.addEventListener('beforeunload',()=>{if(!globalThis.XueyaPlatform?.isRestoring)persist();});
+    globalThis.XingtuTTS?.subscribe(()=>{if(state.view==='ask')render();});
+    globalThis.addEventListener('beforeunload',()=>{if(!globalThis.XingtuPlatform?.isRestoring)persist();});
   }
   function takeAttachments(message){const batch=attachments;attachments=[];message.images=messageImages?.remember(batch,message.id)||[];message.attachmentNames=batch.filter(a=>!a.file.type.startsWith('image/')).map(a=>a.file.name);for(const a of batch)if(!a.file.type.startsWith('image/'))URL.revokeObjectURL(a.url);return batch;}
   // Server documents remain authoritative.  Every send confirms the scoped
@@ -482,8 +482,8 @@ function createWorkspace(ctx){
   let docsSyncGeneration=0,docsSyncTimer=null,docsSyncNotified=false;
   function docsEnv(){return typeof window!=='undefined'?window:globalThis;}
   function docsScope(){
-    const env=docsEnv(),platform=env.XueyaPlatform||null;
-    const courseId=String(state.courseId||''),owner=String(env.XueyaDataOwner||env.XueyaAccountId||''),token=String(platform?.token||'');
+    const env=docsEnv(),platform=env.XingtuPlatform||null;
+    const courseId=String(state.courseId||''),owner=String(env.XingtuDataOwner||env.XingtuAccountId||''),token=String(platform?.token||'');
     return{env,platform,courseId,owner,token,key:courseId+'\u0000'+owner+'\u0000'+token};
   }
   function docsAbortReason(){try{return new DOMException('资料已更新','AbortError');}catch{const error=new Error('资料已更新');error.name='AbortError';return error;}}
@@ -515,7 +515,7 @@ function createWorkspace(ctx){
   }
   function localDocumentSignature(){return docSignature(state.documents.filter(doc=>doc&&doc.remote));}
   async function readServerCatalog(scope,signal,fresh=false){
-    const knowledgeUI=scope.env.XueyaKnowledgeUI;
+    const knowledgeUI=scope.env.XingtuKnowledgeUI;
     if(knowledgeUI&&typeof knowledgeUI.readCatalog==='function'){
       const value=await knowledgeUI.readCatalog(scope.courseId,!!fresh);
       if(signal?.aborted)throw Object.assign(new Error('Aborted'),{name:'AbortError'});
@@ -523,13 +523,13 @@ function createWorkspace(ctx){
       return value;
     }
     const fetchImpl=scope.env.fetch||globalThis.fetch;
-    const response=await fetchImpl.call(scope.env,'/api/platform/knowledge/catalog?'+new URLSearchParams({courseId:scope.courseId}),{headers:scope.token?{'X-Xueya-Token':scope.token}:{},cache:'no-store',signal});
+    const response=await fetchImpl.call(scope.env,'/api/platform/knowledge/catalog?'+new URLSearchParams({courseId:scope.courseId}),{headers:scope.token?{'X-Xingtu-Token':scope.token}:{},cache:'no-store',signal});
     let value=null;try{value=await response.json();}catch{}
     if(!response.ok||!value?.ok){const error=new Error(value?.error||('HTTP_'+response.status));error.code=value?.error||('HTTP_'+response.status);throw error;}
     return value;
   }
   function applyDocumentList(list){
-    const env=docsEnv(),remote=list.map(globalThis.XueyaWorkspaceService.normalizeDocument).map(doc=>{
+    const env=docsEnv(),remote=list.map(globalThis.XingtuWorkspaceService.normalizeDocument).map(doc=>{
       const old=state.documents.find(item=>item.id===doc.id);
       return {...doc,...old?.uiMetadata,uiMetadata:old?.uiMetadata,originalAvailable:doc.originalAvailable||old?.originalAvailable,remote:true};
     });
@@ -538,7 +538,7 @@ function createWorkspace(ctx){
     state.documents=[...remote,...state.documents.filter(doc=>!doc.remote&&!ids.has(doc.id))];
     const validIds=new Set([...ids,...state.documents.filter(doc=>!doc.remote).map(doc=>doc.id)]);
     if(Array.isArray(state.selectedDocuments))state.selectedDocuments=state.selectedDocuments.filter(id=>validIds.has(id));
-    try{const storage=env.localStorage;if(storage){const scopeKey=(env.XueyaDataKey||(k=>k))('xueya-c-learning:'+state.courseId+':scope:'+state.sessionId);const raw=storage.getItem(scopeKey);if(raw!==null){const stored=JSON.parse(raw);if(Array.isArray(stored)){const kept=stored.filter(id=>validIds.has(id));if(kept.length)storage.setItem(scopeKey,JSON.stringify(kept));else storage.removeItem(scopeKey);}}}}catch{}
+    try{const storage=env.localStorage;if(storage){const scopeKey=(env.XingtuDataKey||(k=>k))('xingtu-c-learning:'+state.courseId+':scope:'+state.sessionId);const raw=storage.getItem(scopeKey);if(raw!==null){const stored=JSON.parse(raw);if(Array.isArray(stored)){const kept=stored.filter(id=>validIds.has(id));if(kept.length)storage.setItem(scopeKey,JSON.stringify(kept));else storage.removeItem(scopeKey);}}}}catch{}
     persist();
     return true;
   }
@@ -633,10 +633,10 @@ function createWorkspace(ctx){
     invalidateDocumentsSync();
     void syncDocuments({background:true,fresh:true});
   }
-  try{globalThis.addEventListener('xueya:materials-changed',markDocumentsDirty);}catch{}
+  try{globalThis.addEventListener('xingtu:materials-changed',markDocumentsDirty);}catch{}
   try{globalThis.addEventListener('focus',reconcileOnReturn);}catch{}
   try{if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reconcileOnReturn();});}catch{}
-  return{takeAttachments,get versionUploadPending(){return !!nextUpload;},get uploadPending(){return uploading||!!nextUpload;},enhance,beforeRender,afterRender,mount,handleClick,handleInput,handleChange,handleSubmit,upload:files=>{const existing=nextUpload;nextUpload=null;return upload(files,{existing});},openSource,historyFor,removeDocumentFromScopes,syncDocuments,get service(){return service;},get attachments(){return attachments;},imageChat,canAsk(){if(voice?.busy){toast('请先停止录音并等待文字识别，核对后再发送。');return false;}if(attachments.length&&!(globalThis.XueyaChatAttachments&&globalThis.XueyaPlatform?.available)&&!service.capabilities.imageChat){toast('图像服务尚未接通，请移除图片发送文字，或配置图像服务后重试。');return false;}return true;}};
+  return{takeAttachments,get versionUploadPending(){return !!nextUpload;},get uploadPending(){return uploading||!!nextUpload;},enhance,beforeRender,afterRender,mount,handleClick,handleInput,handleChange,handleSubmit,upload:files=>{const existing=nextUpload;nextUpload=null;return upload(files,{existing});},openSource,historyFor,removeDocumentFromScopes,syncDocuments,get service(){return service;},get attachments(){return attachments;},imageChat,canAsk(){if(voice?.busy){toast('请先停止录音并等待文字识别，核对后再发送。');return false;}if(attachments.length&&!(globalThis.XingtuChatAttachments&&globalThis.XingtuPlatform?.available)&&!service.capabilities.imageChat){toast('图像服务尚未接通，请移除图片发送文字，或配置图像服务后重试。');return false;}return true;}};
 }
 return{createWorkspace};
 });

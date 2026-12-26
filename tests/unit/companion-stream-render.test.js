@@ -126,8 +126,8 @@ function createHarness({stored,ask}={}){
     destroy(){scrollCalls.destroyed+=1;},
   };
   const window={
-    XueyaWorkspaceStorage:storage,
-    XueyaChatScroll:{create(){return scroll;}},
+    XingtuWorkspaceStorage:storage,
+    XingtuChatScroll:{create(){return scroll;}},
     addEventListener(){},
     removeEventListener(){},
   };
@@ -151,7 +151,7 @@ function createHarness({stored,ask}={}){
   };
   vm.runInNewContext(SOURCE,sandbox,{filename:'study-companion.js'});
   const dispatching=[];
-  const companion=sandbox.window.XueyaStudyCompanion.mount({
+  const companion=sandbox.window.XingtuStudyCompanion.mount({
     ask:(question,options)=>{
       dispatching.push({question,options});
       return ask?ask(question,options):Promise.resolve({answer:'好的。',status:'ok',answerStatus:'answered',route:'general',engine:'general-chat',sources:[],links:[]});

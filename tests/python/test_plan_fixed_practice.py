@@ -1,10 +1,10 @@
 """Existing-bank exercises must be scoped, stable, and usable without materials or AI."""
 import copy
 import pytest
-from backend.xueya.common import AppError
-from backend.xueya.study_space_service import StudySpaceService
-from backend.xueya.plan_practice import prepare,fixed_candidates,task_brief
-from backend.xueya.learning_route import nodes,validate_attempt,view
+from backend.xingtu.common import AppError
+from backend.xingtu.study_space_service import StudySpaceService
+from backend.xingtu.plan_practice import prepare,fixed_candidates,task_brief
+from backend.xingtu.learning_route import nodes,validate_attempt,view
 
 
 def old_plan(service,account='alice',title='学习数据结构概念、逻辑结构与存储结构'):
@@ -94,7 +94,7 @@ def test_all_current_plan_topics_have_existing_objective_exercises(title):
 
 def test_prepare_http_and_submit_objective_answer_without_model(client):
     service=StudySpaceService(client.platform);plan=old_plan(service,'local');node=nodes(plan['learningRoute'])[0]
-    token=client.get('/api/platform/bootstrap').json()['token'];headers={'X-Xueya-Token':token}
+    token=client.get('/api/platform/bootstrap').json()['token'];headers={'X-Xingtu-Token':token}
     url=f"/api/learning/space/plan/{plan['id']}/practice"
     response=client.post(url,headers=headers,json={'nodeIds':[node['id']]})
     assert response.json()['ok'],response.text

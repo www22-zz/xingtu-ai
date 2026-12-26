@@ -1,4 +1,4 @@
-/* 学涯预设主题：六套配色 + 跟随系统。只切换颜色变量，不改内容、进度与排版。 */
+/* 星途预设主题：六套配色 + 跟随系统。只切换颜色变量，不改内容、进度与排版。 */
 (() => {
 "use strict";
 const THEMES = [
@@ -22,8 +22,8 @@ function normalize(value) {
 }
 function readChoice() {
   let saved = null;
-  try { saved = localStorage.getItem("xueya-theme"); } catch {}
-  return normalize(saved || window.XUEYA_INITIAL_PRESET || window.XUEYA_INITIAL_THEME || "night-study");
+  try { saved = localStorage.getItem("xingtu-theme"); } catch {}
+  return normalize(saved || window.XINGTU_INITIAL_PRESET || window.XINGTU_INITIAL_THEME || "night-study");
 }
 function resolve(choice) {
   if (choice === "system") return media.matches ? "night-study" : "clean-white";
@@ -64,9 +64,9 @@ function applyTheme(value) {
   root.dataset.theme = theme.dark ? "dark" : "light";
   root.style.colorScheme = root.dataset.theme;
   setThemeColor(theme.bg);
-  try { localStorage.setItem("xueya-theme", choice); } catch {}
+  try { localStorage.setItem("xingtu-theme", choice); } catch {}
   syncUI(choice, slug);
-  window.dispatchEvent(new CustomEvent("xueya:themechange", { detail: { choice, preset: slug, theme: root.dataset.theme } }));
+  window.dispatchEvent(new CustomEvent("xingtu:themechange", { detail: { choice, preset: slug, theme: root.dataset.theme } }));
   return { choice, preset: slug, theme: root.dataset.theme };
 }
 function initTheme() {
@@ -74,7 +74,7 @@ function initTheme() {
   if (media.addEventListener) media.addEventListener("change", () => { if (state.choice === "system") applyTheme("system"); });
 }
 initTheme();
-window.XueyaThemes = {
+window.XingtuThemes = {
   list: THEMES,
   get: slug => BY_SLUG[slug] || null,
   normalize,

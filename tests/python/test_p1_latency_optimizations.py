@@ -8,14 +8,14 @@ import re
 import httpx
 import pytest
 
-from backend.xueya import auto_rag as A
-from backend.xueya.agent import Agent, _own_course_document_ids
-from backend.xueya.common import AppError, Scope
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
-from backend.xueya.corpus_cache import EvidenceVersionGuard
-from backend.xueya.platform import Platform
-from backend.xueya.rag_search import TERMS, terms
+from backend.xingtu import auto_rag as A
+from backend.xingtu.agent import Agent, _own_course_document_ids
+from backend.xingtu.common import AppError, Scope
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
+from backend.xingtu.corpus_cache import EvidenceVersionGuard
+from backend.xingtu.platform import Platform
+from backend.xingtu.rag_search import TERMS, terms
 from test_qa_auto_rag import tool_call_sse
 from test_qa_refactor_acceptance import QUEUE, local_host, sse_text
 
@@ -122,7 +122,7 @@ async def test_evidence_guard_invalidates_repo_and_raw_mutations(tmp_path):
 
 
 async def test_evidence_guard_skips_scope_scan_until_db_changes(tmp_path, monkeypatch):
-    import backend.xueya.corpus_cache as cache
+    import backend.xingtu.corpus_cache as cache
     p = Platform(tmp_path / "guard-fast", api_slots=2, recover=False)
     scope = Scope(user_id="local-user", course_id="course-default")
     try:

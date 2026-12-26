@@ -2,7 +2,7 @@
    A new answer may be anchored to the top of its scroll container once; after
    that the controller never chases the growing tail or overrides user scroll.
    Renders capture a message id + viewport offset and restore it afterwards. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaChatScroll=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuChatScroll=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
   const now=()=>globalThis.performance?.now?.()||Date.now();

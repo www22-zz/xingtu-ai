@@ -18,14 +18,14 @@ import time
 import httpx
 import pytest
 
-from backend.xueya import rag_service as rag_service_module
-from backend.xueya.common import AppError, Scope, digest
-from backend.xueya.config import Config
-from backend.xueya.embedding_cache import EmbeddingQueryCache
-from backend.xueya.platform import Platform
-from backend.xueya.rag_api import ApiSettings, EmbeddingProvider
-from backend.xueya.rag_parse import assemble, structured_chunks
-from backend.xueya.rag_service import RagService
+from backend.xingtu import rag_service as rag_service_module
+from backend.xingtu.common import AppError, Scope, digest
+from backend.xingtu.config import Config
+from backend.xingtu.embedding_cache import EmbeddingQueryCache
+from backend.xingtu.platform import Platform
+from backend.xingtu.rag_api import ApiSettings, EmbeddingProvider
+from backend.xingtu.rag_parse import assemble, structured_chunks
+from backend.xingtu.rag_service import RagService
 
 
 DIMENSION = 8
@@ -601,8 +601,8 @@ async def test_parallel_retrieval_overlaps_and_degrades_cleanly(tmp_path, monkey
 @pytest.mark.parametrize("enabled", [False, True])
 def test_install_rag_lifespan_wires_optimization_flags(tmp_path, monkeypatch, enabled):
     from fastapi.testclient import TestClient
-    from backend.xueya.app import create_app
-    from backend.xueya.rag_http import install_rag
+    from backend.xingtu.app import create_app
+    from backend.xingtu.rag_http import install_rag
 
     root = tmp_path / "root"
     root.mkdir()
@@ -613,9 +613,9 @@ def test_install_rag_lifespan_wires_optimization_flags(tmp_path, monkeypatch, en
         "RAG_EMBEDDING_BASE_URL=https://api.example.test/v1\n"
         "RAG_EMBEDDING_DIMENSION=8\n", encoding="utf-8")
     for key in list(os.environ):
-        if key.startswith(("RAG_", "XUEYA_SHARED_EMBEDDING")):
+        if key.startswith(("RAG_", "XINGTU_SHARED_EMBEDDING")):
             monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv("XUEYA_SHARED_EMBEDDING", "0")
+    monkeypatch.setenv("XINGTU_SHARED_EMBEDDING", "0")
     config = Config(root=root, data_dir=tmp_path / "data", api_slots=2)
     if enabled:
         config = replace(config, retrieval_snapshot_cache=True, retrieval_parallel=True,

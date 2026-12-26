@@ -1,8 +1,8 @@
 """Incremental course importer keeps history and appends only new questions."""
 import json
 
-from backend.xueya.catalog import CatalogRepository, apply_schema
-from backend.xueya.database import Database
+from backend.xingtu.catalog import CatalogRepository, apply_schema
+from backend.xingtu.database import Database
 
 from scripts.import_course_incremental import import_incremental, leaf_published_coverage
 

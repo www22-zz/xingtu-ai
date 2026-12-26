@@ -13,14 +13,14 @@ from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject, ArrayObject, NumberObject
 from docx import Document
-from backend.xueya.agent import Agent, grounded_answer, normalize_context, normalize_request
-from backend.xueya.app import create_app
-from backend.xueya.common import AppError, dumps
-from backend.xueya.config import Config
-from backend.xueya.learning import SOURCES, QUESTIONS, today, route_task, valid_date
-from backend.xueya.parse_worker import parse_artifact
-from backend.xueya.provider import DeepSeekProvider
-from backend.xueya.rag import extract_chunks, parse_document, retrieve, sanitize_sources
+from backend.xingtu.agent import Agent, grounded_answer, normalize_context, normalize_request
+from backend.xingtu.app import create_app
+from backend.xingtu.common import AppError, dumps
+from backend.xingtu.config import Config
+from backend.xingtu.learning import SOURCES, QUESTIONS, today, route_task, valid_date
+from backend.xingtu.parse_worker import parse_artifact
+from backend.xingtu.provider import DeepSeekProvider
+from backend.xingtu.rag import extract_chunks, parse_document, retrieve, sanitize_sources
 from conftest import live_server
 
 
@@ -182,7 +182,7 @@ def test_http_static_allowlist_private_files_origin_and_input_errors(client):
     for path in ("/css/styles.css", "/js/app.js", "/shared/learning.js", "/shared/agent/context.js", "/assets/mark.svg"):
         assert client.get(path).status_code == 200
         assert client.head(path).status_code == 200
-    for path in ("/.env", "/.git/config", "/backend/xueya/app.py", "/README.md", "/docs/requirements.md", "/.xueya-data/workspace.sqlite", "/shared/contracts/platform.js"):
+    for path in ("/.env", "/.git/config", "/backend/xingtu/app.py", "/README.md", "/docs/requirements.md", "/.xingtu-data/workspace.sqlite", "/shared/contracts/platform.js"):
         assert client.get(path).status_code == 404
     assert client.get("/api/platform/bootstrap", headers={"Origin": "https://evil.example"}).status_code == 403
     assert client.put("/api/platform/workspace", json={}).status_code == 403

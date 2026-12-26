@@ -4,16 +4,16 @@ from pathlib import Path
 
 import pytest
 
-from backend.xueya.catalog import CatalogRepository, apply_schema
-from backend.xueya.common import AppError
-from backend.xueya.database import Database
-from backend.xueya.question_audit import (
+from backend.xingtu.catalog import CatalogRepository, apply_schema
+from backend.xingtu.common import AppError
+from backend.xingtu.database import Database
+from backend.xingtu.question_audit import (
     audit_payload, deterministic_check, structural_check,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-LEGACY = ROOT / 'backend' / 'xueya' / 'data' / 'redesign' / 'audit' / 'legacy-v1' / 'original-exam408-generated.json'
-CURRENT = ROOT / 'backend' / 'xueya' / 'data' / 'redesign' / 'exam408-generated.json'
+LEGACY = ROOT / 'backend' / 'xingtu' / 'data' / 'redesign' / 'audit' / 'legacy-v1' / 'original-exam408-generated.json'
+CURRENT = ROOT / 'backend' / 'xingtu' / 'data' / 'redesign' / 'exam408-generated.json'
 KNOWN = ('ai408-ds-s001', 'ai408-ds-s018', 'ai408-ds-s027')
 
 

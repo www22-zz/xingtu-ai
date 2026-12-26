@@ -12,7 +12,7 @@
 .cg-star-root .cg-star-root-title{fill:#ffe09a;font-size:21px;font-weight:700}
 .cg-star-rail{fill:none;stroke:url(#cg-rail);stroke-width:1.8;filter:drop-shadow(0 0 4px #38bdf85a)}
 .cg-star-flow{fill:none;stroke:#ffe7a1;stroke-width:2;stroke-dasharray:3 240;animation:cg-stream 8s linear infinite}
-.cg-star-map{cursor:var(--xueya-default-cursor,default)}
+.cg-star-map{cursor:var(--xingtu-default-cursor,default)}
 .cg-star-map.cg-panning{cursor:grabbing}
 .cg-chapter,.cg-leaf,.cg-theme{cursor:pointer;outline:none}
 .cg-chapter rect,.cg-leaf rect{fill:#101827;stroke:#27364b;stroke-width:1}

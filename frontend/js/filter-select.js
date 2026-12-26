@@ -11,7 +11,7 @@
       active = null;
     }
     function enhance(select) {
-      if (window.XueyaWorkspaceAppearance.isOriginal() || enhanced.has(select) || select.multiple || select.size > 1) return;
+      if (window.XingtuWorkspaceAppearance.isOriginal() || enhanced.has(select) || select.multiple || select.size > 1) return;
       const previous = {tabindex: select.getAttribute('tabindex'), ariaHidden: select.getAttribute('aria-hidden')};
       const wrapper = document.createElement('span');
       wrapper.className = 'practice-select'+(select.classList.contains('form-field')?' form-field':'');
@@ -76,7 +76,7 @@
         (select.closest('dialog') || document.body).append(menu);
         if(topLayer)menu.showPopover();
         // The newly opened list goes above older popovers, including the cursor.
-        document.dispatchEvent(new Event('xueya:overlay-open'));
+        document.dispatchEvent(new Event('xingtu:overlay-open'));
         const options = Array.from(select.options);
         let index = Math.max(0, select.selectedIndex);
         const items = options.map((option, i) => {
@@ -160,7 +160,7 @@
     }
     function scan() {
       if (active && !active.select.isConnected) close();
-      if(window.XueyaWorkspaceAppearance.isOriginal()){
+      if(window.XingtuWorkspaceAppearance.isOriginal()){
         close();
         document.querySelectorAll('.practice-select select').forEach(select=>enhanced.get(select)?.());
         return;

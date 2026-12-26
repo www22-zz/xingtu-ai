@@ -16,8 +16,8 @@ for key in ('DEEPSEEK_API_KEY', 'RAG_OCR_API_KEY', 'RAG_EMBEDDING_API_KEY', 'RAG
 
 import uvicorn
 from playwright.sync_api import sync_playwright, expect
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT/'test-results/repair-learning-space'
@@ -30,7 +30,7 @@ class Model:
         self.calls += 1
         await asyncio.sleep(.2)
         if '拆解可执行任务' in messages[0]['content']:
-            from backend.xueya.practice_catalog import exam_bank
+            from backend.xingtu.practice_catalog import exam_bank
             question=next(q for q in exam_bank()['questions'] if q['subject']=='操作系统')
             value = {'explanation': '先理解进程状态，再完成回忆练习。', 'tasks': [
                 {'title': '理解进程状态转换', 'subject': '操作系统', 'minutes': 30},
@@ -59,7 +59,7 @@ class Model:
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='xueya-repair-browser-') as directory:
+    with tempfile.TemporaryDirectory(prefix='xingtu-repair-browser-') as directory:
         model = Model()
         app = create_app(Config(root=ROOT, data_dir=Path(directory), api_key='controlled', auto_import_demo=False,
                                 preserve_legacy_data=True), provider=model)
@@ -145,7 +145,7 @@ def main():
                 resource=page.locator('.plan-task-row a[href^="#space/practice/exam408/"]').first
                 href=resource.get_attribute('href');assert href
                 question_id=href.rsplit('/',1)[-1]
-                from backend.xueya.practice_catalog import exam_bank
+                from backend.xingtu.practice_catalog import exam_bank
                 expected_question=next(q for q in exam_bank()['questions'] if q['id']==question_id)
                 resource.click();expect(page.locator('.practice-detail h2')).to_have_text(expected_question['title'])
                 page.reload();expect(page.locator('.practice-detail h2')).to_have_text(expected_question['title'])
@@ -171,7 +171,7 @@ def main():
                 expect(page.locator('.ai-message').last).to_contain_text('还需要期限或持续天数')
                 assert model.calls==3
                 page.locator('[data-plan-defaults]').last.click()
-                page.wait_for_function("JSON.parse(localStorage.getItem(window.XueyaDataKey('xueya-copilot-workspace-v3'))).courses.some(c=>c.data.messages.some(m=>m.artifacts?.studyPlanning?.status==='queued'))")
+                page.wait_for_function("JSON.parse(localStorage.getItem(window.XingtuDataKey('xingtu-copilot-workspace-v3'))).courses.some(c=>c.data.messages.some(m=>m.artifacts?.studyPlanning?.status==='queued'))")
                 page.reload()
                 card=page.locator('[data-study-plan]').filter(has=page.get_by_role('link',name='查看草稿与采用')).last
                 expect(card).to_be_visible()

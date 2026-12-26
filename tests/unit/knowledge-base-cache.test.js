@@ -10,9 +10,9 @@ function setup() {
   const calls = [];
   const document = { addEventListener() {}, querySelector() { return null; } };
   const window = {
-    XueyaRich: { escape: value => String(value ?? '') },
-    XueyaPlatform: { token: 'token-a', available: true },
-    XueyaDataKey: key => key,
+    XingtuRich: { escape: value => String(value ?? '') },
+    XingtuPlatform: { token: 'token-a', available: true },
+    XingtuDataKey: key => key,
     addEventListener() {},
     dispatchEvent() {}
   };
@@ -30,7 +30,7 @@ function setup() {
     setTimeout, clearTimeout, console
   };
   vm.runInNewContext(script, context);
-  const ui = window.XueyaKnowledgeBase.create({
+  const ui = window.XingtuKnowledgeBase.create({
     state: { view: 'knowledge', courseId: 'course-a', sessionId: 's1', selectedDocuments: [], sessions: [], documents: [] },
     store: { courses: [], adoptCourse: () => true, switchCourse: () => true, persist: () => true },
     toast() {}, render() {}

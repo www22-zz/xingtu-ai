@@ -9,7 +9,7 @@ if (-not (Test-Path -LiteralPath '.venv/Scripts/python.exe')) {
 }
 & '.venv/Scripts/python.exe' -m pip install -r requirements.lock
 if ($LASTEXITCODE -ne 0) { throw 'Python 依赖安装失败。' }
-& '.venv/Scripts/python.exe' -m backend.xueya.cli doctor
+& '.venv/Scripts/python.exe' -m backend.xingtu.cli doctor
 if ($LASTEXITCODE -ne 0) { throw '环境检查失败。' }
-& '.venv/Scripts/python.exe' -m backend.xueya.server
+& '.venv/Scripts/python.exe' -m backend.xingtu.server
 if ($LASTEXITCODE -ne 0) { throw '服务启动失败。' }

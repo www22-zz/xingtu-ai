@@ -6,15 +6,15 @@ from collections import Counter
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
 
 
 @pytest.fixture(autouse=True)
 def controlled_legacy_compatibility(monkeypatch):
     """Exercise the retained legacy engine explicitly; production defaults off."""
     import functools
-    from backend.xueya import practice_generation
+    from backend.xingtu import practice_generation
     original = practice_generation.PracticeGeneration
     monkeypatch.setattr(practice_generation,'PracticeGeneration',functools.partial(original,legacy_enabled=True))
 
@@ -78,7 +78,7 @@ def upload(client, headers, material=MATERIAL, name='生物学.md'):
 
 
 def token(client):
-    return {'X-Xueya-Token': client.get('/api/platform/bootstrap').json()['token']}
+    return {'X-Xingtu-Token': client.get('/api/platform/bootstrap').json()['token']}
 
 
 def test_upload_generates_100_hot_and_100_basic_and_can_answer(tmp_path):
@@ -196,7 +196,7 @@ def test_cancel_queued_work_never_calls_model(tmp_path):
         uploaded = upload(client, headers)
         scope = app.state.platform.scope('course-default')
         doc = app.state.rag.document(scope, uploaded['documentId'])
-        from backend.xueya.rag_parse import parse_structured
+        from backend.xingtu.rag_parse import parse_structured
         # Parse through the normal publisher, with the queue intentionally stopped.
         parsed = parse_structured(MATERIAL.encode(), 'md')
         app.state.rag._publish(scope, doc, parsed)

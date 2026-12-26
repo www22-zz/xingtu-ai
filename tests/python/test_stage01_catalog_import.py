@@ -1,12 +1,12 @@
 """Stage 01 · idempotent catalog import on a synthetic legacy data dir."""
 import json
 
-from backend.xueya.account_scope import account_owner
-from backend.xueya.catalog import apply_schema
-from backend.xueya.catalog_import import import_catalog
-from backend.xueya.common import Scope, dumps, utc_now
-from backend.xueya.database import Database
-from backend.xueya.repository import Repository
+from backend.xingtu.account_scope import account_owner
+from backend.xingtu.catalog import apply_schema
+from backend.xingtu.catalog_import import import_catalog
+from backend.xingtu.common import Scope, dumps, utc_now
+from backend.xingtu.database import Database
+from backend.xingtu.repository import Repository
 
 
 def seed(tmp_path):

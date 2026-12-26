@@ -11,11 +11,11 @@ from fastapi.testclient import TestClient
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend.xueya.account_scope import account_owner  # noqa: E402
-from backend.xueya.app import create_app  # noqa: E402
-from backend.xueya.companion_api import install_companion  # noqa: E402
-from backend.xueya.companion_knowledge import KNOWN_ROUTES, GuideKnowledge  # noqa: E402
-from backend.xueya.config import Config  # noqa: E402
+from backend.xingtu.account_scope import account_owner  # noqa: E402
+from backend.xingtu.app import create_app  # noqa: E402
+from backend.xingtu.companion_api import install_companion  # noqa: E402
+from backend.xingtu.companion_knowledge import KNOWN_ROUTES, GuideKnowledge  # noqa: E402
+from backend.xingtu.config import Config  # noqa: E402
 from tests_python.test_companion_knowledge import (  # noqa: E402
     FAKE_IDENTITY,
     _fake_vector,
@@ -99,7 +99,7 @@ def client_for(app):
 
 def chat(client, token, question, history=None):
     return client.post("/api/learning/space/companion/chat",
-                       headers={"x-xueya-token": token},
+                       headers={"x-xingtu-token": token},
                        json={"question": question, "history": history or [], "courseId": "course-default"})
 
 
@@ -107,7 +107,7 @@ def login_account(client, username, *, register=False):
     response = client.post("/api/account/" + ("register" if register else "login"),
                            json={"username": username, "password": "Fixture123", "confirmPassword": "Fixture123"})
     assert response.status_code == 200, response.text
-    return {"x-xueya-token": client.get("/api/platform/bootstrap").json()["token"]}
+    return {"x-xingtu-token": client.get("/api/platform/bootstrap").json()["token"]}
 
 
 def provider_history(messages):
@@ -203,7 +203,7 @@ def test_endpoint_requires_token_and_valid_question(tmp_path):
 def test_guide_endpoint_reports_manifest(tmp_path):
     app = make_app(tmp_path)
     with client_for(app) as client:
-        response = client.get("/api/learning/space/companion/guide", headers={"x-xueya-token": app.state.token})
+        response = client.get("/api/learning/space/companion/guide", headers={"x-xingtu-token": app.state.token})
         assert response.status_code == 200
         guide = response.json()["guide"]
         assert guide["installed"] is True and guide["loaded"] is True
@@ -226,7 +226,7 @@ def test_long_history_is_accepted_and_bounded_identically_for_chat_and_stream(tm
         payload = {"question": "今天天气怎么样", "history": history, "courseId": "course-default"}
         raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         assert len(raw) > 65536, "the request must exceed the old 64KB companion limit"
-        headers = {"x-xueya-token": token, "content-type": "application/json"}
+        headers = {"x-xingtu-token": token, "content-type": "application/json"}
 
         response = client.post("/api/learning/space/companion/chat", headers=headers, content=raw)
         assert response.status_code == 200, response.text

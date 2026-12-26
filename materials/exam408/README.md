@@ -22,9 +22,9 @@
 - backend/agent/exam408_cases.py：14道完整考点变式综合及分步评分。
 - backend/agent/exam408_authored.py：33道组成单选、36道四科原创综合；其余复用项目已有原创题和算法题。
 - backend/agent/exam408_topics.py：四科25章及细分点的显式归类。
-- backend/xueya/data/exam408_selection.json：仅来源、年份、题号、知识点元数据，无外部题干。
-- backend/xueya/data/exam408_sources.json：2009–2025年题卷与整理解析地址。
-- backend/xueya/data/exam408_bank.json：可直接加载的固定300题。
+- backend/xingtu/data/exam408_selection.json：仅来源、年份、题号、知识点元数据，无外部题干。
+- backend/xingtu/data/exam408_sources.json：2009–2025年题卷与整理解析地址。
+- backend/xingtu/data/exam408_bank.json：可直接加载的固定300题。
 
 在仓库根目录运行：
 

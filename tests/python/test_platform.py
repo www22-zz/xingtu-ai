@@ -8,13 +8,13 @@ import time
 from contextlib import closing
 from pathlib import Path
 import pytest
-from backend.xueya.actions import ActionAuthority
-from backend.xueya.backup import create_backup, restore_backup
-from backend.xueya.common import AppError, Scope, dumps
-from backend.xueya.database import Database
-from backend.xueya.learning import SOURCES, build_plan, memory_cards, wrong_questions
-from backend.xueya.maintenance import apply as apply_maintenance, plan as maintenance_plan
-from backend.xueya.platform import Platform
+from backend.xingtu.actions import ActionAuthority
+from backend.xingtu.backup import create_backup, restore_backup
+from backend.xingtu.common import AppError, Scope, dumps
+from backend.xingtu.database import Database
+from backend.xingtu.learning import SOURCES, build_plan, memory_cards, wrong_questions
+from backend.xingtu.maintenance import apply as apply_maintenance, plan as maintenance_plan
+from backend.xingtu.platform import Platform
 
 
 def test_node_v3_snapshot_and_confirmations_are_compatible(tmp_path):

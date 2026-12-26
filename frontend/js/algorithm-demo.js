@@ -60,5 +60,5 @@
     }
     render();
   }
-  window.XueyaAlgorithmDemo={mount,trace};
+  window.XingtuAlgorithmDemo={mount,trace};
 })();

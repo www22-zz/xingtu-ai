@@ -5,7 +5,7 @@
 
   const CN_DATE = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' });
   const todayKey = () => CN_DATE.format(new Date());
-  const escape = value => (window.XueyaRich?.escape ? window.XueyaRich.escape(String(value ?? '')) : String(value ?? ''));
+  const escape = value => (window.XingtuRich?.escape ? window.XingtuRich.escape(String(value ?? '')) : String(value ?? ''));
   const FAVORITES_TTL = 45000;
 
   function create({ state, store, toast, platform }) {
@@ -351,7 +351,7 @@
     document.addEventListener('click', handleClick);
     document.addEventListener('change', handleChange);
     bindFavoritesGlass();
-    document.addEventListener('xueya:favorites-changed', () => {
+    document.addEventListener('xingtu:favorites-changed', () => {
       /* A star was toggled elsewhere (for example in the graph view): re-fetch so
          the count and the list reflect the new favorites. */
       void loadFavorites(true);
@@ -371,5 +371,5 @@
     return { sync };
   }
 
-  window.XueyaSidebarHub = { create };
+  window.XingtuSidebarHub = { create };
 })();

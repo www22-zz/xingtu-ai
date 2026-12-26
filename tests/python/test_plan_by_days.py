@@ -3,10 +3,10 @@ import json
 
 import pytest
 
-from backend.xueya.common import AppError
-from backend.xueya.learning_map import build_tree, mm_bytes, xmind_bytes
-from backend.xueya.space_planning import ConversationPlanning
-from backend.xueya.study_space_service import StudySpaceService
+from backend.xingtu.common import AppError
+from backend.xingtu.learning_map import build_tree, mm_bytes, xmind_bytes
+from backend.xingtu.space_planning import ConversationPlanning
+from backend.xingtu.study_space_service import StudySpaceService
 
 
 def tasks():

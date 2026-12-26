@@ -5,10 +5,10 @@ import json
 import httpx
 import pytest
 
-from backend.xueya.agent import Agent
-from backend.xueya.common import AppError
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.agent import Agent
+from backend.xingtu.common import AppError
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
 
 
 STACK = {
@@ -89,7 +89,7 @@ async def test_web_and_course_sources_share_one_augmented_generation(platform, m
         searched.append(query)
         return {'sources': [dict(web)], 'warnings': []}
 
-    monkeypatch.setattr('backend.xueya.web_search.search_tavily', fake_search)
+    monkeypatch.setattr('backend.xingtu.web_search.search_tavily', fake_search)
     model = RecordingModel('栈遵循后进先出[1]；网页还介绍了栈的实现方式[2]。')
     events = [event async for event in Agent(model, platform).workflow({
         'question': '请联网解释栈的出入规则。', 'documentIds': ['doc-1'], 'webSearch': True,
@@ -277,7 +277,7 @@ async def test_detailed_request_answers_once_in_augmented_mode_without_planner(p
         planned.append(True)
         yield {'type': 'done', 'ok': True, 'answer': 'unused', 'sources': [], 'engine': 'local-workflow'}
 
-    monkeypatch.setattr('backend.xueya.learning_integration.stream_readonly_agent', planner)
+    monkeypatch.setattr('backend.xingtu.learning_integration.stream_readonly_agent', planner)
     model = RecordingModel('栈可以用数组实现：连续空间保存元素，并从栈顶插入删除[1]。')
     final = [event async for event in Agent(model, platform).workflow({
         'question': '请根据资料详细分析栈的实现代码。', 'documentIds': ['doc-1'],

@@ -4,7 +4,7 @@
 
 async function read(path,query,signal){
   const response=await fetch('/api/platform/knowledge/'+path+'?'+query,{
-    signal,headers:{'X-Xueya-Token':root.XueyaPlatform.token}
+    signal,headers:{'X-Xingtu-Token':root.XingtuPlatform.token}
   });
   const result=await response.json();
   if(!response.ok||!result.ok)throw new Error('无法读取资料，请刷新后重试。');
@@ -15,7 +15,7 @@ async function open({scope,strictSources=false,onApply,startsNewChat=false,escap
   if(document.querySelector('#libraryChatScope'))return;
   const opener=document.activeElement;
   const controller=new AbortController();
-  const hasRemoteScope=Boolean(root.XueyaPlatform?.personalLibraryScope&&root.XueyaPlatform?.token);
+  const hasRemoteScope=Boolean(root.XingtuPlatform?.personalLibraryScope&&root.XingtuPlatform?.token);
   const initialMode=hasRemoteScope&&(scope?.mode==='libraries'||scope?.mode==='files')?scope.mode:'auto';
   const dialog=document.createElement('dialog');
   dialog.id='libraryChatScope';
@@ -164,5 +164,5 @@ async function open({scope,strictSources=false,onApply,startsNewChat=false,escap
   if(!controller.signal.aborted)draw();
 }
 
-root.XueyaLibraryChatScope={open};
+root.XingtuLibraryChatScope={open};
 })(window);

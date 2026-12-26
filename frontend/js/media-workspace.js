@@ -1,8 +1,8 @@
 /* G5 media learning: existing platform, explicit paid work and real recall only. */
 (() => {
   'use strict';
-  window.XueyaMediaWorkspace = {create({state, toast}) {
-    const e = window.XueyaRich.escape, uid = () => crypto.randomUUID();
+  window.XingtuMediaWorkspace = {create({state, toast}) {
+    const e = window.XingtuRich.escape, uid = () => crypto.randomUUID();
     let course = '', data, dialog, referenceDialog, busy = false, epoch = 0, activeRun, player, timer, recordingTimer, recorder, recordingStream, discard = false;
     let studioTab = 'audio';
     const openRunGroups = new Set();
@@ -12,7 +12,7 @@
     const labels = {prepare:'录音分段',transcribe:'片段转写',video:'采样画面分析','video-summary':'视频研读',queued:'等待处理',running:'处理中',completed:'已完成',unknown:'结果不明，需核对',cancelled:'已取消',failed:'未发送或处理失败'};
     const statusTone = {queued:'is-active',running:'is-active',completed:'is-ok',unknown:'is-warn',cancelled:'is-muted',failed:'is-err'};
     const errors = {PCM_WAV_REQUIRED:'请使用可解码的音频，系统会自动转换为 16kHz PCM WAV。',INVALID_PCM_WAV:'无法读取完整 PCM WAV；请检查文件或重新导出。',UNSUPPORTED_AUDIO_CONTAINER:'暂不支持该音频格式，请上传 WAV / MP3 / M4A / WebM / AAC / FLAC / OGG。',AUDIO_TRANSCODER_NOT_CONFIGURED:'服务端未安装 ffmpeg，无法在服务端转码该音频。',AUDIO_TRANSCODE_TIMEOUT:'音频转码超时，请尝试分段或压缩后重试。',AUDIO_TRANSCODE_FAILED:'音频解码失败，请确认文件未损坏且包含有效音轨。',AUDIO_TOO_LONG:'当前每个录音最长支持 1 小时，请分成课次上传。',INVALID_MEDIA:'没有可处理的有效媒体文件。',MEDIA_ITEM_NOT_FOUND:'未找到该媒体或任务记录，可能已被删除。',AI_UNAVAILABLE:'上游 AI 服务暂不可用，请检查配置或稍后重试。',API_CONFIRMATION_REQUIRED:'请先确认外部 API 调用。',MEDIA_PROVIDER_NOT_CONFIGURED:'尚未配置对应语音/视频服务；原件仍可保存。',ARTIFACT_CONFLICT:'记录已更新，请刷新后重新核对。',API_CALL_BUDGET_REQUIRED:'调用次数上限不足或无效。',UNKNOWN_OUTCOME_REQUIRES_REVIEW:'请先核对服务商记录，再明确恢复未完成片段。',CONFIGURATION_CHANGED_START_NEW:'服务配置已变化，请新建任务并核对。'};
-    const api = (path, body) => window.XueyaPlatform.learningRequest('media-workspace/'+path, {courseId:course, method:body===undefined?'GET':'POST', body});
+    const api = (path, body) => window.XingtuPlatform.learningRequest('media-workspace/'+path, {courseId:course, method:body===undefined?'GET':'POST', body});
     const videoTasks = {summary:'AI 总结视频','key-points':'提取核心知识点',outline:'生成分时段大纲',
       visuals:'提取公式、代码与图表',qa:'围绕视频问答'};
     Object.assign(errors, {
@@ -73,7 +73,7 @@
     async function blob(path, {platform=false}={}) {
       const bootstrap=await fetch('/api/platform/bootstrap').then(r=>r.json());
       const route=platform?'/api/platform/':'/api/learning/media-workspace/';
-      const response=await fetch(route+path+(path.includes('?')?'&':'?')+'courseId='+encodeURIComponent(course),{headers:{'X-Xueya-Token':bootstrap.token}});
+      const response=await fetch(route+path+(path.includes('?')?'&':'?')+'courseId='+encodeURIComponent(course),{headers:{'X-Xingtu-Token':bootstrap.token}});
       if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(error.error||'无法读取媒体，请刷新核对版本。');}
       return response.blob();
     }
@@ -433,7 +433,7 @@
       return api('prepare',{mediaId:media.content.id,mediaVersion:media.revision,seconds,confirmed:true,operationId:uid()});
     }
     async function waitJob(job) {for(let i=0;i<600;i++){const value=await fetchJob(job.id);if(['failed','cancelled','unknown'].includes(value.status))throw Error('资料处理未完成：'+value.status);if(value.status==='succeeded')return value;await new Promise(r=>setTimeout(r,150));}throw Error('已停止等待，后台结果请到任务中心核对。');}
-    async function fetchJob(id) {const bootstrap=await fetch('/api/platform/bootstrap').then(r=>r.json());return fetch('/api/platform/jobs/status?id='+encodeURIComponent(id),{headers:{'X-Xueya-Token':bootstrap.token}}).then(r=>r.json()).then(v=>v.job);}
+    async function fetchJob(id) {const bootstrap=await fetch('/api/platform/bootstrap').then(r=>r.json());return fetch('/api/platform/jobs/status?id='+encodeURIComponent(id),{headers:{'X-Xingtu-Token':bootstrap.token}}).then(r=>r.json()).then(v=>v.job);}
     async function videoNativeUpload(file) {
       if(!file?.size)throw Error('INVALID_VIDEO_FILE');
       if(file.size>videoLimit())throw Error('VIDEO_TOO_LARGE_FOR_NATIVE');
@@ -588,7 +588,7 @@
           dirty=false;
           const items=parts.map(p=>({id:p.id,text:p.text.value,reviewed:p.check.checked}));
           try {
-            const result=await window.XueyaPlatform.learningRequest('media-workspace/transcript/save',{
+            const result=await window.XingtuPlatform.learningRequest('media-workspace/transcript/save',{
               courseId:reviewCourse,method:'POST',body:{id:row.id,revision:row.revision,items,
                 confirmed:true,autosave:true,operationId:uid()}
             });
@@ -636,7 +636,7 @@
         const resumeSynthesis=videoSynthesisTruncated(c);
         const model=resumeSynthesis?data?.videoTextModel:item.model||c.videoModel||data?.videoModel;
         const message=c.error?runError(c):c.videoProgress||(c.status==='running'?'正在处理视频。':'任务等待处理。');
-        const richHtml=item.text?window.XueyaRich.render(item.text,{allowedUrls:[]}):`<p class="mw-dialog-lead" role="status">${e(message)}</p>`;
+        const richHtml=item.text?window.XingtuRich.render(item.text,{allowedUrls:[]}):`<p class="mw-dialog-lead" role="status">${e(message)}</p>`;
         modal(taskLabel+' · '+(labels[c.status]||c.status),`
           <div class="mw-card-actions">
             ${button('刷新进度','run',row.id)}
@@ -670,7 +670,7 @@
     }
     async function play(index, sequence=false) {
       stop();const row=activeRun,part=row?.content.items[index];if(!part)return;
-      const marker=()=>{try{localStorage.setItem((window.XueyaDataKey||((key)=>key))('xueya-g5-position:'+course+':'+row.id),JSON.stringify({index,at:Date.now(),masteryUpdated:false}));}catch{}};marker();
+      const marker=()=>{try{localStorage.setItem((window.XingtuDataKey||((key)=>key))('xingtu-g5-position:'+course+':'+row.id),JSON.stringify({index,at:Date.now(),masteryUpdated:false}));}catch{}};marker();
       const status=document.querySelector('#g5PlayStatus');
       if(part.kind==='pause'){status.textContent='请闭卷回忆，留白 '+part.pauseSeconds+' 秒。';timer=setTimeout(()=>{if(sequence)void play(index+1,true).catch(err=>toast(err.message));},part.pauseSeconds*1000);return;}
       player.hidden=false;document.querySelector('#g5VideoPlayer').hidden=true;player.src=url(await blob('audio?'+new URLSearchParams({id:row.id,part:part.id})));status.textContent='第 '+(index+1)+' 段：'+(part.text||'原始录音片段');
@@ -718,11 +718,11 @@
       void work(async()=>{
         const editor=dialog?.open && dialog.querySelector('.mw-review');
         if(editor && action==='run') await editor.flushReview();
-        if(action==='source'){const value=await window.XueyaPlatform.learningRequest('search/read?'+new URLSearchParams({kind:'source',id}),{courseId:course});const source=value.source;if(!referenceDialog){referenceDialog=document.createElement('dialog');referenceDialog.id='g5SourceDialog';referenceDialog.className='source-dialog c-dialog mw-dialog';document.body.append(referenceDialog);}referenceDialog.innerHTML=`<div class="dialog-head mw-dialog-head"><strong>${e(source.title||'课程原文')}</strong>${button('关闭原文','source-close')}</div><div class="c-dialog-body mw-dialog-body"><p>${e(source.location||'原文片段')}</p><blockquote>${e(source.quote)}</blockquote><p>这是当前课程服务端重新读取的原文。</p></div>`;referenceDialog.showModal();}if(action==='run')await showRun(await api('result?id='+encodeURIComponent(id)));
+        if(action==='source'){const value=await window.XingtuPlatform.learningRequest('search/read?'+new URLSearchParams({kind:'source',id}),{courseId:course});const source=value.source;if(!referenceDialog){referenceDialog=document.createElement('dialog');referenceDialog.id='g5SourceDialog';referenceDialog.className='source-dialog c-dialog mw-dialog';document.body.append(referenceDialog);}referenceDialog.innerHTML=`<div class="dialog-head mw-dialog-head"><strong>${e(source.title||'课程原文')}</strong>${button('关闭原文','source-close')}</div><div class="c-dialog-body mw-dialog-body"><p>${e(source.location||'原文片段')}</p><blockquote>${e(source.quote)}</blockquote><p>这是当前课程服务端重新读取的原文。</p></div>`;referenceDialog.showModal();}if(action==='run')await showRun(await api('result?id='+encodeURIComponent(id)));
         if(action==='confirm-delete-media'){
           const res=await api('media/delete',{id});
           dialog?.close();
-          window.dispatchEvent(new CustomEvent('xueya:knowledge-changed',{detail:{deletedDocumentIds:res.deletedDocumentIds||[]}}));
+          window.dispatchEvent(new CustomEvent('xingtu:knowledge-changed',{detail:{deletedDocumentIds:res.deletedDocumentIds||[]}}));
           const docCount=(res.deletedDocumentIds||[]).length,runCount=(res.deletedRunIds||[]).length;
           toast(`已删除原件${runCount?`，清理 ${runCount} 条任务记录`:''}${docCount?`，并同步从个人资料库移除 ${docCount} 份关联资料`:''}。`);
         }
@@ -730,7 +730,7 @@
           const ids=JSON.parse(id||'[]');
           const res=await api('run/delete',{ids,deleteDocuments:true});
           dialog?.close();
-          window.dispatchEvent(new CustomEvent('xueya:knowledge-changed',{detail:{deletedDocumentIds:res.deletedDocumentIds||[]}}));
+          window.dispatchEvent(new CustomEvent('xingtu:knowledge-changed',{detail:{deletedDocumentIds:res.deletedDocumentIds||[]}}));
           const docCount=(res.deletedDocumentIds||[]).length;
           toast(`已删除 ${(res.deletedRunIds||[]).length} 条任务记录${docCount?`，并同步从个人资料库移除 ${docCount} 份关联资料`:''}。`);
         }
@@ -748,7 +748,7 @@
         if(action==='resume'){const row=data.runs.find(s=>s.id===id);confirmation(row.content.mode,row,true);}
         if(action==='cancel')await api('cancel',{id});
         if(action==='play')await play(Number(id));
-        if(action==='play-all'){const previous=JSON.parse(localStorage.getItem((window.XueyaDataKey||((key)=>key))('xueya-g5-position:'+course+':'+activeRun.id))||'{}');await play(Number.isInteger(previous.index)?previous.index:0,true);}
+        if(action==='play-all'){const previous=JSON.parse(localStorage.getItem((window.XingtuDataKey||((key)=>key))('xingtu-g5-position:'+course+':'+activeRun.id))||'{}');await play(Number.isInteger(previous.index)?previous.index:0,true);}
         if(action==='seek')await seek(Number(id));
         if(action==='export'){const file=await blob('export?id='+encodeURIComponent(id)),a=document.createElement('a');a.href=url(file);a.download='星途复习音频.zip';a.click();}
         if(action==='import'){
@@ -763,13 +763,13 @@
           const inputs=box?.querySelectorAll('input,textarea')||[];
           inputs.forEach(input=>input.disabled=true);
           try {
-            const result=await api('transcript/import',{id,revision:row.revision,confirmed:true,operationId:row.content.mode==='video-summary'?'video-import-'+row.id+'-'+row.revision:uid()});await waitJob(result.job);await api('transcript/link',{id,revision:row.revision,documentId:result.documentId,confirmed:true});window.dispatchEvent(new CustomEvent('xueya:knowledge-changed',{detail:{importedDocumentId:result.documentId}}));toast(row.content.mode==='video-summary'?'研读结果已存入个人资料库，可用于资料检索和问答。':'转写已导入个人资料库，并关联到原件片段。');
+            const result=await api('transcript/import',{id,revision:row.revision,confirmed:true,operationId:row.content.mode==='video-summary'?'video-import-'+row.id+'-'+row.revision:uid()});await waitJob(result.job);await api('transcript/link',{id,revision:row.revision,documentId:result.documentId,confirmed:true});window.dispatchEvent(new CustomEvent('xingtu:knowledge-changed',{detail:{importedDocumentId:result.documentId}}));toast(row.content.mode==='video-summary'?'研读结果已存入个人资料库，可用于资料检索和问答。':'转写已导入个人资料库，并关联到原件片段。');
           } finally {
             inputs.forEach(input=>input.disabled=false);
           }
         }
         if(action==='original'){const m=data.media.find(m=>m.content.id===id);modal(m.content.name,`<${m.content.kind==='video'?'video':'audio'} id="g5Original" controls style="max-width:100%"></${m.content.kind==='video'?'video':'audio'}>`);document.querySelector('#g5Original').src=url(await blob('library/media-original?'+new URLSearchParams({id,version:m.revision}),{platform:true}));}
-        if(action==='rate'){const card=data.cards.find(c=>c.id===id);await window.XueyaPlatform.learningRequest('reviews/rate',{courseId:course,method:'POST',body:{id,expectedRevision:card.revision,operationId:uid(),rating:Number(el.dataset.rating)}});toast('已记录你明确提交的自评与复习调度。');}
+        if(action==='rate'){const card=data.cards.find(c=>c.id===id);await window.XingtuPlatform.learningRequest('reviews/rate',{courseId:course,method:'POST',body:{id,expectedRevision:card.revision,operationId:uid(),rating:Number(el.dataset.rating)}});toast('已记录你明确提交的自评与复习调度。');}
         if(action==='record'){if(recorder?.state==='recording')throw Error('正在录音，请先停止。');if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('此浏览器无法录音，请上传音频文件。');const requestedEpoch=epoch;recordingStream=await navigator.mediaDevices.getUserMedia({audio:true});if(requestedEpoch!==epoch){recordingStream.getTracks().forEach(t=>t.stop());throw Error('课程已切换，本次没有开始录音。');}const parts=[],recordingEpoch=epoch,ownStream=recordingStream;let size=0;discard=false;recorder=new MediaRecorder(recordingStream);recorder.ondataavailable=event=>{parts.push(event.data);size+=event.data.size;if(size>80*1024*1024)recorder.stop();};recorder.onstop=async event=>{clearTimeout(recordingTimer);ownStream.getTracks().forEach(t=>t.stop());document.querySelector('[data-g5=record-stop]')?.setAttribute('disabled','');document.querySelector('.mw-rec-pane')?.classList.remove('is-recording');while(busy)await new Promise(r=>setTimeout(r,30));if(!discard&&recordingEpoch===epoch)void work(async()=>{const file=new File(parts,'课堂录音.webm',{type:event.target.mimeType});await upload(file);toast('录音已保存，正在免费分段。');});};recorder.start(1000);recordingTimer=setTimeout(()=>recorder.state==='recording'&&recorder.stop(),3600000);document.querySelector('[data-g5=record-stop]').disabled=false;document.querySelector('.mw-rec-pane')?.classList.add('is-recording');document.querySelector('#g5Recording').textContent='正在录音；停止后仅保存和分段，不进行付费识别。';}
         if(action==='record-stop'&&recorder?.state==='recording')recorder.stop();
       });

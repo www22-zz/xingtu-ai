@@ -6,7 +6,7 @@ routes: ["#space/overview", "#space/ask", "#space/knowledge", "#space/practice",
 
 # 常见问题 FAQ
 
-> 汇总使用学涯 Copilot 时最常见的问题、原因与解决方式。问题按「启动与模型」「问答与来源」「资料与检索」「练习与记录」「计划与分析」「账号与数据」分组。
+> 汇总使用星途 Copilot 时最常见的问题、原因与解决方式。问题按「启动与模型」「问答与来源」「资料与检索」「练习与记录」「计划与分析」「账号与数据」分组。
 
 ## 功能名与作用
 
@@ -18,7 +18,7 @@ FAQ 用于快速自救：先在这里找现象，再按提示检查配置或进�
 
 ## 进入路径
 
-- 直接阅读本页；也可以在右下角问小涯「为什么回答未完成」「资料怎么上传」等，它会检索本目录文档回答。
+- 直接阅读本页；也可以在右下角问小星「为什么回答未完成」「资料怎么上传」等，它会检索本目录文档回答。
 
 ## 操作步骤
 
@@ -69,7 +69,7 @@ FAQ 用于快速自救：先在这里找现象，再按提示检查配置或进�
 ### 账号与数据
 
 - 问：要不要登录？答：默认单机单用户不需要；在系统设置中启用团队账号后需要登录，资料与记录按账号隔离。
-- 问：数据会丢吗？答：数据保存在本机 `.xueya-data`；不要手工删除。定期用顶部「导出记录」导出 JSON 备份，或复制整个数据目录。
+- 问：数据会丢吗？答：数据保存在本机 `.xingtu-data`；不要手工删除。定期用顶部「导出记录」导出 JSON 备份，或复制整个数据目录。
 - 问：密钥会出现在页面或回答里吗？答：不会；密钥只在本机环境配置中读取，接口与页面都不会回传。
 - 问：换浏览器后记录不见了？答：界面草稿与离线队列存在浏览器本地；服务端记录仍在新浏览器登录后读取。
 
@@ -80,4 +80,4 @@ FAQ 用于快速自救：先在这里找现象，再按提示检查配置或进�
 
 ## 代码依据
 
-- 行为以各模块文档与代码为准：`backend/xueya/agent.py`、`qa_policy.py`、`chat_attachments.py`、`knowledge_base.py`、`rag_service.py`、`practice_api.py`、`practice_analysis.py`、`companion_api.py`、`companion_knowledge.py`、`config.py`；前端 `frontend/js/app.js`。
+- 行为以各模块文档与代码为准：`backend/xingtu/agent.py`、`qa_policy.py`、`chat_attachments.py`、`knowledge_base.py`、`rag_service.py`、`practice_api.py`、`practice_analysis.py`、`companion_api.py`、`companion_knowledge.py`、`config.py`；前端 `frontend/js/app.js`。

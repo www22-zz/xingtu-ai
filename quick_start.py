@@ -18,7 +18,7 @@ def configure_local_delivery():
     """Use this checkout's restored delivery without rewriting the private .env."""
     # When the primary workspace DB exists, keep it and full .env credentials
     # (including RAG embedding) unless delivery snapshot mode is explicitly requested.
-    if (ROOT / '.xueya-data/workspace.sqlite').is_file() and os.environ.get('XUEYA_USE_DELIVERY_DB') != '1':
+    if (ROOT / '.xingtu-data/workspace.sqlite').is_file() and os.environ.get('XINGTU_USE_DELIVERY_DB') != '1':
         return
     data = ROOT / '.tmp/delivery/db'
     if not (data / 'workspace.sqlite').is_file():
@@ -26,11 +26,11 @@ def configure_local_delivery():
     temporary = ROOT / '.tmp/temp'
     temporary.mkdir(parents=True, exist_ok=True)
     os.environ.update({
-        'XUEYA_DATA_DIR': str(data.resolve()),
+        'XINGTU_DATA_DIR': str(data.resolve()),
         'TEMP': str(temporary.resolve()), 'TMP': str(temporary.resolve()),
-        'XUEYA_CATALOG_ENABLED': '1',
-        'XUEYA_AUTO_IMPORT_STACK': '0', 'XUEYA_AUTO_IMPORT_CORPUS': '0',
-        'XUEYA_AUTO_IMPORT_DEMO': '0', 'XUEYA_SHARED_EMBEDDING': '0',
+        'XINGTU_CATALOG_ENABLED': '1',
+        'XINGTU_AUTO_IMPORT_STACK': '0', 'XINGTU_AUTO_IMPORT_CORPUS': '0',
+        'XINGTU_AUTO_IMPORT_DEMO': '0', 'XINGTU_SHARED_EMBEDDING': '0',
     })
     # Allow chat to load MIMO_API_KEY from .env. Keep auxiliary credentials disabled.
     for key in ('MIMO_AUDIO_API_KEY', 'MIMO_IMAGE_API_KEY',
@@ -66,7 +66,7 @@ def save_target(url, *args, **kwargs):
         raise RuntimeError('启动地址必须是本机 HTTP 服务')
     query = dict(parse_qsl(parts.query))
     query['theme'] = 'dark'
-    state = ROOT / '.xueya-data'
+    state = ROOT / '.xingtu-data'
     state.mkdir(parents=True, exist_ok=True)
     (state / 'launch-url.txt').write_text(urlunsplit(parts._replace(query=urlencode(query))), encoding='ascii')
     return True
@@ -75,7 +75,7 @@ def save_target(url, *args, **kwargs):
 def main():
     os.chdir(ROOT)
     configure_local_delivery()
-    print('学涯启动器：默认浏览器 / 深色界面', flush=True)
+    print('星途启动器：默认浏览器 / 深色界面', flush=True)
     mode = sys.argv[1] if len(sys.argv) > 1 else '--prepare'
     if mode == '--prepare':
         original = launch.webbrowser.open
@@ -87,7 +87,7 @@ def main():
         return
     if mode != '--verify':
         raise RuntimeError('未知启动参数')
-    from backend.xueya.config import load_config
+    from backend.xingtu.config import load_config
     config = load_config()
     identity = json.loads((config.data_dir / 'server.json').read_text(encoding='utf-8'))
     base = 'http://127.0.0.1:' + str(int(identity['port']))
@@ -127,7 +127,7 @@ def run():
 
 
 if __name__ == '__main__':
-    directory = ROOT / '.xueya-data'
+    directory = ROOT / '.xingtu-data'
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / 'quick-start.log').open('a', encoding='utf-8') as log:
         log.write('\n=== ' + datetime.now().isoformat() + ' ===\n')

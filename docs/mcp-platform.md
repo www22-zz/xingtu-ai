@@ -5,7 +5,7 @@
 ## 入口
 
 ```python
-from backend.xueya.mcp_core import open_session, platform_registry
+from backend.xingtu.mcp_core import open_session, platform_registry
 
 scope = platform.scope("course-default")  # 只能来自可信宿主
 async with open_session(platform_registry(platform, scope)) as session:
@@ -66,7 +66,7 @@ async with open_session(platform_registry(platform, scope)) as session:
 ## 验证与交接
 
 ```powershell
-.venv/Scripts/python.exe -m backend.xueya.mcp_server --check
+.venv/Scripts/python.exe -m backend.xingtu.mcp_server --check
 .venv/Scripts/python.exe -m pytest -q tests/python/test_mcp.py
 ```
 

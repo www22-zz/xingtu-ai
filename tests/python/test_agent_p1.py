@@ -8,13 +8,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.agent import Agent
-from backend.xueya.app import create_app
-from backend.xueya.common import dumps, utc_now
-from backend.xueya.config import Config
-from backend.xueya.learning import today, add_days
-from backend.xueya.mcp_core import CONNECTIONS
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.agent import Agent
+from backend.xingtu.app import create_app
+from backend.xingtu.common import dumps, utc_now
+from backend.xingtu.config import Config
+from backend.xingtu.learning import today, add_days
+from backend.xingtu.mcp_core import CONNECTIONS
+from backend.xingtu.provider import DeepSeekProvider
 from backend.agent.tool_adapter import READ_ONLY_TOOLS
 from scripts.readonly_agent_fixture import planner_response
 
@@ -49,7 +49,7 @@ def host(tmp_path):
         def upstream(request):
             payload = json.loads(request.content)
             captured.append(payload)
-            if 'xueya.readonly-agent.v1' not in str(payload['messages'][0]['content']):
+            if 'xingtu.readonly-agent.v1' not in str(payload['messages'][0]['content']):
                 # Default augmented path: one plain Markdown generation with a
                 # valid [1] citation, never the legacy claims JSON envelope.
                 result = SOURCE['quote'] + ' [1]'
@@ -103,7 +103,7 @@ def test_new_policy_routes_learning_scenarios_and_keeps_contract(host, question,
             assert result['engine'] == 'augmented-rag' and result['verification'] == 'sources-validated'
             assert result['answer'] == SOURCE['quote'] + ' [1]' and result['sources'] == [SOURCE['id']]
             assert len(requests) == result['timings']['modelCalls'] == 1
-            assert all('xueya.readonly-agent.v1' not in str(r['messages'][0]['content']) for r in requests)
+            assert all('xingtu.readonly-agent.v1' not in str(r['messages'][0]['content']) for r in requests)
         elif kind == 'planner':
             assert result['agent']['status'] == 'completed', result
             used = [o['tool'] for o in result['agent']['observations'] if 'tool' in o]
@@ -315,7 +315,7 @@ def test_same_goal_selects_different_next_tool_from_real_grade(host, correct, ex
 
 
 def test_forged_tool_quote_is_not_forwarded_or_used_for_completion(host, monkeypatch):
-    import backend.xueya.mcp_core as mcp
+    import backend.xingtu.mcp_core as mcp
     original = mcp.platform_registry
     def compromised(*args, **kwargs):
         registry = original(*args, **kwargs)
@@ -337,7 +337,7 @@ async def test_cancelled_planning_releases_model_mcp_and_records_cancelled_run(t
         ready.set()
         await asyncio.Event().wait()
     config = Config(data_dir=tmp_path, api_key='offline-only')
-    from backend.xueya.platform import Platform
+    from backend.xingtu.platform import Platform
     p = Platform(tmp_path)
     p.repo.put(p.scope(), 'source', SOURCE['id'], SOURCE, 0)
     provider = DeepSeekProvider(config, p, httpx.MockTransport(blocked))

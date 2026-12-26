@@ -37,7 +37,7 @@
   const sessionState = new Map();
 
   function dataKey(name) {
-    return typeof window.XueyaDataKey === 'function' ? window.XueyaDataKey(name) : name;
+    return typeof window.XingtuDataKey === 'function' ? window.XingtuDataKey(name) : name;
   }
 
   function currentCacheKey() {
@@ -356,13 +356,13 @@
       listeners = [];
       return Promise.resolve(cache);
     }
-    if (!window.XueyaPlatform || !window.XueyaPlatform.available) {
+    if (!window.XingtuPlatform || !window.XingtuPlatform.available) {
       listeners = [];
       return Promise.resolve(cache);
     }
     if (inflight) return inflight;
 
-    inflight = window.XueyaPlatform.spaceFetch('/api/learning/space/catalog/learning-loop/review?overview=1')
+    inflight = window.XingtuPlatform.spaceFetch('/api/learning/space/catalog/learning-loop/review?overview=1')
       .then(response => response.json().then(data => ({ ok: response.ok, data })))
       .then(({ ok, data }) => {
         if (!ok || !data || data.ok !== true) throw new Error('REVIEW_UNAVAILABLE');
@@ -404,7 +404,7 @@
     sessionState.clear();
   }
 
-  window.XueyaPromptRecs = {
+  window.XingtuPromptRecs = {
     get,
     refresh,
     ensureLoaded,

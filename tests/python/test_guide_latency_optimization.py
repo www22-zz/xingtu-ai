@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from backend.xueya.companion_knowledge import (  # noqa: E402
+from backend.xingtu.companion_knowledge import (  # noqa: E402
     GuideKnowledge,
     gate_query,
     guide_query,

@@ -4,7 +4,7 @@ const L=require('../../shared/learning.js');
 const read=relative=>JSON.parse(fs.readFileSync(path.resolve(__dirname,'../..',relative),'utf8'));
 
 test('Python public course fixture matches the browser course exactly',()=>{
-  const fixture=read('backend/xueya/data/course.json');
+  const fixture=read('backend/xingtu/data/course.json');
   assert.deepEqual(fixture.sources,L.sources);
   assert.deepEqual(fixture.questions,L.questions);
 });

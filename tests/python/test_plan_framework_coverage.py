@@ -1,5 +1,5 @@
-from backend.xueya.material_learning import MaterialLearning
-from backend.xueya.study_space_service import StudySpaceService
+from backend.xingtu.material_learning import MaterialLearning
+from backend.xingtu.study_space_service import StudySpaceService
 
 
 def test_material_framework_discloses_unrepresented_phases_and_task_splits(platform):

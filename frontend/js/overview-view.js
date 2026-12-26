@@ -1,11 +1,11 @@
-/* Xueya Copilot - Welcome & Workspace Navigator Overview (Stitch Screen 4) */
+/* Xingtu Copilot - Welcome & Workspace Navigator Overview (Stitch Screen 4) */
 (() => {
   'use strict';
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   function getOverviewPrompts(state) {
-    if (window.XueyaPromptRecs && typeof window.XueyaPromptRecs.get === 'function') {
-      return window.XueyaPromptRecs.get(state, { count: 3, sessionKey: 'overview' }).items;
+    if (window.XingtuPromptRecs && typeof window.XingtuPromptRecs.get === 'function') {
+      return window.XingtuPromptRecs.get(state, { count: 3, sessionKey: 'overview' }).items;
     }
     return [
       { tag: '数据结构', text: '二叉搜索树查找复杂度为什么是 O(log n)？' },
@@ -53,7 +53,7 @@
             </div>
             
             <h1 class="font-display-lg text-2xl sm:text-3xl text-on-surface tracking-tight font-bold mt-1">
-              ${greetingTime}，<span class="bg-gradient-to-r from-primary to-tertiary bg-clip-text text-transparent">${escape(window.XueyaAccountId||'同学')}</span>，今天想点亮哪个知识点？
+              ${greetingTime}，<span class="bg-gradient-to-r from-primary to-tertiary bg-clip-text text-transparent">${escape(window.XingtuAccountId||'同学')}</span>，今天想点亮哪个知识点？
             </h1>
             <p class="font-body-md text-sm text-on-surface-variant">
               结合资料、知识点练习与计划安排学习。
@@ -67,7 +67,7 @@
               <div class="ov-heatmap-tabs" role="tablist" aria-label="活动筛选">
                 <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false">
                   <defs>
-                    <filter id="xueya-ov-hm-gooey" x="-30%" y="-60%" width="160%" height="220%">
+                    <filter id="xingtu-ov-hm-gooey" x="-30%" y="-60%" width="160%" height="220%">
                       <feGaussianBlur in="SourceGraphic" stdDeviation="3.8" result="blur"></feGaussianBlur>
                       <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix>
                       <feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite>
@@ -284,7 +284,7 @@
     function askFromOverview(prompt) {
       const question = String(prompt == null ? '' : prompt).trim();
       if (!question) return false;
-      if (typeof window.XueyaOpenAsk === 'function') return window.XueyaOpenAsk(question);
+      if (typeof window.XingtuOpenAsk === 'function') return window.XingtuOpenAsk(question);
       navigate('#space/ask');
       setTimeout(() => {
         if (typeof ask === 'function') ask(question);
@@ -300,8 +300,8 @@
         if (!btn) return;
         askFromOverview(btn.getAttribute('data-prompt'));
       });
-      if (window.XueyaPromptRecs && typeof window.XueyaPromptRecs.ensureLoaded === 'function') {
-        window.XueyaPromptRecs.ensureLoaded(() => {
+      if (window.XingtuPromptRecs && typeof window.XingtuPromptRecs.ensureLoaded === 'function') {
+        window.XingtuPromptRecs.ensureLoaded(() => {
           if (!chipBox.isConnected) return;
           chipBox.innerHTML = renderOverviewChips(getOverviewPrompts(ctx.state));
         });
@@ -437,10 +437,10 @@
         const metaEl = hmBox.querySelector('[data-hm-meta="' + scene + '"]');
         const noteEl = hmBox.querySelector('[data-hm-note="' + scene + '"]');
         renderCells(gridEl, placeholderDays(98));
-        if (!window.XueyaPlatform?.available) return;
+        if (!window.XingtuPlatform?.available) return;
         try {
           const tz = new Date().getTimezoneOffset();
-          const res = await window.XueyaPlatform.spaceFetch('/api/learning/space/catalog/activity?scene=' + encodeURIComponent(scene) + '&days=98&tzOffsetMinutes=' + tz);
+          const res = await window.XingtuPlatform.spaceFetch('/api/learning/space/catalog/activity?scene=' + encodeURIComponent(scene) + '&days=98&tzOffsetMinutes=' + tz);
           const data = await res.json();
           if (!hmBox.isConnected) return;
           cache[scene] = data;
@@ -473,13 +473,13 @@
         labelEl.textContent = ready ? 'AI 引擎已就绪' : '本地模式（未配置外部模型）';
         engineBadge.classList.toggle('opacity-75', !ready);
       };
-      if (window.XueyaHealthEngine) applyEngine(window.XueyaHealthEngine);
+      if (window.XingtuHealthEngine) applyEngine(window.XingtuHealthEngine);
       else fetch('/api/health', { cache: 'no-store' }).then(r => r.json()).then(d => {
-        window.XueyaHealthEngine = d?.engine || 'local-fallback';
-        applyEngine(window.XueyaHealthEngine);
+        window.XingtuHealthEngine = d?.engine || 'local-fallback';
+        applyEngine(window.XingtuHealthEngine);
       }).catch(() => applyEngine('local-fallback'));
     }
   }
 
-  window.XueyaOverview = { render, mountListeners };
+  window.XingtuOverview = { render, mountListeners };
 })();

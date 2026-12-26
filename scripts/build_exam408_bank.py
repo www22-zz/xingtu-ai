@@ -17,7 +17,7 @@ from backend.agent.exam408_topics import classify, order
 from backend.agent.data_structure_code import EXERCISES
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT/'backend/xueya/data'
+DATA = ROOT/'backend/xingtu/data'
 OUTPUT = DATA/'exam408_bank.json'
 SUBJECTS = {'ds':'数据结构','co':'计算机组成原理','os':'操作系统','cn':'计算机网络'}
 SOURCE_INDEX = 'https://www.xit.edu.cn/yjsfk/kyzykwtkw/list.htm'
@@ -135,7 +135,7 @@ def main():
     value=build_bank()
     if args.check:
         assert json.loads(OUTPUT.read_text(encoding='utf-8'))==value,'Bank differs from reviewed source content; rebuild first'
-        from backend.xueya.practice_catalog import exam_bank
+        from backend.xingtu.practice_catalog import exam_bank
         exam_bank()
     else:
         OUTPUT.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

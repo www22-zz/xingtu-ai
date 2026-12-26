@@ -1,7 +1,7 @@
 """Regression: standalone system-guide questions must not inherit unrelated context."""
 from __future__ import annotations
 
-from backend.xueya.companion_knowledge import gate_query, guide_query
+from backend.xingtu.companion_knowledge import gate_query, guide_query
 
 
 def test_standalone_guide_question_ignores_previous_chat_and_page():

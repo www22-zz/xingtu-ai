@@ -14,7 +14,7 @@
 
 ## 导入已有课程
 
-先备份并停止本机主服务。在本机 `.env` 设置 `XUEYA_PRESERVE_LEGACY_DATA=1`、`XUEYA_AUTO_IMPORT_DEMO=0`，以保留私人旧学习记录并避免再次准备PPT演示包。然后：
+先备份并停止本机主服务。在本机 `.env` 设置 `XINGTU_PRESERVE_LEGACY_DATA=1`、`XINGTU_AUTO_IMPORT_DEMO=0`，以保留私人旧学习记录并避免再次准备PPT演示包。然后：
 
 ```powershell
 python -m scripts.import_prepared_pdf --pdf materials/data-structures-textbook/textbook.pdf --prepared materials/data-structures-textbook/prepared-ocr.json --course-id <已有课程ID> --name "数据结构—从概念到C++实现（第3版）.pdf" --apply

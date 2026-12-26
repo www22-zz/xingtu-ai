@@ -9,20 +9,20 @@ from fastapi.testclient import TestClient
 import httpx
 import pytest
 
-from backend.xueya.agent import Agent
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.common import AppError
-from backend.xueya.learning import SOURCES
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.agent import Agent
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.common import AppError
+from backend.xingtu.learning import SOURCES
+from backend.xingtu.provider import DeepSeekProvider
 from conftest import live_server
 
 
 @pytest.mark.parametrize('disconnect', [asyncio.CancelledError, OSError])
 async def test_stream_disconnect_closes_real_mcp_in_the_stream_task(disconnect):
-    from backend.xueya.agent import normalize_context
-    from backend.xueya.app import ClosingStreamingResponse
-    from backend.xueya.mcp_core import CONNECTIONS, open_session
+    from backend.xingtu.agent import normalize_context
+    from backend.xingtu.app import ClosingStreamingResponse
+    from backend.xingtu.mcp_core import CONNECTIONS, open_session
 
     before = CONNECTIONS.active
     owner = asyncio.current_task()
@@ -77,7 +77,7 @@ def test_browser_library_uses_authorized_context_with_shared_prompt_and_one_gene
     def no_subprocess(*args, **kwargs):
         pytest.fail('Chat must not cold-start a stdio server')
 
-    monkeypatch.setattr('backend.xueya.mcp_core.StdioServerParameters', no_subprocess)
+    monkeypatch.setattr('backend.xingtu.mcp_core.StdioServerParameters', no_subprocess)
 
     class Model:
         config = SimpleNamespace(model='controlled')

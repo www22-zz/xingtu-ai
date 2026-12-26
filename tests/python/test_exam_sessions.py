@@ -1,10 +1,10 @@
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
 import pytest
-from backend.xueya.common import AppError
-from backend.xueya.exam_sessions import ExamSessions
-from backend.xueya.practice_catalog import exam_bank
+from backend.xingtu.common import AppError
+from backend.xingtu.exam_sessions import ExamSessions
+from backend.xingtu.practice_catalog import exam_bank
 
 
 def test_extra_ai_recommendations_are_explicitly_selected_to_exact_quota():
@@ -21,7 +21,7 @@ def test_exam_snapshot_timer_grading_and_account_isolation(tmp_path,http_root):
     app=create_app(Config(root=http_root,data_dir=tmp_path/'data',preserve_legacy_data=True,auto_import_demo=False),start_jobs=False)
     with TestClient(app,base_url='http://127.0.0.1') as client:
         client.post('/api/account/register',json={'username':'alice','password':'Fixture123','confirmPassword':'Fixture123'})
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         request={'count':3,'minutes':1,'mode':'fixed','operationId':'exam-first'}
         response=client.post('/api/learning/space/exams',json=request)
         assert response.status_code==200,response.text
@@ -53,7 +53,7 @@ def test_attendance_is_independent_and_idempotent(tmp_path,http_root):
     app=create_app(Config(root=http_root,data_dir=tmp_path/'data',preserve_legacy_data=True,auto_import_demo=False),start_jobs=False)
     with TestClient(app,base_url='http://127.0.0.1') as client:
         client.post('/api/account/register',json={'username':'alice','password':'Fixture123','confirmPassword':'Fixture123'})
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         for _ in range(2):
             value=client.post('/api/learning/space/attendance',json={}).json()
             assert value['signed'] and len(value['history'])==1

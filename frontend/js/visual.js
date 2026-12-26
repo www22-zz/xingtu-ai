@@ -1,12 +1,12 @@
 /* Original knowledge globe: deterministic point geometry, no external assets. */
 (() => {
   const paths={arrow:'M4 12h16m-6-6 6 6-6 6',down:'M12 4v16m-6-6 6 6 6-6',external:'M7 17 17 7M7 7h10v10',file:'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5',check:'m5 12 4 4L19 6',spark:'m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',tree:'M12 3v6M6 9h12M6 9v6M18 9v6M4 15h4v5H4zM16 15h4v5h-4zM10 3h4',layers:'m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',bookmark:'M6 3h12v18l-6-4-6 4z',pause:'M9 5v14M15 5v14',play:'m8 5 11 7-11 7z',close:'m6 6 12 12M6 18 18 6',search:'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',upload:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',refresh:'M20 8a8 8 0 1 0 0 8M20 3v5h-5',target:'M20 12a8 8 0 1 1-8-8M16 12a4 4 0 1 1-4-4M12 12l8-8M17 4h3v3',calendar:'M5 5h14v16H5zM8 3v4M16 3v4M5 10h14M9 14h1M14 14h1M9 17h1'};
-  window.XueyaIcons=()=>document.querySelectorAll('[data-icon]').forEach(el=>{const name=el.dataset.icon;if(paths[name])el.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;});
+  window.XingtuIcons=()=>document.querySelectorAll('[data-icon]').forEach(el=>{const name=el.dataset.icon;if(paths[name])el.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;});
   document.addEventListener('DOMContentLoaded',()=>{
-    window.XueyaIcons();const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    window.XingtuIcons();const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const universe=document.querySelector('.knowledge-universe');
     const canvas=document.getElementById('knowledgeCanvas'),ctx=canvas.getContext('2d');if(!ctx)return;
-    const motion=window.XueyaMotion,fine=matchMedia('(hover: hover) and (pointer: fine)');
+    const motion=window.XingtuMotion,fine=matchMedia('(hover: hover) and (pointer: fine)');
     const center=universe.querySelector('[data-graph-center]');
     const nodes=[...universe.querySelectorAll('[data-node]')].map((el,index)=>({el,id:el.dataset.node,x:Number(el.dataset.x)/100,y:Number(el.dataset.y)/100,index}));
     const leaves=[...universe.querySelectorAll('[data-leaf]')].map((el,index)=>({el,id:el.dataset.leaf,parent:el.dataset.parent,x:Number(el.dataset.x)/100,y:Number(el.dataset.y)/100,index}));
@@ -180,7 +180,7 @@
     toggle?.addEventListener('click',()=>{
       paused=!paused;toggle.setAttribute('aria-pressed',String(paused));
       toggle.setAttribute('aria-label',paused?'播放背景动态效果':'暂停背景动态效果');
-      toggle.innerHTML=`<span data-icon="${paused?'play':'pause'}"></span>`;window.XueyaIcons();sync();
+      toggle.innerHTML=`<span data-icon="${paused?'play':'pause'}"></span>`;window.XingtuIcons();sync();
     });
     new ResizeObserver(resize).observe(canvas);
     new IntersectionObserver(items=>{visible=items[0].isIntersecting;sync();},{threshold:.01}).observe(canvas);

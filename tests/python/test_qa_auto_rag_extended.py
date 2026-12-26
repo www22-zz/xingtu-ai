@@ -6,7 +6,7 @@ import json
 import httpx
 import pytest
 
-from backend.xueya import auto_rag as A
+from backend.xingtu import auto_rag as A
 from test_qa_auto_rag import offline_rag, tool_call_sse
 from test_qa_refactor_acceptance import (
     QUEUE,

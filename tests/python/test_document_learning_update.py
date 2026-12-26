@@ -1,9 +1,9 @@
 import copy
 import pytest
-from backend.xueya.algorithm_trace import trace
-from backend.xueya.learning_route import build, view, validate_attempt, sync_completion
-from backend.xueya.study_space_service import StudySpaceService
-from backend.xueya.common import AppError
+from backend.xingtu.algorithm_trace import trace
+from backend.xingtu.learning_route import build, view, validate_attempt, sync_completion
+from backend.xingtu.study_space_service import StudySpaceService
+from backend.xingtu.common import AppError
 
 
 @pytest.mark.parametrize('question_id,index,result', [('h100-63',0,2),('h100-63',1,1),('h100-63',2,4),('h100-53',0,1),('h100-53',1,3)])
@@ -67,8 +67,8 @@ def test_supplement_uses_original_sources_and_receipt(tmp_path,http_root):
     import runpy
     from pathlib import Path
     from fastapi.testclient import TestClient
-    from backend.xueya.app import create_app
-    from backend.xueya.config import Config
+    from backend.xingtu.app import create_app
+    from backend.xingtu.config import Config
     Base=runpy.run_path(str(Path(__file__).with_name('test_material_learning.py')))['Model']
     class Model(Base):
         async def generate(self,messages,**kwargs):
@@ -84,7 +84,7 @@ def test_supplement_uses_original_sources_and_receipt(tmp_path,http_root):
         preserve_legacy_data=True,auto_import_demo=False),provider=model,start_jobs=False)
     with TestClient(app,base_url='http://127.0.0.1') as client:
         client.post('/api/account/register',json={'username':'alice','password':'Fixture123','confirmPassword':'Fixture123'})
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         client.post('/api/platform/library/text',json={'courseId':'course-default','title':'队列','text':'# 队列\n'+('先进先出，队头出队，队尾入队。\n'*60),'idempotencyKey':'supplement-source'})
         async def drain():
             p=app.state.platform;p.jobs.stopped=False

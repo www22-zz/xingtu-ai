@@ -1,9 +1,9 @@
 """Regression coverage for site-wide read cache/query optimizations."""
-from backend.xueya.common import Scope
-from backend.xueya.jobs import JobQueue
-from backend.xueya.platform import Platform
-from backend.xueya.practice_state import PracticeState
-from backend.xueya.resources import Resources
+from backend.xingtu.common import Scope
+from backend.xingtu.jobs import JobQueue
+from backend.xingtu.platform import Platform
+from backend.xingtu.practice_state import PracticeState
+from backend.xingtu.resources import Resources
 
 
 def test_repository_batch_course_names_preserve_source_bound_overrides(tmp_path):
@@ -32,7 +32,7 @@ def test_repository_batch_course_names_preserve_source_bound_overrides(tmp_path)
 
 
 def test_job_list_returns_the_same_projection_as_get_in_descending_order(tmp_path, monkeypatch):
-    monkeypatch.setattr('backend.xueya.jobs.utc_now', lambda: '2026-01-01T00:00:00.000Z')
+    monkeypatch.setattr('backend.xingtu.jobs.utc_now', lambda: '2026-01-01T00:00:00.000Z')
     platform = Platform(tmp_path / 'data', recover=False)
     platform.jobs.handlers['dummy'] = lambda *args, **kwargs: None
     ids = []

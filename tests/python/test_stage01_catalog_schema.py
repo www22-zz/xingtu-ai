@@ -3,10 +3,10 @@ import json
 
 import pytest
 
-from backend.xueya.catalog import CatalogRepository, apply_schema, schema_ready
-from backend.xueya.common import AppError, Scope, dumps
-from backend.xueya.database import Database
-from backend.xueya.repository import Repository
+from backend.xingtu.catalog import CatalogRepository, apply_schema, schema_ready
+from backend.xingtu.common import AppError, Scope, dumps
+from backend.xingtu.database import Database
+from backend.xingtu.repository import Repository
 
 
 def fresh_db(tmp_path):
@@ -59,7 +59,7 @@ def test_owner_mapping_requires_payload_evidence_and_never_claims_local_user(tmp
         db.execute("INSERT INTO meta(key,value) VALUES(?,?)",
                    ('local-account-v1', dumps({'username': 'alice', 'salt': '00' * 16, 'hash': 'x', 'iterations': 1})))
         repository = Repository(db)
-        from backend.xueya.common import Scope
+        from backend.xingtu.common import Scope
         for user in ('space:alice', 'practice:alice', 'local-user'):
             repository.ensure_course(user, {'id': 'learning-space', 'name': '空间'})
         space = Scope(user_id='space:alice', course_id='learning-space')

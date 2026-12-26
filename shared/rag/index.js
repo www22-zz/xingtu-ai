@@ -1,5 +1,5 @@
 /* Portable module: browser script and CommonJS. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaRag=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuRag=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
 
   function extractChunks(text,document){

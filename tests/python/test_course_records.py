@@ -1,9 +1,9 @@
 """Real course identities, private ownership and one explicit completion event."""
 import copy
 import pytest
-from backend.xueya.common import AppError
-from backend.xueya.course_records import CourseRecords, platform_courses
-from backend.xueya.study_space_service import StudySpaceService
+from backend.xingtu.common import AppError
+from backend.xingtu.course_records import CourseRecords, platform_courses
+from backend.xingtu.study_space_service import StudySpaceService
 
 
 def private_course():

@@ -1,11 +1,11 @@
 /* Agent boundary for the UI: resolve passages and show explicit generation failures. */
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../../../shared/learning.js'),require('../../../shared/contracts/index.js'),require('../../../shared/agent/sse.js'),require('../../../shared/agent/context.js'),require('../../../shared/agent/tasks.js'));else root.XueyaChat=factory(root.XueyaLearning,root.XueyaContracts,root.XueyaSSE,root.XueyaContext,root.XueyaTasks);})(typeof globalThis!=='undefined'?globalThis:this,function(L,C,SSE,Context,Tasks){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../../../shared/learning.js'),require('../../../shared/contracts/index.js'),require('../../../shared/agent/sse.js'),require('../../../shared/agent/context.js'),require('../../../shared/agent/tasks.js'));else root.XingtuChat=factory(root.XingtuLearning,root.XingtuContracts,root.XingtuSSE,root.XingtuContext,root.XingtuTasks);})(typeof globalThis!=='undefined'?globalThis:this,function(L,C,SSE,Context,Tasks){
   'use strict';
 
   /* Stage 01: optional local app token for billable AI endpoints. Module scoped so
      both createChatService and requestSuggestions use the same headers. */
-  function localToken(){try{return(globalThis.XueyaPlatform?.token||globalThis.__XUEYA_LOCAL_TOKEN__||'')}catch{return ''}}
-  function authHeaders(){const token=localToken();return token?{'X-Xueya-Token':token}:{}}
+  function localToken(){try{return(globalThis.XingtuPlatform?.token||globalThis.__XINGTU_LOCAL_TOKEN__||'')}catch{return ''}}
+  function authHeaders(){const token=localToken();return token?{'X-Xingtu-Token':token}:{}}
 
   const ANSWER_STATUSES=['answered','partial','unavailable','stale','cancelled'];
   const INCOMPLETE_STATUSES=['partial','unavailable','stale','cancelled'];

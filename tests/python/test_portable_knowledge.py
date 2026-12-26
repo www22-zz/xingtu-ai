@@ -6,12 +6,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.common import Scope
-from backend.xueya.portable_knowledge import load_bundle, MARKER
-from backend.xueya.rag_api import ApiSettings
-from backend.xueya.rag_moark import QwenEmbeddingProvider
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.common import Scope
+from backend.xingtu.portable_knowledge import load_bundle, MARKER
+from backend.xingtu.rag_api import ApiSettings
+from backend.xingtu.rag_moark import QwenEmbeddingProvider
 from tests.python.test_private_library_boundary import login
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,7 +36,7 @@ def test_distributable_bundle_is_bound_to_exact_material_and_model():
 def test_host_falls_back_to_data_directory_when_configured_temp_is_unusable(tmp_path, monkeypatch):
     import os
     import tempfile
-    from backend.xueya.server import prepare_temp_directory
+    from backend.xingtu.server import prepare_temp_directory
     unavailable = tmp_path/'not-a-directory'
     unavailable.write_text('file')
     for name in ('TMP', 'TEMP', 'TMPDIR', 'SQLITE_TMPDIR'):
@@ -53,7 +53,7 @@ def test_host_falls_back_to_data_directory_when_configured_temp_is_unusable(tmp_
 def test_host_uses_workspace_temp_even_when_system_temp_is_writable(tmp_path, monkeypatch):
     import os
     import tempfile
-    from backend.xueya.server import prepare_temp_directory
+    from backend.xingtu.server import prepare_temp_directory
     system_temp = tmp_path/'system-temp'
     system_temp.mkdir()
     for name in ('TMP', 'TEMP', 'TMPDIR', 'SQLITE_TMPDIR'):

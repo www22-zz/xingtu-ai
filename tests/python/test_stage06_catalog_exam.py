@@ -12,13 +12,13 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya import catalog_exam
-from backend.xueya.app import create_app
-from backend.xueya.catalog import CatalogRepository, apply_schema
-from backend.xueya.catalog_exam import CatalogExamService, ExamPoolShortage, load_blueprint
-from backend.xueya.common import AppError, utc_now
-from backend.xueya.config import Config
-from backend.xueya.database import Database
+from backend.xingtu import catalog_exam
+from backend.xingtu.app import create_app
+from backend.xingtu.catalog import CatalogRepository, apply_schema
+from backend.xingtu.catalog_exam import CatalogExamService, ExamPoolShortage, load_blueprint
+from backend.xingtu.common import AppError, utc_now
+from backend.xingtu.config import Config
+from backend.xingtu.database import Database
 
 SUBJECT_CODES = {'数据结构': 'ds', '计算机组成原理': 'co', '操作系统': 'os', '计算机网络': 'cn'}
 SINGLE_COUNTS = {'数据结构': 11, '计算机组成原理': 11, '操作系统': 10, '计算机网络': 8}
@@ -931,7 +931,7 @@ def test_ai_score_endpoint_is_atomic_and_guards_answer_leaks(tmp_path):
         paper = service.create_standard('local-user', seed='api-seed')
         paper_id = paper['id']
         service.start('local-user', paper_id)
-        headers = {'X-Xueya-Token': app.state.token}
+        headers = {'X-Xingtu-Token': app.state.token}
         question_id = paper['questions'][0]['questionId']
         # A running paper blocks every other answer path.
         blocked = client.post('/api/learning/space/catalog/attempts', headers=headers,

@@ -2,7 +2,7 @@ import json
 import time
 from dataclasses import replace
 import httpx
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.provider import DeepSeekProvider
 
 
 def test_capability_status_and_local_check_never_echo_credentials(client):

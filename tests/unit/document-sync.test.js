@@ -10,21 +10,21 @@ function catalog(docs){return{ok:true,documents:docs.map(d=>({id:d.id,name:d.nam
 function deferred(){let resolve,reject;const promise=new Promise((ok,no)=>{resolve=ok;reject=no;});return{promise,resolve,reject};}
 
 function harness({state,serviceCall,fetchImpl,uploadDocument=false}){
-  const saved={platform:globalThis.XueyaPlatform,owner:globalThis.XueyaDataOwner,account:globalThis.XueyaAccountId,fetch:globalThis.fetch,local:globalThis.localStorage,service:globalThis.XueyaWorkspaceService,rich:globalThis.XueyaRich,cache:globalThis.XueyaFileCache,add:globalThis.addEventListener};
+  const saved={platform:globalThis.XingtuPlatform,owner:globalThis.XingtuDataOwner,account:globalThis.XingtuAccountId,fetch:globalThis.fetch,local:globalThis.localStorage,service:globalThis.XingtuWorkspaceService,rich:globalThis.XingtuRich,cache:globalThis.XingtuFileCache,add:globalThis.addEventListener};
   const toasts=[],listCalls=[],events=[];
-  globalThis.XueyaRich=rich;
-  globalThis.XueyaPlatform={available:true,token:'token-a'};
-  globalThis.XueyaDataOwner='owner-a';
-  globalThis.XueyaAccountId='account-a';
+  globalThis.XingtuRich=rich;
+  globalThis.XingtuPlatform={available:true,token:'token-a'};
+  globalThis.XingtuDataOwner='owner-a';
+  globalThis.XingtuAccountId='account-a';
   globalThis.localStorage=memoryStorage();
   globalThis.fetch=fetchImpl;
-  globalThis.XueyaFileCache={createCache:()=>({put:async()=>{},get:async()=>null,remove:async()=>{}})};
-  globalThis.XueyaWorkspaceService={normalizeDocument,createService:()=>({capabilities:{listDocuments:true,uploadDocument},call:async(name,input,options={})=>{if(name==='listDocuments')listCalls.push({input,options});return serviceCall(name,input,options);}})};
+  globalThis.XingtuFileCache={createCache:()=>({put:async()=>{},get:async()=>null,remove:async()=>{}})};
+  globalThis.XingtuWorkspaceService={normalizeDocument,createService:()=>({capabilities:{listDocuments:true,uploadDocument},call:async(name,input,options={})=>{if(name==='listDocuments')listCalls.push({input,options});return serviceCall(name,input,options);}})};
   globalThis.addEventListener=(name,handler)=>events.push({name,handler});
   const {createWorkspace}=require('../../frontend/js/workspace-controller.js');
   const workspace=createWorkspace({state,L:{},store:{},e:rich.escape,icon:()=>'',persist:()=>true,toast:value=>toasts.push(value),render:()=>{},sourceById:()=>null,allSources:()=>[],libraryService:{}});
   return{workspace,toasts,listCalls,events,restore(){
-    for(const [key,value] of [['XueyaPlatform',saved.platform],['XueyaDataOwner',saved.owner],['XueyaAccountId',saved.account],['fetch',saved.fetch],['localStorage',saved.local],['XueyaWorkspaceService',saved.service],['XueyaRich',saved.rich],['XueyaFileCache',saved.cache],['addEventListener',saved.add]]){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
+    for(const [key,value] of [['XingtuPlatform',saved.platform],['XingtuDataOwner',saved.owner],['XingtuAccountId',saved.account],['fetch',saved.fetch],['localStorage',saved.local],['XingtuWorkspaceService',saved.service],['XingtuRich',saved.rich],['XingtuFileCache',saved.cache],['addEventListener',saved.add]]){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
   }};
 }
 
@@ -39,7 +39,7 @@ test('unchanged materials confirm once, skip catalog/full payload on warm sends,
     assert.equal(await h.workspace.syncDocuments(),true);
     assert.match(requests[0].url,/^\/api\/platform\/knowledge\/catalog\?/);
     assert.equal(requests[0].options.cache,'no-store');
-    assert.equal(requests[0].options.headers['X-Xueya-Token'],'token-a');
+    assert.equal(requests[0].options.headers['X-Xingtu-Token'],'token-a');
     assert.equal(await h.workspace.syncDocuments(),true);
     assert.equal(requests.length,1,'confirmed unchanged scope does not re-fetch catalog on warm send');
     assert.equal(await h.workspace.syncDocuments({background:true}),true);
@@ -57,7 +57,7 @@ test('changed or deleted revisions fetch the full list once and clean revoked se
   const state=makeState([makeDoc('doc-a',1,1),makeDoc('doc-deleted',1,1)]);
   state.selectedDocuments=['doc-a','doc-deleted'];
   const fresh=[makeDoc('doc-a',2,2),makeDoc('doc-new',1,1)];
-  const scopeKey='xueya-c-learning:course-default:scope:session-1';
+  const scopeKey='xingtu-c-learning:course-default:scope:session-1';
   let listCount=0;
   const h=harness({state,serviceCall:async()=>{listCount++;return{ok:true,documents:fresh};},fetchImpl:async()=>response(catalog(fresh))});
   globalThis.localStorage.setItem(scopeKey,JSON.stringify(['doc-a','doc-deleted']));
@@ -131,7 +131,7 @@ test('materials-changed invalidates and runs one coalesced background catalog ch
   let catalogs=0;
   const h=harness({state,serviceCall:async()=>{throw Error('no full list');},fetchImpl:async()=>{catalogs++;return response(catalog(docs));}});
   try{
-    const listener=h.events.find(item=>item.name==='xueya:materials-changed');
+    const listener=h.events.find(item=>item.name==='xingtu:materials-changed');
     assert.ok(listener,'workspace registers materials-changed listener');
     listener.handler();
     listener.handler();
@@ -178,8 +178,8 @@ test('document sync reuses the shared knowledge catalog cache and leaves focus r
   const docs=[makeDoc('doc-a',1,1)];
   const state=makeState(structuredClone(docs));
   const reads=[];
-  const previous=globalThis.XueyaKnowledgeUI;
-  globalThis.XueyaKnowledgeUI={readCatalog:async(id,fresh)=>{reads.push({id,fresh});return catalog(docs);}};
+  const previous=globalThis.XingtuKnowledgeUI;
+  globalThis.XingtuKnowledgeUI={readCatalog:async(id,fresh)=>{reads.push({id,fresh});return catalog(docs);}};
   const h=harness({state,serviceCall:async()=>{throw Error('no full list');},fetchImpl:async()=>{throw Error('direct catalog fetch should be avoided');}});
   try{
     assert.equal(await h.workspace.syncDocuments(),true);
@@ -191,6 +191,6 @@ test('document sync reuses the shared knowledge catalog cache and leaves focus r
     assert.equal(reads.length,1,'recent warm focus does not refetch the catalog');
   }finally{
     h.restore();
-    if(previous===undefined)delete globalThis.XueyaKnowledgeUI;else globalThis.XueyaKnowledgeUI=previous;
+    if(previous===undefined)delete globalThis.XingtuKnowledgeUI;else globalThis.XingtuKnowledgeUI=previous;
   }
 });

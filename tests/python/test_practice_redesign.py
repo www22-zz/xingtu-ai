@@ -7,12 +7,12 @@ import time
 from fastapi.testclient import TestClient
 
 from backend.agent.practice_analysis import build_snapshot
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.platform import Platform
-from backend.xueya.practice_bank import bank
-from backend.xueya.practice_catalog import exam_bank
-from backend.xueya.practice_state import PracticeState
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.platform import Platform
+from backend.xingtu.practice_bank import bank
+from backend.xingtu.practice_catalog import exam_bank
+from backend.xingtu.practice_state import PracticeState
 
 
 class NoGeneration:
@@ -23,7 +23,7 @@ class NoGeneration:
 
 
 def authorize(client):
-    client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+    client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
 
 
 def test_workspace_sources_preserve_original_algorithm_and_course_independence(tmp_path):

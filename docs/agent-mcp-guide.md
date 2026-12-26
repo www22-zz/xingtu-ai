@@ -24,11 +24,11 @@ HTTP 地址仍为 `/api/ai`、`/api/ai/stream`、`/api/agent`、`/api/agent/stre
 ## 独立诊断
 
 ```powershell
-.venv/Scripts/python.exe -m backend.xueya.mcp_server --check
-.venv/Scripts/python.exe -m backend.xueya.mcp_server
+.venv/Scripts/python.exe -m backend.xingtu.mcp_server --check
+.venv/Scripts/python.exe -m backend.xingtu.mcp_server
 ```
 
-第一条命令启动真实 stdio 子进程，发现四个工具并检索公开示例，随后关闭；不调用付费 API。第二条用于 MCP 宿主，stdout 只输出协议消息。宿主配置 `command` 为虚拟环境 Python 的绝对路径，`args` 为 `['-X','utf8','-m','backend.xueya.mcp_server']`，`cwd` 为项目根目录。
+第一条命令启动真实 stdio 子进程，发现四个工具并检索公开示例，随后关闭；不调用付费 API。第二条用于 MCP 宿主，stdout 只输出协议消息。宿主配置 `command` 为虚拟环境 Python 的绝对路径，`args` 为 `['-X','utf8','-m','backend.xingtu.mcp_server']`，`cwd` 为项目根目录。
 
 四个兼容工具名保持 `search_materials/read_source/analyze_progress/build_review_plan`，参数通过发现的 JSON Schema 验证；不能直接读取网页 localStorage。后续 scoped、HTTP 和写入工具见[MCP 开发指南](mcp-platform.md)。
 
@@ -36,12 +36,12 @@ HTTP 地址仍为 `/api/ai`、`/api/ai/stream`、`/api/agent`、`/api/agent/stre
 
 | 文件 | 主责 |
 | --- | --- |
-| `backend/xueya/agent.py` | C：路由、追问、编排、回退、出题、结果检查 |
-| `backend/xueya/learning.py` | C：日期、统计和学习规则 |
-| `backend/xueya/provider.py` | C：DeepSeek API、SSE、取消与用量 |
-| `backend/xueya/mcp_core.py`、`mcp_server.py` | D：注册、会话、发现和 stdio |
-| `backend/xueya/mcp_http.py`、`gateway.py`、`actions.py` | D：HTTP、调用治理、确认流程 |
-| `backend/xueya/app.py`、`platform.py` | E：HTTP 与存储接线 |
+| `backend/xingtu/agent.py` | C：路由、追问、编排、回退、出题、结果检查 |
+| `backend/xingtu/learning.py` | C：日期、统计和学习规则 |
+| `backend/xingtu/provider.py` | C：DeepSeek API、SSE、取消与用量 |
+| `backend/xingtu/mcp_core.py`、`mcp_server.py` | D：注册、会话、发现和 stdio |
+| `backend/xingtu/mcp_http.py`、`gateway.py`、`actions.py` | D：HTTP、调用治理、确认流程 |
+| `backend/xingtu/app.py`、`platform.py` | E：HTTP 与存储接线 |
 | `shared/agent/`、`shared/learning.js` | A/C 协调维护浏览器离线规则；后端不执行它们 |
 
 当前基础工作流不等于 C 大任务全部完成，OCR/向量检索/评分/概念图/多模态等增强仍按任务单继续。测试使用受控模型只能证明流程，真实质量由 F 的独立评测报告说明。

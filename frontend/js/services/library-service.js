@@ -1,5 +1,5 @@
 /* RAG owner: browser file ingestion. UI owns persistence, lists and notifications. */
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../../../shared/learning.js'),require('../../../shared/contracts/index.js'));else root.XueyaLibrary=factory(root.XueyaLearning,root.XueyaContracts);})(typeof globalThis!=='undefined'?globalThis:this,function(L,C){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../../../shared/learning.js'),require('../../../shared/contracts/index.js'));else root.XingtuLibrary=factory(root.XingtuLearning,root.XingtuContracts);})(typeof globalThis!=='undefined'?globalThis:this,function(L,C){
   'use strict';
 
   function invalid(message){const error=new Error(message);error.code='INVALID_DOCUMENT';throw error;}
@@ -21,9 +21,9 @@
       doc.chunks=L.extractChunks(text,doc);
     }else if(protocol!=='file:'){
       try{
-        const localToken=(()=>{try{return(globalThis.XueyaPlatform?.token||globalThis.__XUEYA_LOCAL_TOKEN__||'')}catch{return ''}})();
+        const localToken=(()=>{try{return(globalThis.XingtuPlatform?.token||globalThis.__XINGTU_LOCAL_TOKEN__||'')}catch{return ''}})();
         const response=await fetchImpl('/api/parse?type='+ext,{
-          method:'POST',headers:{'Content-Type':'application/octet-stream',...(localToken?{'X-Xueya-Token':localToken}:{})},body:await file.arrayBuffer(),signal:AbortSignal.timeout(30000)
+          method:'POST',headers:{'Content-Type':'application/octet-stream',...(localToken?{'X-Xingtu-Token':localToken}:{})},body:await file.arrayBuffer(),signal:AbortSignal.timeout(30000)
         });
         const payload=await response.json();
         if(response.ok&&payload?.ok&&typeof payload.text==='string'&&payload.text.trim()){

@@ -1,7 +1,7 @@
 import hashlib
 import pytest
 
-from backend.xueya.platform import Platform
+from backend.xingtu.platform import Platform
 from scripts.import_prepared_chapter import import_draft
 from scripts.prepare_stack_queue_chapter import bundle
 from test_pdf_knowledge import pdf

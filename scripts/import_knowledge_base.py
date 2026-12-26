@@ -11,10 +11,10 @@ import time
 
 import httpx
 
-from backend.xueya.common import digest
-from backend.xueya.config import load_config
-from backend.xueya.knowledge_base import infer_chapter
-from backend.xueya.rag_parse import KINDS
+from backend.xingtu.common import digest
+from backend.xingtu.config import load_config
+from backend.xingtu.knowledge_base import infer_chapter
+from backend.xingtu.rag_parse import KINDS
 
 
 def checked(response):
@@ -42,7 +42,7 @@ def import_directory(directory, name, base_url, output, *, existing_course_id=No
     # Disable ambient proxies for loopback and do not follow redirects to other hosts.
     with httpx.Client(base_url=base_url.rstrip('/'), timeout=60, trust_env=False, follow_redirects=False) as http:
         bootstrap = checked(http.get('/api/platform/bootstrap'))
-        http.headers['X-Xueya-Token'] = bootstrap['token']
+        http.headers['X-Xingtu-Token'] = bootstrap['token']
         if existing_course_id:
             if not any(c['id'] == existing_course_id and not c['archived'] for c in bootstrap['courses']):
                 raise ValueError('COURSE_NOT_FOUND')

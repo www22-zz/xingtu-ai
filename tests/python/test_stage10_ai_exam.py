@@ -16,14 +16,14 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.app import create_app
-from backend.xueya.catalog import CatalogRepository, apply_schema
-from backend.xueya.catalog_ai_exam import (
+from backend.xingtu.app import create_app
+from backend.xingtu.catalog import CatalogRepository, apply_schema
+from backend.xingtu.catalog_ai_exam import (
     JOB_TYPE, RETRY_LIMIT, TOTAL_QUESTIONS, install_ai_exam,
 )
-from backend.xueya.catalog_exam import CatalogExamService, expected_slots
-from backend.xueya.common import dumps
-from backend.xueya.config import Config
+from backend.xingtu.catalog_exam import CatalogExamService, expected_slots
+from backend.xingtu.common import dumps
+from backend.xingtu.config import Config
 
 SUBJECT_ORDER = ('数据结构', '计算机组成原理', '操作系统', '计算机网络')
 SUBJECT_TOTALS = {'数据结构': 45, '计算机组成原理': 45, '操作系统': 35, '计算机网络': 25}
@@ -200,7 +200,7 @@ def harness(tmp_path):
         db = app.state.platform.db
         apply_schema(db)
         install_ai_exam(app)
-        headers = {'X-Xueya-Token': app.state.token}
+        headers = {'X-Xingtu-Token': app.state.token}
         yield {'client': client, 'app': app, 'provider': provider,
                'headers': headers, 'db': db}
     app.state.platform and None
@@ -518,7 +518,7 @@ def test_realtime_ai_paper_full_success(harness):
 
     # ------------------------------------------------------------- bad auth paths
     denied = client.post('/api/learning/space/catalog/exams/ai/requests',
-                         headers={'X-Xueya-Token': 'wrong'},
+                         headers={'X-Xingtu-Token': 'wrong'},
                          json={'operationId': 'op-denied'})
     assert denied.status_code == 403 and denied.json()['error'] == 'AUTH_REQUIRED'
     bad = client.post('/api/learning/space/catalog/exams/ai/requests',
@@ -649,7 +649,7 @@ def _accounts(db):
         value = json.loads(row['value'])
         if isinstance(value.get('username'), str):
             records.append(value)
-    from backend.xueya.account_scope import account_owner
+    from backend.xingtu.account_scope import account_owner
     return {value['username']: account_owner(value) for value in records}
 
 
@@ -657,7 +657,7 @@ def _login(client, username, password='Password123'):
     response = client.post('/api/account/login',
                            json={'username': username, 'password': password})
     assert response.status_code == 200, response.text
-    return {'X-Xueya-Token': client.get('/api/platform/bootstrap').json()['token']}
+    return {'X-Xingtu-Token': client.get('/api/platform/bootstrap').json()['token']}
 
 
 def test_cross_account_isolation_and_no_client_owner_trust(tmp_path):
@@ -670,7 +670,7 @@ def test_cross_account_isolation_and_no_client_owner_trust(tmp_path):
         install_ai_exam(app)
         setup = client.post('/api/account/setup',
                             json={'username': 'alice', 'password': 'Password123'},
-                            headers={'X-Xueya-Token': bootstrap})
+                            headers={'X-Xingtu-Token': bootstrap})
         assert setup.status_code == 200, setup.text
         register = client.post('/api/account/register',
                                json={'username': 'bob', 'password': 'Password123',

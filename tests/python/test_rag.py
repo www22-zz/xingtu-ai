@@ -12,16 +12,16 @@ from docx.oxml import OxmlElement
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 
-from backend.xueya.app import create_app
-from backend.xueya.common import AppError
-from backend.xueya.config import Config
-from backend.xueya.platform import Platform
-from backend.xueya.rag import parse_document
-from backend.xueya.rag_api import ApiSettings, EmbeddingProvider, OcrProvider, RerankProvider
-from backend.xueya.rag_http import install_rag
-from backend.xueya.rag_parse import structured_chunks
-from backend.xueya.rag_search import compress, exact, lexical, normalize, rewrite_query
-from backend.xueya.rag_service import RagService
+from backend.xingtu.app import create_app
+from backend.xingtu.common import AppError
+from backend.xingtu.config import Config
+from backend.xingtu.platform import Platform
+from backend.xingtu.rag import parse_document
+from backend.xingtu.rag_api import ApiSettings, EmbeddingProvider, OcrProvider, RerankProvider
+from backend.xingtu.rag_http import install_rag
+from backend.xingtu.rag_parse import structured_chunks
+from backend.xingtu.rag_search import compress, exact, lexical, normalize, rewrite_query
+from backend.xingtu.rag_service import RagService
 
 
 async def completed(p, job):
@@ -310,7 +310,7 @@ def test_rag_http_registration_auth_scope_and_jobs(tmp_path):
     app = install_rag(create_app(Config(data_dir=tmp_path/"http")), service_factory=RagService)
     with TestClient(app, base_url="http://127.0.0.1") as c:
         token = c.get("/api/platform/bootstrap").json()["token"]
-        h = {"X-Xueya-Token": token}
+        h = {"X-Xingtu-Token": token}
         assert c.get("/api/platform/rag/capabilities").status_code == 403
         assert c.get("/api/platform/rag/capabilities", headers=h).json()["capabilities"]["inference"] == "external-api-only"
         assert c.post("/api/platform/rag/search", headers=h, json={"query": "x", "baseUrl": "https://evil.example"}).status_code == 400

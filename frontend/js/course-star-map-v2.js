@@ -5,10 +5,10 @@
    No demo data, no fabricated syllabus marks, no paid model calls. */
 (function () {
   'use strict';
-  var escapeHTML = (window.XueyaRich && window.XueyaRich.escape) ||
+  var escapeHTML = (window.XingtuRich && window.XingtuRich.escape) ||
     function (value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); };
   var clip = function (text, limit) { var chars = Array.from(String(text == null ? '' : text)); return chars.length > limit ? chars.slice(0, limit - 1).join('') + '…' : chars.join(''); };
-  var dataKey = function (key) { return window.XueyaDataKey ? window.XueyaDataKey(key) : key; };
+  var dataKey = function (key) { return window.XingtuDataKey ? window.XingtuDataKey(key) : key; };
   var layoutVersion = 'single-column-20261214';
   var mapSequence = 0;
 
@@ -764,7 +764,7 @@
   }
 
   var current = null;
-  window.XueyaCourseStarMapV2 = {
+  window.XingtuCourseStarMapV2 = {
     mount: mount,
     unmount: function () { if (current) { current.destroy(); current = null; } }
   };

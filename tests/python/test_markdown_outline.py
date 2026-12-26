@@ -1,9 +1,9 @@
 import asyncio
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.markdown_outline import markdown_outline
-from backend.xueya.rag import extract_chunks
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.markdown_outline import markdown_outline
+from backend.xingtu.rag import extract_chunks
 
 
 def test_outline_uses_parsed_sections_in_document_order_not_code_headings():
@@ -22,7 +22,7 @@ def test_graph_opens_local_markdown_without_generation_and_removes_withdrawn_nod
         preserve_legacy_data=True, auto_import_demo=False), start_jobs=False)
     with TestClient(app, base_url='http://127.0.0.1') as client:
         client.post('/api/account/register', json={'username': 'alice', 'password': 'Fixture123', 'confirmPassword': 'Fixture123'})
-        client.headers['X-Xueya-Token'] = client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token'] = client.get('/api/platform/bootstrap').json()['token']
         response = client.post('/api/platform/library/text', json={'courseId': 'course-default',
             'title': 'linear-list', 'chapter': '线性表与链表', 'text': '# 线性表\n\n## LL01 顺序表\n\n连续存储。\n\n## LL02 链表\n\n链式存储。', 'idempotencyKey': 'outline-import'})
         assert response.status_code == 200, response.text
@@ -48,8 +48,8 @@ def test_graph_opens_local_markdown_without_generation_and_removes_withdrawn_nod
         assert all(n['introduction'] and 1 <= n['difficulty']['stars'] <= 5 for n in nodes)
         assert p.db.one('SELECT count(*) AS n FROM revisions')['n'] == revisions
         assert not p.db.one('SELECT id FROM invocations')
-        from backend.xueya.account_scope import account_owner
-        from backend.xueya.common import Scope
+        from backend.xingtu.account_scope import account_owner
+        from backend.xingtu.common import Scope
         scope = Scope(user_id=account_owner({'username': 'alice'}), course_id='course-default')
         # New material must appear on the next read, while both documents share
         # one validation scan of this library's current sources.

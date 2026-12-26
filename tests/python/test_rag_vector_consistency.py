@@ -10,9 +10,9 @@ from contextlib import asynccontextmanager
 
 import pytest
 
-from backend.xueya.common import AppError, Scope, digest
-from backend.xueya.platform import Platform
-from backend.xueya.rag_service import RagService
+from backend.xingtu.common import AppError, Scope, digest
+from backend.xingtu.platform import Platform
+from backend.xingtu.rag_service import RagService
 from scripts import rebuild_rag_vectors as R
 
 CURRENT = {

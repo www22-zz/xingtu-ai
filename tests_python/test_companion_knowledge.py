@@ -18,7 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend.xueya.companion_knowledge import (  # noqa: E402
+from backend.xingtu.companion_knowledge import (  # noqa: E402
     KNOWN_ROUTES,
     GuideKnowledge,
     _content_phrases,
@@ -174,7 +174,7 @@ def test_lexical_search_finds_known_feature_and_reports_not_found(tmp_path):
 
 def test_embedding_failure_degrades_to_lexical(tmp_path):
     async def broken(_text):
-        from backend.xueya.common import AppError
+        from backend.xingtu.common import AppError
         raise AppError("NOT_SENT")
 
     knowledge = GuideKnowledge(tmp_path, identity=FAKE_IDENTITY, embed_query=broken)
@@ -263,8 +263,8 @@ def test_real_embedding_query_hits_algorithm_learning():
     if os.environ.get("COMPANION_SKIP_REAL_EMBED") == "1" or os.environ.get("COMPANION_RUN_REAL_EMBED") != "1":
         pytest.skip("real embedding disabled (set COMPANION_RUN_REAL_EMBED=1 to opt in)")
     sys.path.insert(0, str(ROOT))
-    from backend.xueya.platform import Platform
-    from backend.xueya.rag_http import configured_service
+    from backend.xingtu.platform import Platform
+    from backend.xingtu.rag_http import configured_service
 
     env = {}
     for line in (ROOT / ".env").read_text(encoding="utf-8-sig").splitlines():

@@ -1,6 +1,6 @@
 """Pure practice state transitions (PRD 5-8). No bank, no HTTP."""
 import pytest
-from backend.xueya import practice_rules as rules
+from backend.xingtu import practice_rules as rules
 
 SINGLE = {'id': 'q1', 'type': 'single'}
 FILL = {'id': 'q2', 'type': 'fill'}

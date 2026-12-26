@@ -21,12 +21,12 @@ from pathlib import Path
 import httpx
 import pytest
 
-from backend.xueya import auto_rag as A
-from backend.xueya.account_scope import account_owner, bind_owner
-from backend.xueya.app import create_app
-from backend.xueya.common import AppError
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu import auto_rag as A
+from backend.xingtu.account_scope import account_owner, bind_owner
+from backend.xingtu.app import create_app
+from backend.xingtu.common import AppError
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
 from test_qa_auto_rag import tool_call_sse
 from test_qa_refactor_acceptance import (
     MODEL,
@@ -136,7 +136,7 @@ class AsyncHarness:
         response = await asyncio.wait_for(client.post(
             "/api/agent/stream",
             json={"question": question, **(body or {})},
-            headers={"X-Xueya-Token": token},
+            headers={"X-Xingtu-Token": token},
         ), timeout)
         assert response.status_code == 200, response.text[:800]
         events = parse_events(response)
@@ -149,7 +149,7 @@ class AsyncHarness:
         response = await asyncio.wait_for(client.post(
             "/api/agent",
             json={"question": question, **(body or {})},
-            headers={"X-Xueya-Token": token},
+            headers={"X-Xingtu-Token": token},
         ), timeout)
         assert response.status_code == 200, response.text[:800]
         return response.json()
@@ -158,7 +158,7 @@ class AsyncHarness:
         response = await asyncio.wait_for(client.post(
             "/api/learning/space/companion/stream",
             json=payload,
-            headers={"X-Xueya-Token": token},
+            headers={"X-Xingtu-Token": token},
         ), timeout)
         assert response.status_code == 200, response.text[:800]
         events = parse_events(response)
@@ -321,38 +321,38 @@ async def test_multiuser_concurrent_qa_is_isolated_with_no_resource_leak(tmp_pat
                 # HTTP projections only return the authenticated owner's rows.
                 alice_runs = await alice.get(
                     "/api/platform/entities?kind=run&courseId=course-default&limit=50",
-                    headers={"X-Xueya-Token": alice_token})
+                    headers={"X-Xingtu-Token": alice_token})
                 assert alice_runs.status_code == 200, alice_runs.text
                 assert [item["id"] for item in alice_runs.json()["items"]] == [alice_done["runId"]]
                 assert "BOB_" not in alice_runs.text
                 bob_runs = await bob.get(
                     "/api/platform/entities?kind=run&courseId=course-default&limit=50",
-                    headers={"X-Xueya-Token": bob_token})
+                    headers={"X-Xingtu-Token": bob_token})
                 assert bob_runs.status_code == 200, bob_runs.text
                 assert [item["id"] for item in bob_runs.json()["items"]] == [bob_done["runId"]]
                 assert "ALICE_" not in bob_runs.text
 
                 alice_sources = await alice.get(
                     "/api/platform/entities?kind=source&courseId=course-default&limit=50",
-                    headers={"X-Xueya-Token": alice_token})
+                    headers={"X-Xingtu-Token": alice_token})
                 assert alice_sources.status_code == 200, alice_sources.text
                 assert [item["id"] for item in alice_sources.json()["items"]] == ["alice-queue"]
                 assert "BOB_MARK_902" not in alice_sources.text
                 bob_sources = await bob.get(
                     "/api/platform/entities?kind=source&courseId=course-default&limit=50",
-                    headers={"X-Xueya-Token": bob_token})
+                    headers={"X-Xingtu-Token": bob_token})
                 assert bob_sources.status_code == 200, bob_sources.text
                 assert [item["id"] for item in bob_sources.json()["items"]] == ["bob-stack"]
                 assert "ALICE_MARK_901" not in bob_sources.text
 
                 alice_ledger = await alice.get(
                     "/api/platform/invocations?courseId=course-default",
-                    headers={"X-Xueya-Token": alice_token})
+                    headers={"X-Xingtu-Token": alice_token})
                 assert alice_ledger.status_code == 200
                 assert len(alice_ledger.json()["invocations"]) == 1
                 bob_ledger = await bob.get(
                     "/api/platform/invocations?courseId=course-default",
-                    headers={"X-Xueya-Token": bob_token})
+                    headers={"X-Xingtu-Token": bob_token})
                 assert bob_ledger.status_code == 200
                 assert len(bob_ledger.json()["invocations"]) == 1
 
@@ -840,7 +840,7 @@ async def test_history_workspace_and_course_scope_isolation_across_accounts(tmp_
                 assert "ALICE_" not in json.dumps([companion_done, companion_events], ensure_ascii=False)
 
                 # Legacy companion history helper applies role/length/total bounds.
-                from backend.xueya.companion_api import (
+                from backend.xingtu.companion_api import (
                     _clean_history, MAX_HISTORY, MAX_HISTORY_CHARS, MAX_HISTORY_TOTAL_CHARS,
                 )
                 small_history = [
@@ -906,24 +906,24 @@ async def test_history_workspace_and_course_scope_isolation_across_accounts(tmp_
                 # HTTP entity projections expose only the current owner/course.
                 alice_runs = await alice.get(
                     "/api/platform/entities?kind=run&courseId=course-default&limit=50",
-                    headers={"X-Xueya-Token": alice_token})
+                    headers={"X-Xingtu-Token": alice_token})
                 assert alice_runs.status_code == 200
                 assert [item["id"] for item in alice_runs.json()["items"]] == [alice_default["runId"]]
                 assert "ALICE_B_" not in alice_runs.text and "BOB_" not in alice_runs.text
                 alice_b_runs = await alice.get(
                     "/api/platform/entities?kind=run&courseId=alice-course-b&limit=50",
-                    headers={"X-Xueya-Token": alice_token})
+                    headers={"X-Xingtu-Token": alice_token})
                 assert alice_b_runs.status_code == 200
                 assert [item["id"] for item in alice_b_runs.json()["items"]] == [alice_b["runId"]]
                 bob_runs = await bob.get(
                     "/api/platform/entities?kind=run&courseId=course-default&limit=50",
-                    headers={"X-Xueya-Token": bob_token})
+                    headers={"X-Xingtu-Token": bob_token})
                 assert bob_runs.status_code == 200
                 assert [item["id"] for item in bob_runs.json()["items"]] == [bob_default["runId"]]
                 assert "ALICE_" not in bob_runs.text
                 foreign_listing = await bob.get(
                     "/api/platform/entities?kind=source&courseId=alice-course-b&limit=50",
-                    headers={"X-Xueya-Token": bob_token})
+                    headers={"X-Xingtu-Token": bob_token})
                 assert foreign_listing.status_code == 404, foreign_listing.text
                 assert "ALICE_" not in foreign_listing.text
 
@@ -931,30 +931,30 @@ async def test_history_workspace_and_course_scope_isolation_across_accounts(tmp_
                 saved_a = await alice.put(
                     "/api/platform/workspace",
                     json={"workspace": workspace_a, "expectedVersion": 0},
-                    headers={"X-Xueya-Token": alice_token})
+                    headers={"X-Xingtu-Token": alice_token})
                 assert saved_a.status_code == 200, saved_a.text
                 assert saved_a.json()["workspace"]["version"] == 1
                 saved_b = await bob.put(
                     "/api/platform/workspace",
                     json={"workspace": workspace_b, "expectedVersion": 0},
-                    headers={"X-Xueya-Token": bob_token})
+                    headers={"X-Xingtu-Token": bob_token})
                 assert saved_b.status_code == 200, saved_b.text
                 # A stale owner binding/header cannot overwrite another account.
                 stale_attempt = await bob.put(
                     "/api/platform/workspace",
                     json={"workspace": workspace_b, "expectedVersion": 1},
-                    headers={"X-Xueya-Token": bob_token, "X-Xueya-Owner": alice_owner})
+                    headers={"X-Xingtu-Token": bob_token, "X-Xingtu-Owner": alice_owner})
                 assert stale_attempt.status_code == 409
                 assert stale_attempt.json().get("error") == "ACCOUNT_CHANGED"
 
                 fetched_a = await alice.get("/api/platform/workspace",
-                                            headers={"X-Xueya-Token": alice_token})
+                                            headers={"X-Xingtu-Token": alice_token})
                 assert fetched_a.status_code == 200, fetched_a.text
                 assert "ALICE_HISTORY_MARKER_901" in fetched_a.text
                 assert "ALICE_B_HISTORY_MARKER_902" in fetched_a.text
                 assert "BOB_HISTORY_MARKER_903" not in fetched_a.text
                 fetched_b = await bob.get("/api/platform/workspace",
-                                          headers={"X-Xueya-Token": bob_token})
+                                          headers={"X-Xingtu-Token": bob_token})
                 assert fetched_b.status_code == 200, fetched_b.text
                 assert "BOB_HISTORY_MARKER_903" in fetched_b.text
                 assert "ALICE_HISTORY_MARKER_901" not in fetched_b.text
@@ -980,7 +980,7 @@ async def test_history_workspace_and_course_scope_isolation_across_accounts(tmp_
             assert bootstrap.status_code == 200
             token = bootstrap.json()["token"]
             restored = await client.get("/api/platform/workspace",
-                                        headers={"X-Xueya-Token": token})
+                                        headers={"X-Xingtu-Token": token})
             assert restored.status_code == 200, restored.text
             assert "ALICE_HISTORY_MARKER_901" in restored.text
             assert "ALICE_B_HISTORY_MARKER_902" in restored.text
@@ -992,7 +992,7 @@ async def test_history_workspace_and_course_scope_isolation_across_accounts(tmp_
 # 7. Long-running mixed loop: resource/task/DB/temp-dir cleanup.
 # ---------------------------------------------------------------------------
 async def test_long_mixed_request_loop_releases_resources_tasks_and_temp_dir(tmp_path):
-    service_data = Path(tempfile.mkdtemp(prefix="xueya-nightly-stability-"))
+    service_data = Path(tempfile.mkdtemp(prefix="xingtu-nightly-stability-"))
     baseline = asyncio.all_tasks()
     streams = []
     cmd = {"n": 0}

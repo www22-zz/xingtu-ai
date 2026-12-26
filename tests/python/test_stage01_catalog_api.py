@@ -4,12 +4,12 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.account_scope import account_owner
-from backend.xueya.app import create_app
-from backend.xueya.catalog import CatalogRepository, apply_schema
-from backend.xueya.common import Scope, dumps, utc_now
-from backend.xueya.config import Config
-from backend.xueya.repository import Repository
+from backend.xingtu.account_scope import account_owner
+from backend.xingtu.app import create_app
+from backend.xingtu.catalog import CatalogRepository, apply_schema
+from backend.xingtu.common import Scope, dumps, utc_now
+from backend.xingtu.config import Config
+from backend.xingtu.repository import Repository
 
 
 def _setup_app(tmp_path):
@@ -33,7 +33,7 @@ def _accounts(db):
 
 def _login(client, username, password):
     assert client.post('/api/account/login', json={'username': username, 'password': password}).status_code == 200
-    return {'X-Xueya-Token': client.get('/api/platform/bootstrap').json()['token']}
+    return {'X-Xingtu-Token': client.get('/api/platform/bootstrap').json()['token']}
 
 
 def _seed(db, alice, bob):
@@ -83,7 +83,7 @@ def test_catalog_two_account_permissions_attempts_and_exam_boundary(tmp_path):
     with TestClient(app, base_url='http://127.0.0.1') as client:
         bootstrap = client.get('/api/platform/bootstrap').json()['token']
         setup = client.post('/api/account/setup', json={'username': 'alice', 'password': 'Password123'},
-                            headers={'X-Xueya-Token': bootstrap})
+                            headers={'X-Xingtu-Token': bootstrap})
         assert setup.status_code == 200
         register = client.post('/api/account/register', json={'username': 'bob', 'password': 'Password123',
                                                              'confirmPassword': 'Password123'})

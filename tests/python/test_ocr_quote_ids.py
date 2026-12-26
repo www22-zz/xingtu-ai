@@ -1,7 +1,7 @@
 import pytest
 from backend.agent.evidence import quote_spans, validate_claims
 from backend.core import DomainError
-from backend.xueya.agent import build_messages
+from backend.xingtu.agent import build_messages
 import json
 
 
@@ -27,7 +27,7 @@ async def test_ocr_quote_ids_restore_exact_original_and_keep_review_required():
 
 @pytest.mark.asyncio
 async def test_quote_id_excerpt_keeps_main_whitespace_normalization_and_streaming():
-    from backend.xueya.fast_qa import ClaimStream
+    from backend.xingtu.fast_qa import ClaimStream
     source = {'id': 'scan-main', 'quote': '队列遵循先进先出。\n入队在队尾进行。', 'location': 'PDF第92页'}
     claim = {'text': '  队列遵循先进先出。  ', 'kind': 'excerpt',
              'evidence': [{'sourceId': source['id'], 'quoteId': 'q1'}]}

@@ -5,10 +5,10 @@ import time
 from fastapi.testclient import TestClient
 import pytest
 
-from backend.xueya.app import create_app
-from backend.xueya.config import Config, load_config
-from backend.xueya.demo_import import DemoImport, MARKER
-from backend.xueya.platform import Platform
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config, load_config
+from backend.xingtu.demo_import import DemoImport, MARKER
+from backend.xingtu.platform import Platform
 from test_course_bundle import make_bundle
 
 
@@ -22,7 +22,7 @@ def setup_config(tmp_path, **options):
 
 def catalog(client):
     token = client.get('/api/platform/bootstrap').json()['token']
-    return client.get('/api/platform/knowledge/catalog?courseId=course-default', headers={'X-Xueya-Token': token}).json()
+    return client.get('/api/platform/knowledge/catalog?courseId=course-default', headers={'X-Xingtu-Token': token}).json()
 
 
 def finished(client):
@@ -106,7 +106,7 @@ def test_corrupt_bundle_stops_before_upload_and_explicit_retry_can_repair(tmp_pa
         assert result['demoImport']['error'] == 'BUNDLE_ORIGINAL_HASH_MISMATCH'
         assert result['summary']['documents'] == 0
         token = client.get('/api/platform/bootstrap').json()['token']
-        headers = {'X-Xueya-Token': token}
+        headers = {'X-Xingtu-Token': token}
         assert client.post('/api/platform/knowledge/demo-retry', headers=headers, json={}).status_code == 400
         original.write_bytes(raw)
         assert client.post('/api/platform/knowledge/demo-retry', headers=headers, json={'confirmed': True}).status_code == 200
@@ -129,10 +129,10 @@ def test_missing_materials_is_visible_and_disabled_mode_writes_nothing(tmp_path)
 
 
 def test_server_config_defaults_off_and_requires_explicit_opt_in(tmp_path, monkeypatch):
-    monkeypatch.setattr('backend.xueya.config.ROOT', tmp_path)
-    monkeypatch.delenv('XUEYA_AUTO_IMPORT_DEMO', raising=False)
+    monkeypatch.setattr('backend.xingtu.config.ROOT', tmp_path)
+    monkeypatch.delenv('XINGTU_AUTO_IMPORT_DEMO', raising=False)
     assert load_config().auto_import_demo is False
-    monkeypatch.setenv('XUEYA_AUTO_IMPORT_DEMO', '0')
+    monkeypatch.setenv('XINGTU_AUTO_IMPORT_DEMO', '0')
     assert load_config().auto_import_demo is False
-    monkeypatch.setenv('XUEYA_AUTO_IMPORT_DEMO', '1')
+    monkeypatch.setenv('XINGTU_AUTO_IMPORT_DEMO', '1')
     assert load_config().auto_import_demo is True

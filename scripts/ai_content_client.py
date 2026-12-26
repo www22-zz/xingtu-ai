@@ -21,7 +21,7 @@ LOG = ROOT / '.tmp' / 'ai-content' / 'calls.jsonl'
 DEFAULT_MODEL = 'deepseek-v4.1-flash'
 STRONG_MODEL = 'deepseek-v4.1-flash'
 SESSION_ID_ENV = 'DEEPSEEK_SESSION_ID'
-DEFAULT_SESSION_SEED = 'xueya-copilot'
+DEFAULT_SESSION_SEED = 'xingtu-copilot'
 
 
 def _opencode_session(base, purpose):

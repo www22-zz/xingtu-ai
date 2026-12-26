@@ -7,12 +7,12 @@ import re
 from backend.agent.assessment import validate_question
 from backend.agent.data_structure_code import EXERCISES
 from backend.agent.data_structure_curriculum import UNITS
-from backend.xueya.common import digest, require
+from backend.xingtu.common import digest, require
 
 PACKAGE_ID = 'data-structures-curated-20261028-v1'
 TEXTBOOK_HASH = '536aca02ecdab9352293b3cdcc1ac760e2e6dcdf5a581f03f0b71eeda1047757'
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE_FILE = ROOT / 'backend/xueya/data/data_structures_practice.json'
+PACKAGE_FILE = ROOT / 'backend/xingtu/data/data_structures_practice.json'
 
 
 def textbook_pages(text):
@@ -92,7 +92,7 @@ def validate_package(package):
 
 def build(root=ROOT):
     root = Path(root)
-    existing = json.loads((root/'backend/xueya/data/practice_bank.json').read_text(encoding='utf-8'))['questions']
+    existing = json.loads((root/'backend/xingtu/data/practice_bank.json').read_text(encoding='utf-8'))['questions']
     old = {q['id']:q for q in existing}
     pages = textbook_pages((root/'materials/data-structures-textbook/textbook-ocr.md').read_text(encoding='utf-8'))
     questions = []

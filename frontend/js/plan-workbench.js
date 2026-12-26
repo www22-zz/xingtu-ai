@@ -96,7 +96,7 @@
     return /^(#space\/|https?:\/\/)/.test(url) ? url : '';
   }
   function storeKey() {
-    return (root.XueyaDataKey || (key => key))('xueya-plan-workbench-v1');
+    return (root.XingtuDataKey || (key => key))('xingtu-plan-workbench-v1');
   }
 
   function defaultForm() {
@@ -193,7 +193,7 @@
 
     // -------------------------------------------------------------------- api
     function platform() {
-      const client = root.XueyaPlatform;
+      const client = root.XingtuPlatform;
       if (!client || typeof client.spaceFetch !== 'function' || !client.available) return null;
       return client;
     }
@@ -1116,5 +1116,5 @@
     return { mount, unmount };
   }
 
-  root.XueyaPlanWorkbench = { create };
+  root.XingtuPlanWorkbench = { create };
 })(typeof window === 'undefined' ? globalThis : window);

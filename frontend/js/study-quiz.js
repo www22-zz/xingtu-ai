@@ -4,7 +4,7 @@
   const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const restoring=new Set();
   async function api(path,body,signal){
-    const response=await root.XueyaPlatform.spaceFetch('/api/learning/space/'+path,{
+    const response=await root.XingtuPlatform.spaceFetch('/api/learning/space/'+path,{
       ...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),signal});
     const value=await response.json();if(!value.ok)throw Error(value.error);return value;
   }
@@ -42,7 +42,7 @@
           ${entry.status==='graded'?`<p>${typeof value.correct==='boolean'?(value.correct?'判定正确':'判定错误')+' · ':''}${Number.isFinite(value.score)?e(value.score)+' / '+e(value.maxScore):'仅内容点评，不给总分'}</p><p>${e(value.feedback||value.explanation||'')}</p>`:'<p>评阅尚未形成有效分数，不计为零分或错误；不会自动付费重试。</p>'}</section>`;
       }).join('')}</details><p><a href="#space/practice/ai/${e(attempt.questionId)}/${e(attempt.id)}">在练习打开同一次作答</a></p>`;
   }
-  function draftKey(id){return (root.XueyaDataKey||((k)=>k))('xueya-quiz-answer:'+id);}
+  function draftKey(id){return (root.XingtuDataKey||((k)=>k))('xingtu-quiz-answer:'+id);}
   function mount(container,{readOnly=false}={}){
     container?.querySelectorAll('[data-quiz-card]').forEach(async node=>{
       if(node.dataset.mounted)return;node.dataset.mounted='1';const id=node.dataset.quizCard;
@@ -87,7 +87,7 @@
             try{sessionStorage.setItem(key,JSON.stringify(request));}catch{}
             attempt=(await api('quiz/attempts',request)).attempt;
             node.dataset.attemptId=attempt.id;
-            if(node.dataset.chatMessage)root.dispatchEvent(new CustomEvent('xueya:quiz-attempt',{detail:{messageId:node.dataset.chatMessage,questionId:q.id,attemptId:attempt.id}}));
+            if(node.dataset.chatMessage)root.dispatchEvent(new CustomEvent('xingtu:quiz-attempt',{detail:{messageId:node.dataset.chatMessage,questionId:q.id,attemptId:attempt.id}}));
             try{sessionStorage.removeItem(key);sessionStorage.removeItem(draftKey(id));}catch{}draft='';draw();poll();
           });
           node.querySelector('[data-quiz-review]')?.addEventListener('click',action(async()=>{
@@ -136,7 +136,7 @@
     }catch(error){if(node.isConnected)node.innerHTML='<p role="alert">'+e(error.message)+'</p>';}
   }
   function recover(state,persist,render){
-    if(state.pending||!root.XueyaPlatform?.available)return;
+    if(state.pending||!root.XingtuPlatform?.available)return;
     for(const message of state.messages){
       const ref=message.artifacts?.quiz;
       if(!ref?.jobId||ref.status!=='queued'||restoring.has(ref.jobId))continue;restoring.add(ref.jobId);
@@ -183,5 +183,5 @@
       });
     }catch(error){if(node.isConnected)node.textContent='错题记录暂未读取：'+error.message;}
   }
-  root.XueyaStudyQuiz={tryChat,markup,mount,directory,recover,review,reviewRows};
+  root.XingtuStudyQuiz={tryChat,markup,mount,directory,recover,review,reviewRows};
 })(window);

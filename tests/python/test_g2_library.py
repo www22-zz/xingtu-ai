@@ -2,8 +2,8 @@ import json
 import socket
 import time
 import pytest
-from backend.xueya.common import AppError
-from backend.xueya.library_fetch import public_target, Extractor
+from backend.xingtu.common import AppError
+from backend.xingtu.library_fetch import public_target, Extractor
 
 
 def wait_job(client, job):
@@ -77,7 +77,7 @@ def test_cross_course_reuse_has_new_evidence_and_independent_deletion(client):
 
 
 def test_url_job_persists_snapshot_and_refresh_retains_old_version(client, monkeypatch):
-    monkeypatch.setattr('backend.xueya.library_http.fetch_snapshot', lambda url: {'text': '# 网页课程\n栈是后进先出的结构。', 'title': '公开讲义', 'originalUrl': url, 'finalUrl': url})
+    monkeypatch.setattr('backend.xingtu.library_http.fetch_snapshot', lambda url: {'text': '# 网页课程\n栈是后进先出的结构。', 'title': '公开讲义', 'originalUrl': url, 'finalUrl': url})
     value = {'url': 'https://example.org/course', 'confirmed': True, 'idempotencyKey': 'url-1'}
     response = post(client, 'url', value)
     outer = wait_job(client, response.json()['job'])
@@ -113,7 +113,7 @@ def test_dns_answers_are_all_validated_and_html_is_data(monkeypatch):
 
 
 def test_fetch_pins_checked_ip_and_revalidates_redirect(monkeypatch):
-    import backend.xueya.library_fetch as fetch
+    import backend.xingtu.library_fetch as fetch
     connections = []
     monkeypatch.setattr(socket, 'getaddrinfo', lambda *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('8.8.8.8', 80))])
     class Sock:
@@ -143,7 +143,7 @@ def test_web_failure_keeps_existing_material_and_has_no_provider_calls(client, m
     document_id, _ = import_text(client)
     def fail(url):
         raise AppError('URL_NOT_ACCESSIBLE')
-    monkeypatch.setattr('backend.xueya.library_http.fetch_snapshot', fail)
+    monkeypatch.setattr('backend.xingtu.library_http.fetch_snapshot', fail)
     response = post(client, 'url', {'url': 'https://example.org/private', 'previousDocumentId': document_id, 'confirmed': True, 'idempotencyKey': 'failed-web'})
     for _ in range(120):
         job = client.platform.jobs.get(response.json()['job']['id'], client.platform.user_id)

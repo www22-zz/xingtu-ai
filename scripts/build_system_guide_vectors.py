@@ -1,4 +1,4 @@
-r"""Build the system-guide embedding index used by the companion (桌宠小涯).
+r"""Build the system-guide embedding index used by the companion (桌宠小星).
 
 The guide lives in docs/guide/*.md. This script splits it into heading-aligned
 chunks, adds metadata (docPath / title / module / sectionPath / feature /
@@ -8,7 +8,7 @@ written to materials/system-guide/vectors.json next to a manifest.json that
 records model identity, dimension, document hashes and content hashes.
 
 Safety: the script builds a throw-away Platform in .tmp with its own SQLite
-file; it never touches .xueya-data. Credentials are only read from the host
+file; it never touches .xingtu-data. Credentials are only read from the host
 config and never printed. API failures retry a small, bounded number of times
 with exponential backoff; there is no unbounded automatic spending.
 
@@ -437,8 +437,8 @@ def _load_prior(out_dir: Path, identity: dict) -> dict[str, list[float]]:
 
 def _temp_embedding_service(root: Path):
     """Create an isolated Platform + RagService just to borrow the embedding provider."""
-    from backend.xueya.platform import Platform
-    from backend.xueya.rag_http import configured_service
+    from backend.xingtu.platform import Platform
+    from backend.xingtu.rag_http import configured_service
 
     base = ROOT / ".tmp" / "system-guide-build"
     base.mkdir(parents=True, exist_ok=True)
@@ -567,7 +567,7 @@ async def build(guide_dir: Path, out_dir: Path, *, force: bool = False) -> int:
 
 def _configured_identity() -> tuple[dict | None, str]:
     """Return the configured embedding identity without contacting any API."""
-    from backend.xueya.rag_http import read_env_file
+    from backend.xingtu.rag_http import read_env_file
 
     env = {**read_env_file(ROOT / ".env"), **os.environ}
     key = env.get("RAG_EMBEDDING_API_KEY", "")

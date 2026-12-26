@@ -7,7 +7,7 @@ from .tasks import answer_unavailable
 
 def _count_repair(_info=None):
     """Count server-side quote canonicalization in the request timings."""
-    from ..xueya.qa_latency import current_timing
+    from ..xingtu.qa_latency import current_timing
     timing = current_timing.get()
     if timing is not None:
         try:

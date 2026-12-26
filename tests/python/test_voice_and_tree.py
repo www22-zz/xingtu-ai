@@ -7,10 +7,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from backend.xueya.agent import Agent
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
-from backend.xueya.rag_search import definition_subject, lexical
+from backend.xingtu.agent import Agent
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
+from backend.xingtu.rag_search import definition_subject, lexical
 
 
 @pytest.mark.parametrize('query', ['树的概念是什么', '树的基本概念是什么？', '树的定义是什么？', '什么叫树？'])
@@ -57,7 +57,7 @@ function harness(view='ask'){
  }
  class Audio{async decodeAudioData(){return{length:32000,duration:2};}async close(){}}
  class Offline{createBufferSource(){return{connect(){},start(){}};}async startRendering(){return{getChannelData:()=>new Float32Array(32000)};}}
- const window={MediaRecorder:Recorder,addEventListener(){},XueyaPlatform:{available:true,async learningRequest(path,options){
+ const window={MediaRecorder:Recorder,addEventListener(){},XingtuPlatform:{available:true,async learningRequest(path,options){
   calls.push([path,options]);if(path.startsWith('media/upload'))return{id:'media-a',version:1,endMs:2000};
   if(path==='media/transcribe')return{text:'树的定义是什么？'};throw Error('unexpected request');
  }}};
@@ -65,7 +65,7 @@ function harness(view='ask'){
  MediaRecorder:Recorder,AudioContext:Audio,OfflineAudioContext:Offline,Blob,File,ArrayBuffer,DataView,Float32Array,AbortController,DOMException,URLSearchParams,
  setInterval(){return 1;},clearInterval(){},setTimeout(){return 2;},clearTimeout(){},document:{querySelector(){return{focus(){}};}}};
  vm.runInNewContext(source,context);
- voice=window.XueyaComposerInput.create({state,persist(){saved++;},render(){voice.mount();},toast(x){notices.push(x);}});
+ voice=window.XingtuComposerInput.create({state,persist(){saved++;},render(){voice.mount();},toast(x){notices.push(x);}});
  return{voice,state,calls,notices,get stopped(){return stopped;},get saved(){return saved;},deny(){deny=true;},async settled(){await stopPromise;}};
 }
 (async()=>{

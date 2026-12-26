@@ -11,12 +11,12 @@ import json
 from pathlib import Path
 import time
 
-from backend.xueya.common import require
-from backend.xueya.config import load_config
-from backend.xueya.platform import Platform
-from backend.xueya.rag_service import RagService
-from backend.xueya.knowledge_replacement import KnowledgeReplacement
-from backend.xueya.server import pid_alive
+from backend.xingtu.common import require
+from backend.xingtu.config import load_config
+from backend.xingtu.platform import Platform
+from backend.xingtu.rag_service import RagService
+from backend.xingtu.knowledge_replacement import KnowledgeReplacement
+from backend.xingtu.server import pid_alive
 
 
 async def finish(p, job):

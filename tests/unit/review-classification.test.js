@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-function service(){const window={};vm.runInNewContext(fs.readFileSync('frontend/js/study-quiz.js','utf8'),{window});return window.XueyaStudyQuiz;}
+function service(){const window={};vm.runInNewContext(fs.readFileSync('frontend/js/study-quiz.js','utf8'),{window});return window.XingtuStudyQuiz;}
 const attempt=(id,at,source='objective',result={correct:false},status='graded')=>({id:id+'-'+at,questionId:id,createdAt:at,effectiveEvaluation:{source,status,result}});
 test('wrong questions follow their actual material, algorithm and exam references',()=>{
   const questions=[{id:'m',sourceType:'ai-material'},{id:'h',originalQuestionId:'hot'},{id:'e',originalQuestionId:'exam'},{id:'chat',sourceType:'ai-generated'},{id:'historical',originalQuestionId:'old-hot'}];

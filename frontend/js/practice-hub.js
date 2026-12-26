@@ -173,5 +173,5 @@
   </section>
   `;
 
-  window.XueyaPracticeHub = { home, materials };
+  window.XingtuPracticeHub = { home, materials };
 })();

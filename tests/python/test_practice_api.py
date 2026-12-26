@@ -1,9 +1,9 @@
 """Practice HTTP surface: idempotent ops, per-account isolation, note conflicts. No paid API."""
 import json
 import pytest
-from backend.xueya import practice_bank
-from backend.xueya.config import Config
-from backend.xueya.app import create_app
+from backend.xingtu import practice_bank
+from backend.xingtu.config import Config
+from backend.xingtu.app import create_app
 
 SUBJECTS = ('数据结构与算法', '计算机网络', '操作系统', '数据库', '面向对象基础')
 
@@ -52,7 +52,7 @@ def client(app):
     from fastapi.testclient import TestClient
     with TestClient(app, base_url='http://127.0.0.1') as c:
         token = c.get('/api/platform/bootstrap').json()['token']
-        c.headers.update({'X-Xueya-Token': token})
+        c.headers.update({'X-Xingtu-Token': token})
         yield c
 
 

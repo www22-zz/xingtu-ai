@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import re
 
-from backend.xueya import auto_rag as A
-from backend.xueya.rag_search import STOP, TERMS, lexical, terms
+from backend.xingtu import auto_rag as A
+from backend.xingtu.rag_search import STOP, TERMS, lexical, terms
 
 
 def _reference_terms(text, dictionary=None):
@@ -125,7 +125,7 @@ def test_lexical_and_candidates_parity_across_repeated_calls():
 
 
 def test_compress_skips_hidden_kb_meta_and_keeps_real_definition():
-    from backend.xueya.rag_search import compress
+    from backend.xingtu.rag_search import compress
     meta = {"id": "meta", "documentId": "d", "start": 0, "end": 40,
             "quote": '<!-- kb-meta: {"aliases":["MST"]} -->', "title": "图"}
     title = {"id": "title", "documentId": "d", "start": 41, "end": 60,

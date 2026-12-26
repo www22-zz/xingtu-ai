@@ -12,8 +12,8 @@
 在既有 `create_app` 返回应用后、启动应用前：
 
 ```python
-from backend.xueya.app import create_app
-from backend.xueya.rag_http import install_rag
+from backend.xingtu.app import create_app
+from backend.xingtu.rag_http import install_rag
 
 app = install_rag(create_app(config))
 ```
@@ -25,7 +25,7 @@ app = install_rag(create_app(config))
 不修改默认入口也可验证已注册的同一宿主：
 
 ```powershell
-.venv/Scripts/python.exe -X utf8 -m uvicorn backend.xueya.rag_http:create_rag_app --factory --host 127.0.0.1 --port 4173
+.venv/Scripts/python.exe -X utf8 -m uvicorn backend.xingtu.rag_http:create_rag_app --factory --host 127.0.0.1 --port 4173
 ```
 
 不要同时启动两个宿主占用同一端口/目录。上述命令只是现有应用的组合工厂。
@@ -76,7 +76,7 @@ API 资源用 E 的池与 invocations 账本。无自动付费重试；不猜费
 ## A：HTTP 与原文定位
 
 所有新接口前缀为 `/api/platform/rag/`，保留原宿主 token 与同源要求。
-从既有 bootstrap 获得 token 后带 `X-Xueya-Token`。读取接口使用 query 的 courseId，
+从既有 bootstrap 获得 token 后带 `X-Xingtu-Token`。读取接口使用 query 的 courseId，
 JSON POST 使用 body 的 courseId，默认 `course-default`。课程身份仍来自宿主固定本地用户。
 
 | 方法 / 后缀 | 输入与输出 |
@@ -134,7 +134,7 @@ OCR 每次最多处理 64 个待识别页；超出范围需分批策略扩展，
 $env:PYTHONUTF8='1'
 .venv/Scripts/python.exe -m pytest -q
 npm run test:frontend
-.venv/Scripts/python.exe -m backend.xueya.rag_eval
+.venv/Scripts/python.exe -m backend.xingtu.rag_eval
 ```
 
 评测素材 `evals/rag/golden.json` 是 B 作者自编的公开微型集合，黄金为文档名+摘录，不依赖 chunk ID。

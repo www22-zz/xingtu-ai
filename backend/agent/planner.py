@@ -2,7 +2,7 @@
 from jsonschema import Draft202012Validator
 from ..core import require, parse_model_json, dumps, clone
 
-PROTOCOL = 'xueya.readonly-agent.v1'
+PROTOCOL = 'xingtu.readonly-agent.v1'
 CRITERIA = ('evidence', 'progress', 'review_plan', 'wrong_questions', 'review_queue', 'graph')
 
 
@@ -25,7 +25,7 @@ ACTION_SCHEMA = {'oneOf': [
          'completion': {'enum': ['completed', 'partial']}, 'answer': {'type': 'object'}}, ['type', 'stepId', 'completion'])]}
 DECISION_SCHEMA = obj({'plan': PLAN_SCHEMA, 'action': ACTION_SCHEMA}, ['action'])
 
-SYSTEM = '''你是学涯只读学习Agent的规划器。协议：xueya.readonly-agent.v1。
+SYSTEM = '''你是星途只读学习Agent的规划器。协议：xingtu.readonly-agent.v1。
 根据用户目标制定计划，然后每轮根据真实观察自主选择下一步。仅输出符合decisionSchema的JSON。
 每轮输出的顶层都必须是decision对象，动作必须放在action字段中；结束时也不能直接输出顶层type/stepId。
 首次必须提供plan及action；后续只能通过revise_plan修改计划。计划步骤最多8项，只写准备/查询/分析/讲解等本轮能完成的步骤。

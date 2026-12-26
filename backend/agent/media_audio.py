@@ -4,7 +4,7 @@ import math
 import wave
 
 from backend.core import clone
-from backend.xueya.common import AppError, require
+from backend.xingtu.common import AppError, require
 
 MAX_ORIGINAL = 120 * 1024 * 1024
 VOICES = ('mimo_default', '冰糖', '茉莉', '苏打', '白桦', 'Mia', 'Chloe', 'Milo', 'Dean')

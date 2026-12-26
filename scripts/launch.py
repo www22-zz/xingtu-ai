@@ -40,7 +40,7 @@ def existing_host(metadata, timeout=30):
         return None
     if ready(base, instance):
         return base
-    from backend.xueya.server import pid_alive
+    from backend.xingtu.server import pid_alive
     if not pid_alive(pid):
         return None
     print('已有本地服务正在运行，等待响应…', flush=True)
@@ -147,7 +147,7 @@ def main():
         run([sys.executable, '-m', 'venv', str(ROOT/'.venv')])
     lockfile = ROOT/'requirements.lock'
     digest = hashlib.sha256(lockfile.read_bytes()).hexdigest()
-    marker = ROOT/'.venv/xueya-launch-dependencies.txt'
+    marker = ROOT/'.venv/xingtu-launch-dependencies.txt'
     if not marker.exists() or marker.read_text(encoding='utf-8') != digest:
         probe = subprocess.run([str(python), '-X', 'utf8', '-c',
             "import importlib.metadata as m,pathlib,sys; from packaging.requirements import Requirement; rows=[Requirement(s.strip()) for s in pathlib.Path('requirements.lock').read_text().splitlines() if '==' in s and not s.lstrip().startswith('#')]; sys.exit(any(m.version(r.name) not in r.specifier for r in rows if r.marker is None or r.marker.evaluate()))"], cwd=ROOT,
@@ -161,7 +161,7 @@ def main():
         run([str(python), '-X', 'utf8', str(Path(__file__).resolve())])
         return
     sys.path.insert(0, str(ROOT))
-    from backend.xueya.config import load_config
+    from backend.xingtu.config import load_config
     config = load_config()
     config.data_dir.mkdir(parents=True, exist_ok=True)
     metadata = config.data_dir/'server.json'
@@ -186,7 +186,7 @@ def main():
     stderr = (config.data_dir/'launcher.err.log').open('ab')
     print('正在启动本地服务…', flush=True)
     try:
-        process = subprocess.Popen([str(python), '-X', 'utf8', '-m', 'backend.xueya.server'], cwd=ROOT,
+        process = subprocess.Popen([str(python), '-X', 'utf8', '-m', 'backend.xingtu.server'], cwd=ROOT,
             env=env, stdout=stdout, stderr=stderr,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
     finally:

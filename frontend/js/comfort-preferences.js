@@ -1,7 +1,7 @@
 /* Local motion preference: a user switch layered over the system reduced-motion setting. */
 (() => {
   'use strict';
-  const STORAGE_KEY = 'xueya-motion';
+  const STORAGE_KEY = 'xingtu-motion';
   const root = document.documentElement;
   const media = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function getChoice() {
@@ -11,7 +11,7 @@
   function isReduced() { return getChoice() === 'reduce' || systemReduced(); }
   function notify() {
     try {
-      window.dispatchEvent(new CustomEvent('xueya:motionchange', { detail: { reduced: isReduced(), choice: getChoice(), system: systemReduced() } }));
+      window.dispatchEvent(new CustomEvent('xingtu:motionchange', { detail: { reduced: isReduced(), choice: getChoice(), system: systemReduced() } }));
     } catch (error) { /* older engines without CustomEvent constructor can ignore the notification */ }
   }
   function apply() { root.dataset.motion = isReduced() ? 'reduce' : 'full'; }
@@ -29,7 +29,7 @@
     else if (media.addListener) media.addListener(onChange);
   }
   apply();
-  window.XueyaMotionPrefs = {
+  window.XingtuMotionPrefs = {
     getChoice,
     setChoice,
     isReduced,

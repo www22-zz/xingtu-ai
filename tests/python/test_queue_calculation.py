@@ -1,10 +1,10 @@
 """Independent local checks for the narrowly supported textbook conventions."""
 import pytest
 import json
-from backend.xueya.queue_calculation import answer
-from backend.xueya.agent import Agent
-from backend.xueya.config import Config
-from backend.xueya.rag_service import RagService
+from backend.xingtu.queue_calculation import answer
+from backend.xingtu.agent import Agent
+from backend.xingtu.config import Config
+from backend.xingtu.rag_service import RagService
 from scripts.eval_stack_queue import chapter_sources
 
 
@@ -119,7 +119,7 @@ async def test_host_only_rule_sources_are_not_forwarded_to_default_augmented_gen
     async def planner(agent, request, context, scope, stored):
         planner_calls.append((dict(request), context))
         yield {'type': 'done', 'ok': True, 'answer': '受控结果', 'sources': [], 'engine': 'local-workflow', 'model': 'controlled'}
-    monkeypatch.setattr('backend.xueya.learning_integration.stream_readonly_agent', planner)
+    monkeypatch.setattr('backend.xingtu.learning_integration.stream_readonly_agent', planner)
     class Model:
         config = Config(api_key='offline-only')
         async def stream(self, messages, **kwargs):

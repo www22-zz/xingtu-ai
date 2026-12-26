@@ -13,9 +13,9 @@ import argparse
 import json
 from pathlib import Path
 
-from backend.xueya.catalog import CATALOG_VERSION, CatalogRepository, apply_schema, schema_ready
-from backend.xueya.common import AppError, digest, dumps, require, utc_now
-from backend.xueya.database import Database
+from backend.xingtu.catalog import CATALOG_VERSION, CatalogRepository, apply_schema, schema_ready
+from backend.xingtu.common import AppError, digest, dumps, require, utc_now
+from backend.xingtu.database import Database
 
 
 class _Rollback(Exception):

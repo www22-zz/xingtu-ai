@@ -7,7 +7,7 @@ from ..agent.tasks import local_study
 
 
 def create_course_server():
-    server = FastMCP('xueya-course-tools')
+    server = FastMCP('xingtu-course-tools')
 
     def validate(sources):
         require(isinstance(sources, list) and len(sources) <= 48, 'INVALID_SOURCES')

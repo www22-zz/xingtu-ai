@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
-from backend.xueya.config import Config
-from backend.xueya.app import create_app
-from backend.xueya.rag_http import install_rag
+from backend.xingtu.config import Config
+from backend.xingtu.app import create_app
+from backend.xingtu.rag_http import install_rag
 
 
 @pytest.fixture
@@ -29,7 +29,7 @@ def client(tmp_path, http_root):
 
 def test_study_plan_lifecycle_and_constraints(client):
     token = client.get("/api/platform/bootstrap").json()["token"]
-    headers = {"X-Xueya-Token": token, "X-Xueya-Account": "alice"}
+    headers = {"X-Xingtu-Token": token, "X-Xingtu-Account": "alice"}
 
     # Fix the start date to a Monday so UTC and Asia/Shanghai midnight cannot
     # change which day is a study day while this lifecycle test is running.
@@ -90,7 +90,7 @@ def test_study_plan_lifecycle_and_constraints(client):
 
 def test_knowledge_framework_crud_and_patch(client):
     token = client.get("/api/platform/bootstrap").json()["token"]
-    headers = {"X-Xueya-Token": token, "X-Xueya-Account": "bob"}
+    headers = {"X-Xingtu-Token": token, "X-Xingtu-Account": "bob"}
 
     # 1. Generate framework
     gen_res = client.post("/api/learning/space/framework/generate", headers=headers, json={
@@ -122,14 +122,14 @@ def test_knowledge_framework_crud_and_patch(client):
 
     # 4. Cross-account isolation: Charlie should have empty list
     client.post("/api/account/register",json={"username":"charlie","password":"Fixture123","confirmPassword":"Fixture123"})
-    charlie_headers = {"X-Xueya-Token": token, "X-Xueya-Account": "charlie"}
+    charlie_headers = {"X-Xingtu-Token": token, "X-Xingtu-Account": "charlie"}
     charlie_list = client.get("/api/learning/space/framework/list", headers=charlie_headers)
     assert charlie_list.json()["frameworks"] == []
 
 
 def test_interactive_chat_quiz_and_grading(client):
     token = client.get("/api/platform/bootstrap").json()["token"]
-    headers = {"X-Xueya-Token": token, "X-Xueya-Account": "alice"}
+    headers = {"X-Xingtu-Token": token, "X-Xingtu-Account": "alice"}
 
     # 1. Generate quiz question (Public view must not leak answer)
     quiz_res = client.post("/api/learning/space/quiz/generate", headers=headers, json={
@@ -168,7 +168,7 @@ def test_interactive_chat_quiz_and_grading(client):
 
 def test_homepage_today_summary(client):
     token = client.get("/api/platform/bootstrap").json()["token"]
-    headers = {"X-Xueya-Token": token, "X-Xueya-Account": "david"}
+    headers = {"X-Xingtu-Token": token, "X-Xingtu-Account": "david"}
 
     res = client.get("/api/learning/space/today", headers=headers)
     assert res.status_code == 200
@@ -179,7 +179,7 @@ def test_homepage_today_summary(client):
 
 def test_framework_rejects_cycles_and_deletes_descendants(client):
     token = client.get('/api/platform/bootstrap').json()['token']
-    headers = {'X-Xueya-Token': token}
+    headers = {'X-Xingtu-Token': token}
     fw = client.post('/api/learning/space/framework/generate',headers=headers,json={'subject':'操作系统'}).json()['framework']
     path = f"/api/learning/space/framework/{fw['id']}/patch"
     assert client.post(path,headers=headers,json={'addNode':{'id':'leaf','parentId':'process','label':'阻塞态'}}).status_code == 200
@@ -193,13 +193,13 @@ def test_framework_rejects_cycles_and_deletes_descendants(client):
 
 
 def test_plan_budget_confirmation_and_archived_history(client):
-    from backend.xueya.study_space_service import StudySpaceService
+    from backend.xingtu.study_space_service import StudySpaceService
     service = StudySpaceService(client.app.state.platform)
     data = {'goal':'进程管理','startDate':'2026-11-02','daysCount':3,'dailyMinutes':30,'restDays':[],
             'tasks':[{'title':'理解进程状态','minutes':30},{'title':'理解进程切换','minutes':30}]}
     a = service.create_plan_draft('alice',data)
     assert a['daysCount']==3 and not any(d['isRestDay'] for d in a['days'])
-    from backend.xueya.common import AppError
+    from backend.xingtu.common import AppError
     with pytest.raises(AppError): service.adopt_plan('alice',a['id'],1,'false')
     service.adopt_plan('alice',a['id'],1,True)
     task=a['days'][0]['tasks'][0]
@@ -215,7 +215,7 @@ def test_plan_budget_confirmation_and_archived_history(client):
 
 def test_subjective_evaluation_uses_model_and_requires_rubric_for_scores(client):
     import asyncio
-    from backend.xueya.study_space_service import StudySpaceService
+    from backend.xingtu.study_space_service import StudySpaceService
     service=StudySpaceService(client.app.state.platform)
     class Reviewer:
         calls=0
@@ -233,7 +233,7 @@ def test_subjective_evaluation_uses_model_and_requires_rubric_for_scores(client)
 
 
 def test_course_sync_requires_exact_episode_and_boolean(client):
-    from backend.xueya.study_space_service import StudySpaceService
+    from backend.xingtu.study_space_service import StudySpaceService
     service=StudySpaceService(client.app.state.platform)
     p=service.create_plan_draft('alice',{'daysCount':2,'restDays':[],'tasks':[{'title':'进程','minutes':30},{'title':'调度','minutes':30}]})
     scope=service._scope('alice');row=service.repo.read(scope,'plan',p['id'])
@@ -244,5 +244,5 @@ def test_course_sync_requires_exact_episode_and_boolean(client):
     assert service.sync_course_completion('alice','os','ep1',True)==1
     assert [t['completed'] for t in service.get_active_plan('alice')['days'][0]['tasks']]==[True,False]
     token=client.get('/api/platform/bootstrap').json()['token']
-    reply=client.post('/api/learning/space/plan/sync-course',headers={'X-Xueya-Token':token},json={'courseId':'os','episodeId':'ep1','completed':'false'})
+    reply=client.post('/api/learning/space/plan/sync-course',headers={'X-Xingtu-Token':token},json={'courseId':'os','episodeId':'ep1','completed':'false'})
     assert not reply.json()['ok']

@@ -5,11 +5,11 @@ import json
 from fastapi.testclient import TestClient
 import pytest
 
-from backend.xueya.account_scope import account_owner, bind_owner
-from backend.xueya.app import create_app
-from backend.xueya.common import Scope
-from backend.xueya.config import Config
-from backend.xueya.rag_scope_adapter import ScopeAdapter, public_api_value
+from backend.xingtu.account_scope import account_owner, bind_owner
+from backend.xingtu.app import create_app
+from backend.xingtu.common import Scope
+from backend.xingtu.config import Config
+from backend.xingtu.rag_scope_adapter import ScopeAdapter, public_api_value
 from tests.python.test_rag import completed
 
 
@@ -20,7 +20,7 @@ def login(client, name, register=False):
     reply = client.post('/api/account/' + ('register' if register else 'login'), json={
         'username': name, 'password': PASSWORD, 'confirmPassword': PASSWORD})
     assert reply.status_code == 200, reply.text
-    return {'X-Xueya-Token': client.get('/api/platform/bootstrap').json()['token']}
+    return {'X-Xingtu-Token': client.get('/api/platform/bootstrap').json()['token']}
 
 
 @pytest.fixture
@@ -95,7 +95,7 @@ def test_upload_read_search_jobs_and_old_routes_are_account_scoped(library, path
     assert app.state.platform.user_id == 'local-user'
     bob = login(client, 'bobby', True)
     alice_owner = account_owner(app.state.account.find('alice')[0])
-    stale = client.put('/api/platform/workspace', headers={**bob,'X-Xueya-Owner':alice_owner}, json={'workspace':{},'expectedVersion':0})
+    stale = client.put('/api/platform/workspace', headers={**bob,'X-Xingtu-Owner':alice_owner}, json={'workspace':{},'expectedVersion':0})
     assert stale.status_code == 409 and stale.json()['error'] == 'ACCOUNT_CHANGED'
     for url in ['/api/platform/documents', '/api/platform/bootstrap', '/api/platform/jobs', '/api/learning/workspace',
                 '/api/platform/library/catalog', '/api/platform/knowledge/catalog', '/api/platform/workbench/tasks']:
@@ -109,7 +109,7 @@ def test_upload_read_search_jobs_and_old_routes_are_account_scoped(library, path
                 '/api/platform/library/read?documentId='+document_id+'&version=1',
                 '/api/platform/rag/read?sourceId='+source['id'], '/api/platform/jobs/status?id='+job['id'],
                 '/api/platform/jobs/events?id='+job['id']]:
-        response = client.get(url+'&accountId=alice', headers={**bob, 'X-Xueya-Account': 'alice'})
+        response = client.get(url+'&accountId=alice', headers={**bob, 'X-Xingtu-Account': 'alice'})
         assert response.status_code >= 400, (url, response.text)
         assert 'ALICE_PRIVATE_8137' not in response.text
     assert not client.post('/api/platform/rag/validate', headers=bob, json={'citation':source}).json()['valid']
@@ -163,7 +163,7 @@ def test_public_outputs_keep_approved_text_and_normalize_metadata(library):
     p = app.state.platform
     doc = next(d for d in p.repo.all(p.scope(), 'document') if d.get('isPlatform'))
     source = next(s for s in p.repo.all(p.scope(), 'source') if s['documentId'] == doc['id'])
-    token = client.get('/api/platform/bootstrap').json()['token']; headers={'X-Xueya-Token':token}
+    token = client.get('/api/platform/bootstrap').json()['token']; headers={'X-Xingtu-Token':token}
     for url in ['/api/platform/library/read?documentId='+doc['id'],
                 '/api/platform/rag/export?documentId='+doc['id'],
                 '/api/platform/entities?kind=source']:
@@ -223,7 +223,7 @@ def test_concurrent_contexts_do_not_change_legacy_platform_identity(library):
 
 
 def test_public_sse_passes_split_content_and_verified_narrative_without_buffer(library):
-    from backend.xueya.account_scope import AccountBoundaryMiddleware
+    from backend.xingtu.account_scope import AccountBoundaryMiddleware
     app, _, _ = library
     source = next(s for s in app.state.platform.repo.all(app.state.platform.scope(), 'source') if 'PLATFORM_INTERNAL' in s['quote'])
     async def response(scope, receive, send):
@@ -254,7 +254,7 @@ def test_public_sse_passes_split_content_and_verified_narrative_without_buffer(l
 
 def test_protected_material_cannot_drive_legacy_question_generation(library):
     app, client, _ = library
-    token=client.get('/api/platform/bootstrap').json()['token'];headers={'X-Xueya-Token':token}
+    token=client.get('/api/platform/bootstrap').json()['token'];headers={'X-Xingtu-Token':token}
     doc=next(d for d in app.state.platform.repo.all(app.state.platform.scope(),'document') if d.get('isPlatform'))
     response=client.post('/api/learning/questions/generate',headers=headers,
                          json={'selection':{'documentIds':[doc['id']]},'count':1,'types':['single']})

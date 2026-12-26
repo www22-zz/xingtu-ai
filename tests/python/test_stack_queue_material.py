@@ -3,10 +3,10 @@ import json
 
 import pytest
 
-from backend.xueya.agent import Agent
-from backend.xueya.common import AppError
-from backend.xueya.config import Config
-from backend.xueya.rag_parse import parse_structured, structured_chunks
+from backend.xingtu.agent import Agent
+from backend.xingtu.common import AppError
+from backend.xingtu.config import Config
+from backend.xingtu.rag_parse import parse_structured, structured_chunks
 from scripts.import_stack_queue_markdown import MATERIAL, SPEC, install
 from scripts.verify_stack_queue_material import examples
 from test_pdf_knowledge import pdf
@@ -34,7 +34,7 @@ def test_markdown_code_fences_sections_and_real_character_locations():
 
 
 def test_a_high_scoring_title_does_not_displace_the_explanation():
-    from backend.xueya.rag_search import compress
+    from backend.xingtu.rag_search import compress
     heading = {'id': 'heading', 'documentId': 'd', 'start': 0, 'end': 7, 'quote': '# 栈的用途', 'blockType': 'heading'}
     paragraph = {'id': 'paragraph', 'documentId': 'd', 'start': 10, 'end': 35,
                  'quote': '栈遵循后进先出，因此不适合先提交先处理的任务。', 'blockType': 'paragraph'}
@@ -47,7 +47,7 @@ def test_a_high_scoring_title_does_not_displace_the_explanation():
 
 @pytest.mark.asyncio
 async def test_authored_markdown_replaces_only_declared_pdf_after_evidence_checks(platform):
-    from backend.xueya.rag_service import RagService
+    from backend.xingtu.rag_service import RagService
     # Seed and import through the same production service.
     rag = RagService(platform)
     scope = platform.scope()
@@ -76,7 +76,7 @@ async def test_bad_material_validation_cannot_archive_existing_pdf(platform):
 
 @pytest.mark.asyncio
 async def test_markdown_rules_run_actual_workflow_without_any_model(platform):
-    from backend.xueya.rag_service import RagService
+    from backend.xingtu.rag_service import RagService
     rag = RagService(platform)
     scope = platform.scope()
     done = await completed(platform, rag.upload(scope, MATERIAL.read_bytes(), MATERIAL.name, 'md'))
@@ -100,7 +100,7 @@ async def test_markdown_rules_run_actual_workflow_without_any_model(platform):
 
 @pytest.mark.asyncio
 async def test_explicit_code_section_is_pinned_only_within_selected_documents(platform):
-    from backend.xueya.rag_service import RagService
+    from backend.xingtu.rag_service import RagService
     rag = RagService(platform)
     scope = platform.scope()
     first = await completed(platform, rag.upload(scope, MATERIAL.read_bytes(), MATERIAL.name, 'book'))
@@ -115,13 +115,13 @@ async def test_explicit_code_section_is_pinned_only_within_selected_documents(pl
 
 
 def test_choosing_against_an_alternative_keeps_both_definitions():
-    from backend.xueya.rag_search import comparison_subjects
+    from backend.xingtu.rag_search import comparison_subjects
     assert comparison_subjects('先提交先处理选择队列，那为什么不选栈？') == ['栈', '队列']
 
 
 @pytest.mark.asyncio
 async def test_followup_review_receives_user_goal_but_not_assistant_assertions(platform):
-    from backend.xueya.rag_service import RagService
+    from backend.xingtu.rag_service import RagService
     rag = RagService(platform)
     scope = platform.scope()
     done = await completed(platform, rag.upload(scope, '栈只在同一端插入删除，遵循后进先出。'.encode(), 'stack.md', 'stack'))

@@ -1,7 +1,7 @@
 /* Conversation-first navigation; existing controls retain their listeners and IDs. */
 (() => {
 'use strict';
-window.XueyaExperience={create({state}){
+window.XingtuExperience={create({state}){
  let observed=false,scheduled=false;
  function mount(){
   const top=document.querySelector('.space-top-right');if(!top)return;
@@ -11,7 +11,7 @@ window.XueyaExperience={create({state}){
   for(const selector of ['[data-manage-courses]','[data-export-workspace]','#platformData','#workbenchSettings','#workbenchTasks','#engineStatus']){const element=document.querySelector(selector);if(element&&element.parentElement!==settings)settings.append(element);}
   const nav=document.querySelector('.space-nav'),header=document.querySelector('.site-header');
   if(nav&&header&&!nav.classList.contains('learning-center-nav')&&nav.parentElement!==header)header.insertBefore(nav,header.firstChild);
-  window.XueyaPreferences?.mount();
+  window.XingtuPreferences?.mount();
   if(!observed){observed=true;new MutationObserver(()=>{if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;mount();});}).observe(top,{childList:true,subtree:true});}
  }
  document.addEventListener('click',event=>{const details=document.querySelector('#workspaceServices');if(details&&!details.classList.contains('settings-services-content')&&details.open&&!details.contains(event.target))details.open=false;});

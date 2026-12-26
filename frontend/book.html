@@ -13,31 +13,31 @@
         legacyShelfEntry = !url.searchParams.has('openAnimation') && referrer.origin === location.origin &&
           ['/', '/index.html'].includes(referrer.pathname) && navigation?.type === 'navigate';
       } catch {}
-      window.XueyaBookOpeningRequested = (url.searchParams.get('openAnimation') === '1' || legacyShelfEntry) &&
+      window.XingtuBookOpeningRequested = (url.searchParams.get('openAnimation') === '1' || legacyShelfEntry) &&
         !url.searchParams.has('view') && (!section || section === 'overview') &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches;
       const box = (url.searchParams.get('coverBox') || '').split(',').map(Number);
-      if (window.XueyaBookOpeningRequested && box.length === 4 && box.every(Number.isInteger)) {
+      if (window.XingtuBookOpeningRequested && box.length === 4 && box.every(Number.isInteger)) {
         const [x, y, w, h] = box.map(value => value / 10000);
         if (w > 0 && w <= 1 && h > 0 && h <= 2 && x < 1 && y < 1 && x + w > 0 && y + h > 0)
-          window.XueyaBookOrigin = {x, y, w, h};
+          window.XingtuBookOrigin = {x, y, w, h};
       }
       url.searchParams.delete('coverBox');
       url.searchParams.delete('openAnimation');
       history.replaceState(history.state, '', url.pathname + url.search + url.hash);
-      if (window.XueyaBookOpeningRequested) {
+      if (window.XingtuBookOpeningRequested) {
         document.documentElement.classList.add('book-opening-pending');
         const armWatchdog = () => {
-          clearTimeout(window.XueyaBookOpeningWatchdog);
+          clearTimeout(window.XingtuBookOpeningWatchdog);
           if (document.hidden || !document.documentElement.classList.contains('book-opening-pending')) return;
-          window.XueyaBookOpeningWatchdog = setTimeout(() => {
-            window.XueyaBookOpening?.finish();
+          window.XingtuBookOpeningWatchdog = setTimeout(() => {
+            window.XingtuBookOpening?.finish();
             document.documentElement.classList.remove('book-opening-pending');
             document.removeEventListener('visibilitychange', armWatchdog);
           }, 6500);
         };
-        window.XueyaBookOpeningClearWatchdog = () => {
-          clearTimeout(window.XueyaBookOpeningWatchdog);
+        window.XingtuBookOpeningClearWatchdog = () => {
+          clearTimeout(window.XingtuBookOpeningWatchdog);
           document.removeEventListener('visibilitychange', armWatchdog);
         };
         document.addEventListener('visibilitychange', armWatchdog);
@@ -66,14 +66,14 @@
     (() => {
       const SLUGS=['night-study','warm-paper','clean-white','eye-green','mist-blue','night-lamp','geek-black','cobalt-dark'],DARK=['night-study','night-lamp','geek-black','cobalt-dark'],LEGACY={light:'clean-white',dark:'night-study'};
       let choice='night-study';
-      try { choice=localStorage.getItem('xueya-theme')||'night-study'; } catch {}
+      try { choice=localStorage.getItem('xingtu-theme')||'night-study'; } catch {}
       if(choice!=='system'&&!SLUGS.includes(choice))choice=LEGACY[choice]||'night-study';
       const slug=choice==='system'?(matchMedia('(prefers-color-scheme:dark)').matches?'night-study':'clean-white'):choice;
-      window.XUEYA_INITIAL_PRESET=choice;window.XUEYA_INITIAL_THEME=choice;
+      window.XINGTU_INITIAL_PRESET=choice;window.XINGTU_INITIAL_THEME=choice;
       document.documentElement.dataset.themePreset=slug;
       document.documentElement.dataset.theme=DARK.includes(slug)?'dark':'light';
       document.documentElement.style.colorScheme=document.documentElement.dataset.theme;
-      window.XueyaBookPage = true;
+      window.XingtuBookPage = true;
     })();
   </script>
   <script src="js/comfort-preferences.js"></script>

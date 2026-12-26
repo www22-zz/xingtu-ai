@@ -1,7 +1,7 @@
 """Stage 12 · R5 programming practice judge (real execution, hidden-test secrecy, evidence).
 
 These tests exercise the real HTTP surface installed by
-backend/xueya/code_practice.py: they create real child Python processes, real SQLite
+backend/xingtu/code_practice.py: they create real child Python processes, real SQLite
 evidence and real account cookies. No paid model API is called.
 """
 from __future__ import annotations
@@ -14,16 +14,16 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.app import create_app
-from backend.xueya.code_practice import install_code_practice
-from backend.xueya.config import Config
+from backend.xingtu.app import create_app
+from backend.xingtu.code_practice import install_code_practice
+from backend.xingtu.config import Config
 
 PREFIX = '/api/learning/space/catalog/programming'
 COURSE_ID = 'course-data-structures'
 ROOT = Path(__file__).resolve().parents[2]
-COURSE_PATH = ROOT / 'backend/xueya/data/redesign/courses/data-structures.json'
-TESTS_PATH = ROOT / 'backend/xueya/data/redesign/programming-tests.json'
-COOKIE = 'xueya_session'
+COURSE_PATH = ROOT / 'backend/xingtu/data/redesign/courses/data-structures.json'
+TESTS_PATH = ROOT / 'backend/xingtu/data/redesign/programming-tests.json'
+COOKIE = 'xingtu_session'
 PASSWORD = 'Password123'
 
 READY_PROBLEM = 'prog-ds-hot100-complexity-09'      # 搜索插入位置
@@ -54,7 +54,7 @@ def env(tmp_path_factory):
     with TestClient(app, base_url='http://127.0.0.1') as client:
         token = client.get('/api/platform/bootstrap').json()['token']
         setup = client.post('/api/account/setup', json={'username': 'alice', 'password': PASSWORD},
-                            headers={'X-Xueya-Token': token})
+                            headers={'X-Xingtu-Token': token})
         assert setup.status_code == 200
         alice_cookie = client.cookies.get(COOKIE)
         register = client.post('/api/account/register', json={
@@ -76,7 +76,7 @@ def switch(env, user):
 
 
 def headers(env, token=True):
-    return {'X-Xueya-Token': env.token} if token else {}
+    return {'X-Xingtu-Token': env.token} if token else {}
 
 
 def get(env, path, user='alice', token=True, **kwargs):
@@ -179,7 +179,7 @@ def test_auth_boundaries(env):
     no_token = env.client.get(PREFIX + '/problems')
     assert no_token.status_code == 401
     assert no_token.json()['error'] == 'AUTH_REQUIRED'
-    wrong_token = env.client.get(PREFIX + '/problems', headers={'X-Xueya-Token': 'wrong'})
+    wrong_token = env.client.get(PREFIX + '/problems', headers={'X-Xingtu-Token': 'wrong'})
     assert wrong_token.status_code == 401
     assert wrong_token.json()['error'] == 'AUTH_REQUIRED'
 
@@ -501,10 +501,10 @@ def test_local_user_mode_without_configured_account(tmp_path):
         assert client.get(PREFIX + '/problems?courseId=' + COURSE_ID).status_code == 401
         response = client.post(PREFIX + '/run',
                                json=run_body(READY_PROBLEM, REFERENCE[READY_PROBLEM], 'sample', 'local-1'),
-                               headers={'X-Xueya-Token': token})
+                               headers={'X-Xingtu-Token': token})
         assert response.status_code == 200, response.text
         assert response.json()['allPassed'] is True
-        attempts = client.get(PREFIX + '/attempts', headers={'X-Xueya-Token': token})
+        attempts = client.get(PREFIX + '/attempts', headers={'X-Xingtu-Token': token})
         assert attempts.status_code == 200
         assert attempts.json()['count'] == 1
         assert attempts.json()['attempts'][0]['operationId'] == 'local-1'

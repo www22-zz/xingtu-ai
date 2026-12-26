@@ -9,7 +9,7 @@ async def lookup_reference(doi, *, enabled=False, transport=None):
     require(enabled, 'REFERENCE_DISABLED')
     require(isinstance(doi, str) and len(doi) <= 200 and re.fullmatch(r'10\.\d{4,9}/[!-~]+', doi), 'INVALID_REFERENCE')
     async with httpx.AsyncClient(transport=transport, timeout=5, follow_redirects=False) as client:
-        async with client.stream('GET', 'https://api.crossref.org/works/'+quote(doi, safe=''), headers={'Accept': 'application/json', 'User-Agent': 'Xueya-Copilot/2.0 (learning-reference-lookup)'}) as response:
+        async with client.stream('GET', 'https://api.crossref.org/works/'+quote(doi, safe=''), headers={'Accept': 'application/json', 'User-Agent': 'Xingtu-Copilot/2.0 (learning-reference-lookup)'}) as response:
             require(response.status_code != 404, 'REFERENCE_NOT_FOUND')
             require(response.is_success, 'REFERENCE_UNAVAILABLE')
             data = bytearray()

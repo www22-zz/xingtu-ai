@@ -1,11 +1,11 @@
 /* Course learning routes for the shelf, videos, and question bank.
-   The shelf and course internals are owned by XueyaCourseCenter. */
+   The shelf and course internals are owned by XingtuCourseCenter. */
 (function (root) {
   'use strict';
   var state = { host: null, parts: [], mode: '', videoUI: null, bank: null, bankLoading: false, bankError: '', query: '', subject: '', type: '', difficulty: '', mounted: false, token: 0 };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function platform() { return root.XueyaPlatform; }
+  function platform() { return root.XingtuPlatform; }
   function api(path) {
     if (!platform() || !platform().spaceFetch) return Promise.reject(new Error('本地服务未连接'));
     return platform().spaceFetch(path).then(function (response) {
@@ -37,8 +37,8 @@
     if (state.mode === 'course') {
       state.host.className = 'lh-root lh-mode-course';
       state.host.innerHTML = '<div class="lh-course-host" id="lhCourseHost"></div>';
-      if (root.XueyaCourseCenter && typeof root.XueyaCourseCenter.mount === 'function') {
-        root.XueyaCourseCenter.mount(state.host.querySelector('#lhCourseHost'), state.parts);
+      if (root.XingtuCourseCenter && typeof root.XingtuCourseCenter.mount === 'function') {
+        root.XingtuCourseCenter.mount(state.host.querySelector('#lhCourseHost'), state.parts);
       } else {
         state.host.querySelector('#lhCourseHost').innerHTML = '<p class="lh-error">课程模块加载中…</p>';
       }
@@ -57,8 +57,8 @@
     if (state.mode === 'videos') mountVideos();
     else if (state.mode === 'bank') { bindBank(); loadBank(); }
     else if (state.mode === 'shelf') {
-      if (root.XueyaCourseCenter && typeof root.XueyaCourseCenter.mount === 'function') {
-        root.XueyaCourseCenter.mount(state.host.querySelector('#lhShelfHost'), ['space', 'learn']);
+      if (root.XingtuCourseCenter && typeof root.XingtuCourseCenter.mount === 'function') {
+        root.XingtuCourseCenter.mount(state.host.querySelector('#lhShelfHost'), ['space', 'learn']);
       } else {
         state.host.querySelector('#lhShelfHost').innerHTML = '<p class="lh-error">课程模块加载中…</p>';
       }
@@ -66,11 +66,11 @@
   }
   function mountVideos() {
     var pane = state.host.querySelector('#lhVideoPane');
-    if (!pane || !root.XueyaCourses) { if (pane) pane.innerHTML = '<p class="lh-error">视频课程模块加载中…</p>'; return; }
-    state.videoUI = root.XueyaCourses.create({
+    if (!pane || !root.XingtuCourses) { if (pane) pane.innerHTML = '<p class="lh-error">视频课程模块加载中…</p>'; return; }
+    state.videoUI = root.XingtuCourses.create({
       state: { courseId: 'course-default' }, store: null,
       toast: function (message) { if (root.toast) root.toast(message); },
-      ask: root.XueyaAsk, render: function () { renderVideosOnly(); },
+      ask: root.XingtuAsk, render: function () { renderVideosOnly(); },
       navigate: function (hash) { location.hash = hash; },
       host: pane, embedded: true, pageTitle: '视频课程'
     });
@@ -139,7 +139,7 @@
             var node = byId.get(question.nodeId);
             var chapter = node && chapters.get(node.level === 0 ? node.id : node.parent_id);
             // Count the full chapter once so filtering never changes its rating.
-            var level = root.XueyaCourseCenter.difficultyLabel(question);
+            var level = root.XingtuCourseCenter.difficultyLabel(question);
             if (chapter) {
               chapter.total++;
               if (answered && answered.has(question.id)) chapter.done++;
@@ -174,7 +174,7 @@
       var question = item.question;
       if (state.subject && item.courseId !== state.subject) return false;
       if (state.type && question.type !== state.type) return false;
-      if (level && root.XueyaCourseCenter.difficultyLabel(question) !== level) return false;
+      if (level && root.XingtuCourseCenter.difficultyLabel(question) !== level) return false;
       if (query && ([item.chapter.title, item.nodeTitle, question.prompt, question.topic, question.subject, item.courseName].join(' ')).toLowerCase().indexOf(query) < 0) return false;
       return true;
     });
@@ -247,7 +247,7 @@
         if (!meter || !entry.isIntersecting) return;
         observer.unobserve(entry.target);
         waiting.delete(entry.target);
-        meter.run = root.XueyaCourseCenter.createProgressRun(meter.done, performance.now());
+        meter.run = root.XingtuCourseCenter.createProgressRun(meter.done, performance.now());
         active.set(entry.target, meter);
         if (!frame) frame = requestAnimationFrame(tick);
       });
@@ -376,7 +376,7 @@
     var types = new Set(items.map(function (item) { return item.question.type; }));
     var badges = ['single', 'multiple', 'fill', 'short', 'code', 'boolean', 'comprehensive']
       .filter(function (type) { return types.has(type); })
-      .map(function (type) { return root.XueyaCourseCenter.typeBadge({ type: type }); }).join('');
+      .map(function (type) { return root.XingtuCourseCenter.typeBadge({ type: type }); }).join('');
     return '<article class="lh-bank-row">' +
       '<span class="lh-bank-meta"><span class="lh-bank-type">第 ' + String(chapter.number).padStart(2, '0') +
       ' 章</span>' + (isBankSearch() ? '匹配 ' : '') + items.length + ' 道题</span>' +
@@ -389,8 +389,8 @@
     stopBankMotion();
     state.token += 1;
     if (state.videoUI) { try { state.videoUI.unmount(); } catch (e) {} state.videoUI = null; }
-    if (root.XueyaCourseCenter && typeof root.XueyaCourseCenter.unmount === 'function') {
-      try { root.XueyaCourseCenter.unmount(); } catch (e) {}
+    if (root.XingtuCourseCenter && typeof root.XingtuCourseCenter.unmount === 'function') {
+      try { root.XingtuCourseCenter.unmount(); } catch (e) {}
     }
     state.host = null; state.mounted = false; state.bank = null;
   }
@@ -401,5 +401,5 @@
     state.host = host; state.parts = parts; state.mode = nextMode; state.mounted = true;
     renderShell();
   }
-  root.XueyaLearnHub = { mount: mount, unmount: unmount, mode: function () { return state.mode; } };
+  root.XingtuLearnHub = { mount: mount, unmount: unmount, mode: function () { return state.mode; } };
 })(window);

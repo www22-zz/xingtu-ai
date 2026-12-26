@@ -110,7 +110,7 @@ test('practice reuses the authenticated workspace token for its initial bank loa
   const requests=[];
   const service=createPracticeClient({storage:{getItem:()=>null,setItem(){}},request:async(path,options)=>{
     requests.push(path);
-    assert.equal(options.headers['X-Xueya-Token'],'workspace-token');
+    assert.equal(options.headers['X-Xingtu-Token'],'workspace-token');
     if(path==='/api/practice/bank')return {ok:true,version:'current',questions:[{id:'h100-01'}]};
     if(path==='/api/practice/state')return {ok:true,statuses:{},notes:{},serverSeq:0};
     assert.fail('an already authenticated workspace must not bootstrap again');
@@ -124,7 +124,7 @@ test('practice reuses the authenticated workspace token for its initial bank loa
 test('workspace practice rejects an old backend and incomplete cached bank instead of an empty 408 list',async()=>{
   const cache=new Map(),storage={getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)};
   const request=async path=>path==='/api/account/status'?{ok:true,configured:false}:path==='/api/platform/bootstrap'?{ok:true,token:'controlled'}:path.includes('/bank')?{ok:true,version:'old',questions:[{id:'h100-01',category:'hot100'}]}:{ok:true,statuses:{},notes:{},serverSeq:0};
-  cache.set('xueya-practice-bank:local:workspace-v1',JSON.stringify({version:'bad-cache',questions:[{id:'h100-01'}]}));
+  cache.set('xingtu-practice-bank:local:workspace-v1',JSON.stringify({version:'bad-cache',questions:[{id:'h100-01'}]}));
   const outdated=createPracticeClient({storage,request,workspaceMode:true});
   await assert.rejects(outdated.initialize(),{code:'WORKSPACE_BANK_OUTDATED'});
   assert.equal(outdated.bank().length,0);

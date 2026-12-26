@@ -10,7 +10,7 @@
    them so a slow first paint never shows garbled icon names. index.html adds
    .icons-ready as soon as the font resolves (with a timeout fallback). */
 html:not(.icons-ready) .material-symbols-outlined{visibility:hidden}
-/* Stitch Theme - Google Material You (M3) Design System for Xueya Copilot */
+/* Stitch Theme - Google Material You (M3) Design System for Xingtu Copilot */
 
 :root {
   --stitch-primary: #3525cd;
@@ -198,7 +198,7 @@ code, kbd, pre, .font-code-sm {
   z-index: 0;
   pointer-events: none;
   border-radius: 9999px;
-  filter: url(#xueya-gooey);
+  filter: url(#xingtu-gooey);
 }
 
 .workspace-primary-gooey .gooey-blob {
@@ -227,10 +227,10 @@ code, kbd, pre, .font-code-sm {
 }
 
 .workspace-primary.is-moving .workspace-primary-gooey .gooey-blob.is-trail {
-  animation: xueyaGooeyPinch 0.54s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: xingtuGooeyPinch 0.54s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes xueyaGooeyPinch {
+@keyframes xingtuGooeyPinch {
   0% { scale: 1 1; }
   36% { scale: 1.06 0.72; }
   68% { scale: 0.98 0.92; }
@@ -2218,7 +2218,7 @@ html[data-theme="light"] .hot100-v2-stat.is-hard strong { color: #be123c; }
 .hot100-topics-gooey {
   position: absolute;
   inset: 0;
-  filter: url(#xueya-topics-gooey);
+  filter: url(#xingtu-topics-gooey);
 }
 .hot100-topics-gooey .gooey-blob {
   position: absolute;
@@ -2243,7 +2243,7 @@ html[data-theme="light"] .hot100-v2-stat.is-hard strong { color: #be123c; }
     width 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.05s;
 }
 .hot100-topics-track.is-moving .hot100-topics-gooey .gooey-blob.is-trail {
-  animation: xueyaGooeyPinch 0.54s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: xingtuGooeyPinch 0.54s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .hot100-topics-track.is-instant .gooey-blob {
   transition: none !important;
@@ -2416,7 +2416,7 @@ html[data-theme="dark"] .practice-select-menu {
   z-index: 0;
   pointer-events: none;
   border-radius: 9999px;
-  filter: url(#xueya-status-gooey);
+  filter: url(#xingtu-status-gooey);
 }
 
 .hot100-status-gooey .gooey-blob {
@@ -2445,7 +2445,7 @@ html[data-theme="dark"] .practice-select-menu {
 }
 
 .hot100-v2-status-toggle.is-moving .hot100-status-gooey .gooey-blob.is-trail {
-  animation: xueyaGooeyPinch 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: xingtuGooeyPinch 0.52s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hot100-status-neu {
@@ -3312,7 +3312,7 @@ body.hot100-solving .study-companion {
   z-index: 0;
   pointer-events: none;
   border-radius: 9999px;
-  filter: url(#xueya-console-gooey);
+  filter: url(#xingtu-console-gooey);
 }
 
 .hot100-console-gooey .gooey-blob {
@@ -3341,7 +3341,7 @@ body.hot100-solving .study-companion {
 }
 
 .hot100-console-tab-group.is-moving .hot100-console-gooey .gooey-blob.is-trail {
-  animation: xueyaGooeyPinch 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: xingtuGooeyPinch 0.52s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hot100-console-neu {
@@ -3604,7 +3604,7 @@ html[data-theme="light"] .hot100-console-neu {
 .hot100-left-gooey {
   position: absolute;
   inset: 0;
-  filter: url(#xueya-left-gooey);
+  filter: url(#xingtu-left-gooey);
 }
 
 .hot100-left-gooey .gooey-blob {
@@ -3633,7 +3633,7 @@ html[data-theme="light"] .hot100-console-neu {
 }
 
 .hot100-solver-tabs.is-moving .hot100-left-gooey .gooey-blob.is-trail {
-  animation: xueyaGooeyPinch 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: xingtuGooeyPinch 0.52s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hot100-solver-tabs.is-instant .gooey-blob {

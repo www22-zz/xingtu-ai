@@ -3,9 +3,9 @@ import copy
 import json
 import pytest
 
-from backend.xueya.common import AppError
-from backend.xueya.platform import Platform
-from backend.xueya.rag_service import RagService
+from backend.xingtu.common import AppError
+from backend.xingtu.platform import Platform
+from backend.xingtu.rag_service import RagService
 from test_pdf_knowledge import pdf
 from test_rag import completed
 from test_practice_cleanup import seed
@@ -14,8 +14,8 @@ from test_practice_cleanup import seed
 @pytest.mark.asyncio
 async def test_selected_chapter_preserves_original_pages_review_gate_and_corrections(platform):
     from types import SimpleNamespace
-    from backend.xueya.library_http import Library
-    from backend.xueya.knowledge_base import KnowledgeBase
+    from backend.xingtu.library_http import Library
+    from backend.xingtu.knowledge_base import KnowledgeBase
     rag = RagService(platform)
     app = SimpleNamespace(state=SimpleNamespace(platform=platform, rag=rag))
     app.state.library = Library(app)
@@ -96,8 +96,8 @@ async def test_prepared_pdf_atomic_pages_versions_idempotence_and_cancel(platfor
 
 
 def test_preserve_private_history_on_startup_and_ui_projection_save(tmp_path):
-    from backend.xueya.database import Database
-    from backend.xueya.repository import Repository
+    from backend.xingtu.database import Database
+    from backend.xingtu.repository import Repository
     db = Database(tmp_path/'workspace.sqlite')
     seed(db, Repository(db))
     before = db.one('SELECT data FROM workspaces')['data']

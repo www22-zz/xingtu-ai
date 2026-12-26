@@ -1,9 +1,9 @@
 /* UI owner: teammate templates, independent of model and document transport. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaViews=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuViews=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 function createViews({state,L,e,icon,sourceById}){
-  const content=value=>globalThis.XueyaRich?globalThis.XueyaRich.inline(String(value??'')):e(value);
-  const richText=value=>globalThis.XueyaRich?globalThis.XueyaRich.render(value):e(value);
+  const content=value=>globalThis.XingtuRich?globalThis.XingtuRich.inline(String(value??'')):e(value);
+  const richText=value=>globalThis.XingtuRich?globalThis.XingtuRich.render(value):e(value);
   const titles={overview:'学习概览',ask:'问答',knowledge:'课程资料',practice:'练习',review:'复习'};
   const starter=()=>`<div class="starter-prompts"><button type="button" data-prompt="二叉搜索树的查找复杂度是什么？">理解查找复杂度</button><button type="button" data-prompt="AVL 树为什么需要旋转？">读懂平衡与旋转</button><button type="button" data-prompt="二叉搜索树中序遍历得到什么？">梳理中序遍历</button></div>`;
   const composer=(welcome=false)=>`<form id="chatForm" class="${welcome?'welcome-composer':'composer'}"><textarea id="chatInput" aria-label="输入课程问题" placeholder="${state.mode==='summarize'?'输入一个想整理的知识点…':state.mode==='quiz'?'输入知识点，整理一道开放练习…':'有什么想学懂的？从一个问题开始…'}" rows="2" maxlength="4000">${e(state.draft)}</textarea><div class="composer-bottom"><span class="composer-note">${state.pending?'正在检索和整理，可随时停止':'基于课程资料回答 · Enter 发送，Shift + Enter 换行'}</span>${state.pending?'<button class="stop-button" type="button" data-stop-chat>停止生成</button>':`<button class="send-button" type="submit" aria-label="发送问题">${icon('arrow')}</button>`}</div></form>`;

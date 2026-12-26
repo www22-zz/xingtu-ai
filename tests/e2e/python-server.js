@@ -2,7 +2,7 @@
 'use strict';
 const {spawn}=require('node:child_process'),http=require('node:http'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const root=path.resolve(__dirname,'../..');
-const python=process.env.XUEYA_PYTHON||path.join(root,'.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python');
+const python=process.env.XINGTU_PYTHON||path.join(root,'.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 async function startPython({model,platform=false,dataDir}={}){
@@ -26,9 +26,9 @@ async function startPython({model,platform=false,dataDir}={}){
     });
     await new Promise(resolve=>upstream.listen(0,'127.0.0.1',resolve));
   }
-  const directory=dataDir||fs.mkdtempSync(path.join(os.tmpdir(),'xueya-python-e2e-'));
+  const directory=dataDir||fs.mkdtempSync(path.join(os.tmpdir(),'xingtu-python-e2e-'));
   let logs='',exit;
-  const child=spawn(python,['-X','utf8','-m','backend.xueya.server'],{cwd:root,windowsHide:true,env:{...process.env,PYTHONUTF8:'1',PORT:'0',XUEYA_DATA_DIR:directory,XUEYA_PLATFORM_ENABLED:platform?'1':'0',XUEYA_AUTO_IMPORT_DEMO:'0',DEEPSEEK_API_KEY:model?'controlled-test-only':'',DEEPSEEK_MODEL:model?'controlled':'no-paid-api',DEEPSEEK_BASE_URL:upstream?'http://127.0.0.1:'+upstream.address().port:'http://127.0.0.1:1'}});
+  const child=spawn(python,['-X','utf8','-m','backend.xingtu.server'],{cwd:root,windowsHide:true,env:{...process.env,PYTHONUTF8:'1',PORT:'0',XINGTU_DATA_DIR:directory,XINGTU_PLATFORM_ENABLED:platform?'1':'0',XINGTU_AUTO_IMPORT_DEMO:'0',DEEPSEEK_API_KEY:model?'controlled-test-only':'',DEEPSEEK_MODEL:model?'controlled':'no-paid-api',DEEPSEEK_BASE_URL:upstream?'http://127.0.0.1:'+upstream.address().port:'http://127.0.0.1:1'}});
   child.stdout.on('data',chunk=>{logs+=chunk;});child.stderr.on('data',chunk=>{logs+=chunk;});child.on('exit',code=>{exit=code;});
   const exited=new Promise(resolve=>child.on('exit',resolve));
   try{
@@ -43,16 +43,16 @@ async function startPython({model,platform=false,dataDir}={}){
       if(i===299)throw new Error('Python host startup timed out: '+logs);
     }
     const bootstrap=platform?await fetch(base+'/api/platform/bootstrap').then(r=>r.json()):null;
-    const headers=bootstrap?{'X-Xueya-Token':bootstrap.token}:{};
+    const headers=bootstrap?{'X-Xingtu-Token':bootstrap.token}:{};
     return{base,directory,async authenticate(page){const body={username:'browser-regression',password:'Regression123',confirmPassword:'Regression123'};let response=await page.request.post(base+'/api/account/register',{data:body});if(!response.ok())response=await page.request.post(base+'/api/account/login',{data:body});if(!response.ok())throw new Error('Browser fixture authentication failed');headers.Cookie=(await page.context().cookies(base)).map(c=>c.name+'='+c.value).join('; ');},address:()=>({port:info.port}),async api(route){return fetch(base+'/api/platform'+route,{headers}).then(r=>r.json());},closeAllConnections(){},async close(callback){
       try{
-        const r=await fetch(base+'/api/platform/shutdown',{method:'POST',headers:{'X-Xueya-Stop':info.stopToken},signal:AbortSignal.timeout(1000)});if(!r.ok)throw new Error('Python stop rejected');
+        const r=await fetch(base+'/api/platform/shutdown',{method:'POST',headers:{'X-Xingtu-Stop':info.stopToken},signal:AbortSignal.timeout(1000)});if(!r.ok)throw new Error('Python stop rejected');
         await Promise.race([exited,delay(7000).then(()=>{throw new Error('Python shutdown timed out: '+logs);})]);
         if(exit!==0)throw new Error('Python host failed: '+logs);
       }finally{
         if(exit===undefined)child.kill();
         if(upstream){upstream.closeAllConnections();await new Promise(resolve=>upstream.close(resolve));}
-        if(!dataDir){const target=path.resolve(directory);if(!target.startsWith(path.join(os.tmpdir(),'xueya-python-e2e-')))throw new Error('Unsafe temp cleanup');fs.rmSync(target,{recursive:true,force:true});}
+        if(!dataDir){const target=path.resolve(directory);if(!target.startsWith(path.join(os.tmpdir(),'xingtu-python-e2e-')))throw new Error('Unsafe temp cleanup');fs.rmSync(target,{recursive:true,force:true});}
       }
       callback?.();
     }};

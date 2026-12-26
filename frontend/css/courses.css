@@ -1948,7 +1948,7 @@ html[data-theme="light"] .cv-cat-tabs {
   z-index: 0;
   pointer-events: none;
   border-radius: 999px;
-  filter: url(#xueya-cv-gooey);
+  filter: url(#xingtu-cv-gooey);
 }
 .cv-cat-gooey .gooey-blob {
   position: absolute;
@@ -1972,7 +1972,7 @@ html[data-theme="light"] .cv-cat-gooey .gooey-blob {
   transition: transform .5s cubic-bezier(.22, 1, .36, 1) .05s, width .5s cubic-bezier(.22, 1, .36, 1) .05s, height .5s cubic-bezier(.22, 1, .36, 1) .05s;
 }
 .cv-cat-tabs.is-moving .cv-cat-gooey .gooey-blob.is-trail {
-  animation: xueyaGooeyPinch .52s cubic-bezier(.22, 1, .36, 1);
+  animation: xingtuGooeyPinch .52s cubic-bezier(.22, 1, .36, 1);
 }
 .cv-cat-tabs.is-instant .gooey-blob {
   transition: none !important;

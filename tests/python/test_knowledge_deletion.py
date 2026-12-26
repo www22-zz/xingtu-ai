@@ -27,7 +27,7 @@ def test_legacy_empty_chapter_uses_filename_in_catalog_and_filter(client):
 
 
 def test_legacy_upload_dedup_and_reupload_after_confirmed_delete(client, monkeypatch):
-    from backend.xueya import knowledge_base
+    from backend.xingtu import knowledge_base
     course = create(client)
     with monkeypatch.context() as legacy:
         legacy.setattr(knowledge_base, 'filename_chapter', knowledge_base.infer_chapter)

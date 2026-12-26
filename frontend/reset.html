@@ -37,7 +37,7 @@
       for (const key of keys) tasks.push(caches.delete(key));
     }
     await Promise.all(tasks);
-    try { localStorage.removeItem('xueya-ui-build-reload'); } catch {}
+    try { localStorage.removeItem('xingtu-ui-build-reload'); } catch {}
     try { sessionStorage.clear(); } catch {}
     status.textContent = '缓存已清理' + (build ? '，服务端构建号 ' + build : '') + '，正在重新加载最新界面…';
     setTimeout(() => location.replace('/'), 800);

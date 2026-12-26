@@ -1,5 +1,5 @@
 /* Public contracts shared by browser and Node. Changes require cross-module review. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaContracts=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuContracts=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   /**
    * @typedef {Object} Source
@@ -53,10 +53,12 @@
       .filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string')
       .map(m=>({role:m.role,content:m.content.slice(0,LIMITS.historyContent)}));
     const page=normalizePage(input.page);
+    const modelId=typeof input.modelId==='string'&&/^[A-Za-z0-9:._-]{1,80}$/.test(input.modelId.trim())?input.modelId.trim():'';
     return{question,mode:MODES.includes(input.mode)?input.mode:'ask',sources:Array.isArray(input.sources)?input.sources:[],history,
       ...(SOURCE_POLICIES.includes(input.sourcePolicy)?{sourcePolicy:input.sourcePolicy}:{}),
       ...(SCOPE_KINDS.includes(input.scopeKind)?{scopeKind:input.scopeKind}:{}),
       ...(page?{page}:{}),
+      ...(modelId?{modelId}:{}),
       ...(input.previousAnswerKind==='general'?{previousAnswerKind:'general'}:{}),
       ...(input.fastMode===true?{fastMode:true}:{}),
       ...(input.webSearch===true?{webSearch:true}:{}),

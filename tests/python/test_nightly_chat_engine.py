@@ -5,9 +5,9 @@ import json
 
 import pytest
 
-from backend.xueya import agent as agent_module
-from backend.xueya.agent import Agent
-from backend.xueya.config import Config
+from backend.xingtu import agent as agent_module
+from backend.xingtu.agent import Agent
+from backend.xingtu.config import Config
 
 
 QUEUE = {
@@ -138,7 +138,7 @@ async def test_web_search_stream_model_failure_is_reported_as_unavailable(monkey
     async def fake_search(query, limit=5, api_key=None):
         return {"sources": [dict(web)], "warnings": []}
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", fake_search)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", fake_search)
     model = _Model(chunks=[], error=RuntimeError("controlled upstream failure"))
     events = [event async for event in Agent(model).workflow({
         "question": "总结队列", "mode": mode, "webSearch": True,
@@ -162,7 +162,7 @@ async def test_web_search_stream_partial_model_error_is_marked_partial(monkeypat
     async def fake_search(query, limit=5, api_key=None):
         return {"sources": [], "warnings": []}
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", fake_search)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", fake_search)
     model = _Model(chunks=["部分回答"], error=RuntimeError("controlled upstream failure"))
     events = [event async for event in Agent(model).workflow({
         "question": "总结队列", "mode": "summarize", "webSearch": True,
@@ -190,7 +190,7 @@ async def test_web_search_stream_attaches_only_referenced_web_sources(monkeypatc
     async def fake_search(query, limit=5, api_key=None):
         return {"sources": [dict(web)], "warnings": []}
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", fake_search)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", fake_search)
     uncited = _Model(text="队列是先进先出的数据结构。")
     events = [event async for event in Agent(uncited).workflow({
         "question": "总结队列", "mode": "summarize", "webSearch": True,
@@ -211,7 +211,7 @@ async def test_web_search_stream_attaches_only_referenced_web_sources(monkeypatc
 
 
 def test_resolve_tool_citations_aligns_model_first_mention_numbering():
-    from backend.xueya import auto_rag as A
+    from backend.xingtu import auto_rag as A
     sq07 = {
         "id": "sq07-example",
         "title": "栈与队列知识库.md",
@@ -243,7 +243,7 @@ def test_resolve_tool_citations_aligns_model_first_mention_numbering():
 
 
 def test_resolve_tool_citations_recovers_gr08_mapping_and_drops_heading_noise():
-    from backend.xueya import auto_rag as A
+    from backend.xingtu import auto_rag as A
     stack_heading = {
         "id": "stack-heading",
         "quote": "### SQ01.9 时间复杂度、空间复杂度与均摊",
@@ -273,7 +273,7 @@ def test_resolve_tool_citations_recovers_gr08_mapping_and_drops_heading_noise():
 
 
 def test_lexical_candidates_prioritize_substantive_paragraph_over_heading():
-    from backend.xueya import auto_rag as A
+    from backend.xingtu import auto_rag as A
     heading = {"id": "h", "quote": "## SQ07 队列：队头、队尾与先进先出",
                "sectionPath": ["SQ07 队列：队头、队尾与先进先出"], "blockType": "heading"}
     definition = {"id": "d", "quote": "队列是一种在队尾插入、在队头删除的线性结构，普通队列遵循先进先出FIFO。",

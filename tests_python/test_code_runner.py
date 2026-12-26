@@ -14,9 +14,9 @@ from types import SimpleNamespace
 import pytest
 from starlette.requests import Request
 
-from backend.xueya import code_runner
-from backend.xueya.common import AppError
-from backend.xueya.practice_bank import questions
+from backend.xingtu import code_runner
+from backend.xingtu.common import AppError
+from backend.xingtu.practice_bank import questions
 
 ROOT = Path(__file__).resolve().parent.parent
 HOT = {q['id']: q for q in questions() if q.get('category') == 'hot100'}
@@ -183,7 +183,7 @@ async def test_design_class_question_is_unsupported(runner_root):
 
 async def test_compiled_languages_follow_local_toolchain(runner_root):
     """C++/Java run only when the host has a working compiler; otherwise honest reason."""
-    from backend.xueya import judge_toolchain
+    from backend.xingtu import judge_toolchain
     question = HOT['h100-01']
     capabilities = judge_toolchain.detect(force=True)['capabilities']
     for language in ('cpp', 'java'):

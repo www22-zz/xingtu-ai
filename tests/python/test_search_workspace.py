@@ -5,9 +5,9 @@ from uuid import uuid4
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
 
 
 def call(c, path, value=None, course="course-default"):
@@ -147,7 +147,7 @@ def test_controlled_model_one_slot_usage_and_unknown_no_replay(tmp_path, failure
     config = Config(data_dir=tmp_path/"api", api_key="controlled-only", api_slots=1)
     app = create_app(config, provider=DeepSeekProvider(config, transport=httpx.MockTransport(upstream)))
     with TestClient(app, base_url="http://127.0.0.1") as c:
-        c.platform, c.platform_headers = app.state.platform, {"X-Xueya-Token": c.get("/api/platform/bootstrap").json()["token"]}
+        c.platform, c.platform_headers = app.state.platform, {"X-Xingtu-Token": c.get("/api/platform/bootstrap").json()["token"]}
         seed(c)
         policy(c)
         run, job = ask(c, allowApi=True)
@@ -195,7 +195,7 @@ def test_queued_configuration_change_is_not_sent(tmp_path):
     from dataclasses import replace
     app = create_app(Config(data_dir=tmp_path/'config-drift'), start_jobs=False)
     with TestClient(app, base_url='http://127.0.0.1') as c:
-        c.platform, c.platform_headers = app.state.platform, {'X-Xueya-Token': c.get('/api/platform/bootstrap').json()['token']}
+        c.platform, c.platform_headers = app.state.platform, {'X-Xingtu-Token': c.get('/api/platform/bootstrap').json()['token']}
         seed(c)
         policy(c)
         run = call(c, 'ask', {'sessionId': 'one', 'policyRevision': 1, 'query': '光合作用', 'operationId': 'drift'}).json()['result']

@@ -24,13 +24,13 @@
     }
   }
   function mount() {
-    window.XueyaEntering?.hide();
+    window.XingtuEntering?.hide();
     normalizeRoute();
-    window.XueyaCourseCenter.unmount();
-    window.XueyaCourseCenter.mount(host, location.hash.slice(1).split('/'));
+    window.XingtuCourseCenter.unmount();
+    window.XingtuCourseCenter.mount(host, location.hash.slice(1).split('/'));
   }
   function fail(message) {
-    window.XueyaEntering?.hide();
+    window.XingtuEntering?.hide();
     host.replaceChildren();
     const panel = document.createElement('div');
     panel.className = 'ccv-error';
@@ -55,9 +55,9 @@
     // this document normalized its initial hash.
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     try {
-      await window.XueyaAccountReady;
-      await window.XueyaPlatform.initialize();
-      if (!window.XueyaPlatform.available) throw Error('本地服务未连接，请启动星途后重新读取。');
+      await window.XingtuAccountReady;
+      await window.XingtuPlatform.initialize();
+      if (!window.XingtuPlatform.available) throw Error('本地服务未连接，请启动星途后重新读取。');
       const observer = new MutationObserver(() => {
         const label = host.querySelector('.ccv-course-hero h1,.ccv-course-head .ccv-eyebrow,.ccv-reader__course');
         if (label) {
@@ -73,7 +73,7 @@
       window.addEventListener('pageshow', event => { if (event.persisted && ready) mount(); });
       window.addEventListener('pagehide', () => {
         observer.disconnect();
-        window.XueyaCourseCenter.unmount();
+        window.XingtuCourseCenter.unmount();
       }, {once: true});
     } catch (error) {
       fail(error.message || '书本暂时无法打开，请重试。');

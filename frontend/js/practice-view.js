@@ -1,5 +1,5 @@
 /* 练习 / 复习 views: fixed bank list, status flow, objective answering, per-question notes. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaPracticeView=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuPracticeView=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const CATEGORIES=[['hot100','力扣算法 Hot100'],['exam408','408 考研题库']];
 const SUBJECTS=['数据结构与算法','计算机网络','操作系统','数据库','面向对象基础'];
@@ -31,10 +31,10 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
     return `<span class="code-run-toolchain">${order.map(language=>{const capability=toolchain.capabilities?.[language];if(!capability)return '';const ready=Boolean(capability.available);return `<span class="code-run-toolchain-item ${ready?'is-ready':'is-missing'}" title="${e(capability.reason||capability.path||'')}">${e(LANGUAGE_OPTION[language]||language)} ${ready?'✓':'—'}</span>`;}).join('')}</span>`;
   }
   async function ensureToolchain(force=false){
-    if(!window.XueyaPlatform?.available){toolchain={capabilities:{python:{available:true,label:'Python'}},languages:['python']};return toolchain;}
+    if(!window.XingtuPlatform?.available){toolchain={capabilities:{python:{available:true,label:'Python'}},languages:['python']};return toolchain;}
     if(toolchain&&!force)return toolchain;
     if(!toolchainRequest||force){
-      toolchainRequest=window.XueyaPlatform.spaceFetch('/api/learning/space/workbench/code/capabilities'+(force?'?refresh=1':''))
+      toolchainRequest=window.XingtuPlatform.spaceFetch('/api/learning/space/workbench/code/capabilities'+(force?'?refresh=1':''))
         .then(response=>response.json())
         .then(value=>{if(value&&value.ok)toolchain=value;return toolchain;})
         .catch(()=>toolchain)
@@ -52,7 +52,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
   // The 交互演示 ids come from frontend/js/algorithm-demo-registry.js, which the
   // backend export script (scripts/export_algorithm_demos.py --write) generates.
   // No question id is hardcoded here: a missing registry simply marks nothing.
-  function demoIds(){const registry=globalThis.XueyaAlgorithmDemoIds;return Array.isArray(registry)?registry:[];}
+  function demoIds(){const registry=globalThis.XingtuAlgorithmDemoIds;return Array.isArray(registry)?registry:[];}
   function generateLineNumbers(codeText){
     const lineCount=Math.max(14,(codeText||'').split('\n').length);
     return Array.from({length:lineCount},(_,i)=>`<span>${i+1}</span>`).join('');
@@ -135,7 +135,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
     ui.detailFullscreen=matchMedia('(max-width:720px)').matches;
     store.persist();render();
   }
-  function randomPickLocal(pool){return globalThis.XueyaPracticeStore.randomPick(pool,store.state.statuses,{lastId:position().selected,roll:Math.random()});}
+  function randomPickLocal(pool){return globalThis.XingtuPracticeStore.randomPick(pool,store.state.statuses,{lastId:position().selected,roll:Math.random()});}
   function advance(previous){
     const list=listed(),oldId=position().selected;let next;
     if(ui.mode==='random'&&view!=='review')next=randomPickLocal(list);
@@ -168,12 +168,12 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
   const LL_TYPE_LABEL={single:'单选',multiple:'多选',fill:'填空',boolean:'判断',short:'综合应用',code:'代码'};
   const LL_SKIP_TEXT={QUESTION_NOT_FOUND:'题体已不存在（仅保留历史作答），不可复练。',QUESTION_UNAVAILABLE:'当前版本未通过发布门禁或对当前账号不可见，暂不可复练。',QUESTION_QUARANTINED:'该题已被 R1 质量门禁隔离（保留历史，不提供答案），不可复练。',ACTIVE_EXAM_QUESTION:'该题在运行中的考试内，考试结束前答案不可见、不可复练。',INVALID_ANSWER:'作答格式无效，请重新选择。',STALE_QUESTION_VERSION:'题目版本已更新，请刷新错题本后重新复练。',IDEMPOTENCY_CONFLICT:'复练请求冲突（同一 operationId 对应不同题目），请重新发起。',EXAM_ANSWER_FORBIDDEN:'该题在运行中的考试卷内，考试结束前不允许提交作答（答案隔离）。',QUESTION_FORBIDDEN:'当前账号无权作答该题（发布门禁或可见性限制），本次未提交。',INVALID_ATTEMPT_SCENE:'该题场景与服务端接受范围不一致，请刷新错题本后重新复练。'};
   const ll={loaded:false,loading:false,error:'',errorCode:'',scene:'all',subject:'all',review:null,summary:null,weak:null,mastery:null,selectedId:null,retry:null,retryQuestionId:null,retryLoading:false,retryAnswers:{},retrySubmitting:false,notice:null,lastResult:null};
-  function llAvailable(){return Boolean(window.XueyaPlatform&&window.XueyaPlatform.available);}
+  function llAvailable(){return Boolean(window.XingtuPlatform&&window.XingtuPlatform.available);}
   function llText(value){return value==null?'':String(value);}
   function llCleanText(value){
     if(value==null)return '';
     return String(value)
-      .replace(/<!--\s*xueya-trusted-html\s*-->/gi,'')
+      .replace(/<!--\s*xingtu-trusted-html\s*-->/gi,'')
       .replace(/<\s*br\s*\/?>/gi,'\n')
       .replace(/<\/\s*(?:p|div|li|h[1-6])\s*>/gi,'\n')
       .replace(/<[^>]+>/g,'')
@@ -206,7 +206,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
   function llSceneSubmittable(scene){return LL_ATTEMPT_SCENES.indexOf(scene)>=0;}
   function llAttemptScene(scene){return LL_ATTEMPT_SCENES.indexOf(scene)>=0?scene:'course';}
   function llOutcomeText(outcome){if(outcome==='wrong')return '错误';if(outcome==='mastered')return '正确';if(outcome==='unresolved')return '待判分';return outcome?String(outcome):'未知';}
-  function llFetch(path,options){return window.XueyaPlatform.spaceFetch(path,options).then(function(response){return response.json();});}
+  function llFetch(path,options){return window.XingtuPlatform.spaceFetch(path,options).then(function(response){return response.json();});}
   function llSubjectOptions(){
     const seen=new Set(),out=[];
     const courses=ll.mastery&&Array.isArray(ll.mastery.courses)?ll.mastery.courses:[];
@@ -283,11 +283,11 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
     return '学习闭环数据读取失败'+(code?'（'+code+'）':'')+'：'+(error&&error.message?error.message:'未知错误')+'。可点击刷新重试。';
   }
   function feedbackSkeleton(kind,label,fallback){
-    const fb=window.XueyaFeedback;
+    const fb=window.XingtuFeedback;
     return fb&&fb.skeleton?fb.skeleton(kind,{label:label||'正在读取',message:'正在加载练习内容…'}):fallback;
   }
   function feedbackError(title,message,retryAction,fallback){
-    const fb=window.XueyaFeedback;
+    const fb=window.XingtuFeedback;
     if(fb&&fb.errorBlock)return fb.errorBlock({title,message,retryAction,retryLabel:'重试',backHref:'#space/overview'});
     return '<div class="ll-error" role="alert"><strong>'+e(title)+'</strong><p>'+e(message||'')+'</p><button type="button" class="button button-outline button-small" data-action="'+retryAction+'">重试</button></div>';
   }
@@ -453,7 +453,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
     const retryPool=llItems().filter(function(item){return item.questionAvailable!==false;});
     const canRandom=retryPool.length>0;
     let html='<div class="ll-toolbar"><div class="ll-tabs" role="tablist" aria-label="错题场景">';
-    html+='<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs><filter id="xueya-ll-gooey" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="4.6" result="blur"></feGaussianBlur><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix><feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite></filter></defs></svg>';
+    html+='<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs><filter id="xingtu-ll-gooey" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="4.6" result="blur"></feGaussianBlur><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix><feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite></filter></defs></svg>';
     html+='<span class="ll-tabs-gooey" aria-hidden="true"><span class="gooey-blob is-trail"></span><span class="gooey-blob is-lead"></span></span>';
     for(const pair of LL_SCENES){
       const scene=pair[0];
@@ -886,7 +886,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
   const CP_ERROR_TEXT={ORIGIN_FORBIDDEN:'编程实战只允许本机回环地址访问。',PROBLEM_NOT_FOUND:'题目不存在或已下线，请刷新题目列表。',LANGUAGE_NOT_SUPPORTED:'当前只支持 Python；其它语言明确不支持。',INVALID_CODE:'代码无效：不能为空或包含非法字符。',CODE_TOO_LARGE:'代码超过 20000 字符上限。',INVALID_MODE:'运行模式非法（只支持 sample / submit）。',INVALID_OPERATION_ID:'操作 ID 非法，请重新点击（会生成新的 operationId）。',PROBLEM_NOT_JUDGE_READY:'该题未接入隐藏测试判题（judgeReady=false），只能运行公开样例。',PROBLEM_NOT_SAMPLE_RUNNABLE:'该题没有结构化样例，无法运行样例。',PROGRAMMING_CONTENT_NOT_BUILT:'本地服务尚未构建编程练习内容，请更新后端后重试。',IDEMPOTENCY_CONFLICT:'operationId 冲突：同一 ID 对应了不同请求，请重新点击。',SERVICE_UNAVAILABLE:'本地服务未就绪，请刷新页面后重试。',LOGIN_REQUIRED:'登录已失效：请重新登录后再运行或提交（不会伪造判题结果）。',AUTH_REQUIRED:'登录已失效或本机服务令牌无效，请刷新并重新登录。',PLATFORM_DISABLED:'当前本地服务未启用平台数据，编程判题不可用。',INVALID_LIMIT:'请求参数无效。',INVALID_RESPONSE:'服务端响应无法解析，请重试。',NETWORK:'网络请求失败，请检查本机服务是否仍在运行。'};
   const cp={loaded:false,loading:false,error:'',errorCode:'',catalog:null,courseId:CP_COURSE_ID,problems:[],selectedId:null,detail:null,detailLoading:false,detailError:'',drafts:{},runs:{},solutions:{}};
   let cpDraftTimer=null;
-  function cpAvailable(){return Boolean(window.XueyaPlatform&&typeof window.XueyaPlatform.spaceFetch==='function');}
+  function cpAvailable(){return Boolean(window.XingtuPlatform&&typeof window.XingtuPlatform.spaceFetch==='function');}
   function cpErrorMessage(error){
     const code=error&&error.code?String(error.code):'';
     if(!cpAvailable())return '本机服务未连接：编程实战依赖本地服务提供真实判题，请启动本机服务后刷新页面。';
@@ -896,7 +896,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
   }
   function cpFetchJson(path,options){
     if(!cpAvailable())return Promise.reject(Object.assign(new Error('服务未连接'),{code:'SERVICE_UNAVAILABLE'}));
-    return window.XueyaPlatform.spaceFetch(path,options).then(function(response){return response.json();});
+    return window.XingtuPlatform.spaceFetch(path,options).then(function(response){return response.json();});
   }
   function cpUuid(){
     try{if(globalThis.crypto&&typeof globalThis.crypto.randomUUID==='function')return globalThis.crypto.randomUUID();}catch(error){}
@@ -906,10 +906,10 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
     const hex=bytes.map(function(value){return (value+256).toString(16).slice(1);}).join('');
     return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
   }
-  function cpDraftKey(){try{return (window.XueyaDataKey||function(key){return key;})('xueya-code-practice-drafts-v1');}catch(error){return 'xueya-code-practice-drafts-v1';}}
+  function cpDraftKey(){try{return (window.XingtuDataKey||function(key){return key;})('xingtu-code-practice-drafts-v1');}catch(error){return 'xingtu-code-practice-drafts-v1';}}
   function cpLoadDrafts(){
     try{
-      const raw=(window.XueyaWorkspaceStorage||localStorage).getItem(cpDraftKey());
+      const raw=(window.XingtuWorkspaceStorage||localStorage).getItem(cpDraftKey());
       const value=raw?JSON.parse(raw):null;
       if(value&&typeof value==='object'&&!Array.isArray(value))for(const id of Object.keys(value))if(typeof value[id]==='string')cp.drafts[id]=value[id];
     }catch(error){}
@@ -917,12 +917,12 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
   function cpSaveDrafts(){
     clearTimeout(cpDraftTimer);
     cpDraftTimer=setTimeout(function(){
-      try{(window.XueyaWorkspaceStorage||localStorage).setItem(cpDraftKey(),JSON.stringify(cp.drafts));}catch(error){}
+      try{(window.XingtuWorkspaceStorage||localStorage).setItem(cpDraftKey(),JSON.stringify(cp.drafts));}catch(error){}
     },400);
   }
   function cpSaveDraftsNow(){
     clearTimeout(cpDraftTimer);
-    try{(window.XueyaWorkspaceStorage||localStorage).setItem(cpDraftKey(),JSON.stringify(cp.drafts));}catch(error){}
+    try{(window.XingtuWorkspaceStorage||localStorage).setItem(cpDraftKey(),JSON.stringify(cp.drafts));}catch(error){}
   }
   function cpSkeleton(problem){
     const judge=problem&&problem.judge?problem.judge:{};
@@ -1308,7 +1308,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
       <section class="hot100-v2-dock" aria-label="筛选与搜索">
         <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false">
           <defs>
-            <filter id="xueya-topics-gooey" x="-10%" y="-60%" width="120%" height="220%">
+            <filter id="xingtu-topics-gooey" x="-10%" y="-60%" width="120%" height="220%">
               <feGaussianBlur in="SourceGraphic" stdDeviation="4.4" result="blur"></feGaussianBlur>
               <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix>
               <feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite>
@@ -1336,7 +1336,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
           <div class="hot100-v2-status-toggle" role="group" aria-label="题目状态">
             <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false">
               <defs>
-                <filter id="xueya-status-gooey" x="-30%" y="-60%" width="160%" height="220%">
+                <filter id="xingtu-status-gooey" x="-30%" y="-60%" width="160%" height="220%">
                   <feGaussianBlur in="SourceGraphic" stdDeviation="4.6" result="blur"></feGaussianBlur>
                   <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix>
                   <feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite>
@@ -1431,7 +1431,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
   function noteBlock(q){
     const note=store.state.notes[q.id]||{text:'',revision:0,conflicts:[]},text=store.hasDraft(q.id)?store.draft(q.id):note.text;
     const state=saving.has(q.id)?'保存中':noteErrors.has(q.id)||store.rejectedNote(q.id,text)?'保存失败 · 草稿已保留':store.hasDraft(q.id)||store.pendingOps?'待同步':'已保存';
-    return `<section class="practice-note"><header class="practice-note-head"><h3>随手记</h3><span class="practice-note-status" data-note-status role="status">${state}</span>${button(ui.notePreview?'编辑':'预览','note-mode')}</header>${ui.notePreview?`<div class="practice-note-preview rich-content">${globalThis.XueyaRich.render(text||'')}</div>`:`<textarea class="form-field practice-note-input" data-note="${e(q.id)}" rows="6" placeholder="记录你的思路与易错点">${e(text)}</textarea>`}
+    return `<section class="practice-note"><header class="practice-note-head"><h3>随手记</h3><span class="practice-note-status" data-note-status role="status">${state}</span>${button(ui.notePreview?'编辑':'预览','note-mode')}</header>${ui.notePreview?`<div class="practice-note-preview rich-content">${globalThis.XingtuRich.render(text||'')}</div>`:`<textarea class="form-field practice-note-input" data-note="${e(q.id)}" rows="6" placeholder="记录你的思路与易错点">${e(text)}</textarea>`}
     ${(note.conflicts||[]).length?`<div class="practice-conflicts"><p>发现冲突副本，选择保留的内容：</p><pre>${e(note.text)}</pre>${button('保留当前','keep-server',`data-id="${e(q.id)}"`)}${note.conflicts.map((c,i)=>`<pre class="practice-conflict-preview">${e(c.text)}</pre>${button('使用副本 '+(i+1),'keep-conflict',`data-id="${e(q.id)}" data-index="${i}"`)}`).join('')}</div>`:''}</section>`;
   }
   function solutionBlock(q){if(q.type!=='code'||!revealed)return '';const languages=Object.keys(q.solutions||{});const language=languages.includes(ui.language)?ui.language:languages[0];return `<section class="practice-solution"><div class="practice-solution-tabs" role="tablist">${languages.map(l=>button(({c:'C',python:'Python',cpp:'C++',java:'Java'}[l]||e(l)),'language',`data-language="${e(l)}"`,l===language?'button-blue':'button-outline')).join('')}</div><pre class="practice-code"><code>${e(q.solutions[language])}</code></pre><p>时间复杂度 ${e(q.complexity?.time||'见题解')} · 空间复杂度 ${e(q.complexity?.space||'见题解')}</p><p><strong>易错点：</strong>${e(q.pitfalls||'请对照原文和示例核对')}</p></section>`;}
@@ -1642,7 +1642,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
               <span>内存限制 256 MB</span>
               <span>·</span>
               <span>时间限制 1000 ms</span>
-              ${q.leetcodeUrl&&globalThis.XueyaRich?.safeURL?.(q.leetcodeUrl)?`<span>·</span><a href="${globalThis.XueyaRich.safeURL(q.leetcodeUrl)}" target="_blank" rel="noopener noreferrer">力扣原题 ↗</a>`:''}
+              ${q.leetcodeUrl&&globalThis.XingtuRich?.safeURL?.(q.leetcodeUrl)?`<span>·</span><a href="${globalThis.XingtuRich.safeURL(q.leetcodeUrl)}" target="_blank" rel="noopener noreferrer">力扣原题 ↗</a>`:''}
             </div>
           </div>
 
@@ -2000,12 +2000,12 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
       <div class="hot100-solver-modal ${hotSolverEntering?'is-entering':''}" role="dialog" aria-modal="true" aria-label="${e(num)}. ${e(q.title)} 做题工作台">
         <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false">
           <defs>
-            <filter id="xueya-console-gooey" x="-30%" y="-60%" width="160%" height="220%">
+            <filter id="xingtu-console-gooey" x="-30%" y="-60%" width="160%" height="220%">
               <feGaussianBlur in="SourceGraphic" stdDeviation="4.8" result="blur"></feGaussianBlur>
               <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix>
               <feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite>
             </filter>
-            <filter id="xueya-left-gooey" x="-30%" y="-60%" width="160%" height="220%">
+            <filter id="xingtu-left-gooey" x="-30%" y="-60%" width="160%" height="220%">
               <feGaussianBlur in="SourceGraphic" stdDeviation="4.6" result="blur"></feGaussianBlur>
               <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix>
               <feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite>
@@ -2028,7 +2028,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
           </div>
           <div class="hot100-solver-top-right">
             ${hasDemo?`<a class="hot100-ghost-btn" href="/algorithm-demo.html?question=${encodeURIComponent(q.id)}"><span class="material-symbols-outlined text-[15px]">auto_awesome</span><span>交互演示</span></a>`:''}
-            ${q.leetcodeUrl&&globalThis.XueyaRich?.safeURL?.(q.leetcodeUrl)?`<a class="hot100-ghost-btn" href="${globalThis.XueyaRich.safeURL(q.leetcodeUrl)}" target="_blank" rel="noopener noreferrer"><span>力扣原题</span><span class="material-symbols-outlined text-[14px]">open_in_new</span></a>`:''}
+            ${q.leetcodeUrl&&globalThis.XingtuRich?.safeURL?.(q.leetcodeUrl)?`<a class="hot100-ghost-btn" href="${globalThis.XingtuRich.safeURL(q.leetcodeUrl)}" target="_blank" rel="noopener noreferrer"><span>力扣原题</span><span class="material-symbols-outlined text-[14px]">open_in_new</span></a>`:''}
             <div class="hot100-solver-status-group">${statusActions(q)}</div>
           </div>
         </header>
@@ -2111,15 +2111,15 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
     let objective='';
     if(['single','multiple','boolean'].includes(q.type)){
       const options=q.type==='boolean'?['正确','错误']:q.options;
-      objective=`${q.type==='multiple'?'<p>多选题：请选择所有正确选项。</p>':''}<ul class="practice-options">${options.map((option,i)=>{const value=q.type==='boolean'?i===0:i;return `<li><button type="button" class="practice-option ${(q.type==='multiple'?(choice||[]).includes(i):choice===value)?'is-chosen':''} ${revealed&&(q.type==='multiple'?q.answer.includes(i):q.answer===value)?'is-correct':''}" data-action="pick" data-index="${i}" aria-pressed="${q.type==='multiple'?(choice||[]).includes(i):choice===value}" ${revealed?'disabled':''}>${q.bankSource==='exam408'?globalThis.XueyaRich.inline(option):e(option)}</button></li>`;}).join('')}</ul>${!revealed?button('提交答案','submit-single',choice===null||Array.isArray(choice)&&!choice.length?'disabled':'','button-blue'):''}`;
+      objective=`${q.type==='multiple'?'<p>多选题：请选择所有正确选项。</p>':''}<ul class="practice-options">${options.map((option,i)=>{const value=q.type==='boolean'?i===0:i;return `<li><button type="button" class="practice-option ${(q.type==='multiple'?(choice||[]).includes(i):choice===value)?'is-chosen':''} ${revealed&&(q.type==='multiple'?q.answer.includes(i):q.answer===value)?'is-correct':''}" data-action="pick" data-index="${i}" aria-pressed="${q.type==='multiple'?(choice||[]).includes(i):choice===value}" ${revealed?'disabled':''}>${q.bankSource==='exam408'?globalThis.XingtuRich.inline(option):e(option)}</button></li>`;}).join('')}</ul>${!revealed?button('提交答案','submit-single',choice===null||Array.isArray(choice)&&!choice.length?'disabled':'','button-blue'):''}`;
     }
     if(q.type==='fill')objective=`<div class="practice-fill"><input class="form-field" data-fill="${e(q.id)}" aria-label="填空答案" placeholder="填写答案" value="${e(attempt?.answer??fillDraft)}" ${revealed?'disabled':''}>${!revealed?button('提交答案','submit-fill','','button-blue'):''}</div>`;
-    return `<article class="practice-detail"><header class="practice-detail-head">${button('返回列表','back','', 'button-outline practice-back')}<h2>${e(q.title)}</h2>${statusChip(q.id)}<p class="practice-detail-meta">${e(q.bankSource==='exam408'?'第'+q.number+'题':q.leetcodeNumber?'力扣 #'+q.leetcodeNumber:q.generated||q.curated?'第'+q.number+'题':'历史练习')}${q.bankSource==='algorithm'||q.category==='hot100'&&!q.bankSource?'':' · '+e(q.subject)} · ${e(q.difficulty)} · ${e((q.tags||[]).join(' / '))}</p>${q.origin&&q.bankSource==='exam408'?`<p class="practice-source-label">${e(q.origin.label)}${q.year?' · '+q.year+'年 · 参考题号'+q.originalNumber:''}</p>`:''}</header><div class="practice-prompt ${q.bankSource==='exam408'?'rich-content':''}">${q.bankSource==='exam408'?globalThis.XueyaRich.render(q.prompt):e(q.prompt)}</div>
+    return `<article class="practice-detail"><header class="practice-detail-head">${button('返回列表','back','', 'button-outline practice-back')}<h2>${e(q.title)}</h2>${statusChip(q.id)}<p class="practice-detail-meta">${e(q.bankSource==='exam408'?'第'+q.number+'题':q.leetcodeNumber?'力扣 #'+q.leetcodeNumber:q.generated||q.curated?'第'+q.number+'题':'历史练习')}${q.bankSource==='algorithm'||q.category==='hot100'&&!q.bankSource?'':' · '+e(q.subject)} · ${e(q.difficulty)} · ${e((q.tags||[]).join(' / '))}</p>${q.origin&&q.bankSource==='exam408'?`<p class="practice-source-label">${e(q.origin.label)}${q.year?' · '+q.year+'年 · 参考题号'+q.originalNumber:''}</p>`:''}</header><div class="practice-prompt ${q.bankSource==='exam408'?'rich-content':''}">${q.bankSource==='exam408'?globalThis.XingtuRich.render(q.prompt):e(q.prompt)}</div>
     ${(q.samples||[]).map(s=>`<pre class="practice-sample">输入：${e(s.input)}
 输出：${e(s.output)}${s.explanation?'\n说明：'+e(s.explanation):''}</pre>`).join('')}${q.dataRange?`<p class="practice-range">数据范围：${e(q.dataRange)}</p>`:''}
-    ${q.leetcodeUrl&&globalThis.XueyaRich?.safeURL?.(q.leetcodeUrl)?`<a class="text-link" href="${globalThis.XueyaRich.safeURL(q.leetcodeUrl)}" target="_blank" rel="noopener noreferrer">在力扣打开 ↗</a>`:''}
+    ${q.leetcodeUrl&&globalThis.XingtuRich?.safeURL?.(q.leetcodeUrl)?`<a class="text-link" href="${globalThis.XingtuRich.safeURL(q.leetcodeUrl)}" target="_blank" rel="noopener noreferrer">在力扣打开 ↗</a>`:''}
     ${(q.hints||[]).map((h,i)=>`<details class="practice-hints"><summary>提示 ${i+1}</summary><p>${e(h)}</p></details>`).join('')}${q.coreIdea?`<details class="practice-core"><summary>核心思路</summary><p>${e(q.coreIdea)}</p></details>`:''}
-    ${q.references?`<details class="practice-evidence"><summary>题目来源与核对</summary>${q.references.map(ref=>`<p><a class="text-link" href="${globalThis.XueyaRich.safeURL(ref.url)}" target="_blank" rel="noopener noreferrer">${e(ref.label)}${q.year?' · '+q.year+'年 · 参考第'+q.originalNumber+'题':''} ↗</a></p>`).join('')}</details>`:''}${paperBlock(q)}${objective}${writtenBlock(q)}${q.type==='short'&&!q.parts&&!revealed?`<textarea class="form-field" data-short rows="4" placeholder="先回忆一下（临时草稿）">${e(shortDraft)}</textarea>`:''}
+    ${q.references?`<details class="practice-evidence"><summary>题目来源与核对</summary>${q.references.map(ref=>`<p><a class="text-link" href="${globalThis.XingtuRich.safeURL(ref.url)}" target="_blank" rel="noopener noreferrer">${e(ref.label)}${q.year?' · '+q.year+'年 · 参考第'+q.originalNumber+'题':''} ↗</a></p>`).join('')}</details>`:''}${paperBlock(q)}${objective}${writtenBlock(q)}${q.type==='short'&&!q.parts&&!revealed?`<textarea class="form-field" data-short rows="4" placeholder="先回忆一下（临时草稿）">${e(shortDraft)}</textarea>`:''}
     ${['short','code'].includes(q.type)&&!revealed?button(q.type==='short'?'查看参考答案与得分点':'查看完整题解','reveal'):''}
     ${['short','code'].includes(q.type)?`<section class="panel"><h3>AI 参考评阅</h3><p>不运行代码、不读取原卷PDF图；没有明确评分标准时只给点评。原自评独立保留。</p>${q.type==='code'?`<textarea data-fixed-ai-answer rows="5" maxlength="20000" aria-label="代码与思路" placeholder="粘贴你的代码与思路，仅作文本评阅">${e(ui.fixedAiDrafts?.[q.id]||'')}</textarea>`:''}${button('保存原答案并请求 AI 评阅','fixed-ai-review')}</section>`:''}
     ${revealed?`<section class="practice-answer">${attempt?`<p class="practice-result">${attempt.correct?'回答正确':'回答错误'} · 你的答案：${e(answerText(q,attempt.answer))}</p>`:''}${q.type==='short'&&!q.parts?`<p><strong>一句话核心答案：</strong>${e(q.answer)}</p><h3>关键得分点</h3><ul>${(q.keyPoints||[]).map(x=>'<li>'+e(x)+'</li>').join('')}</ul><h3>常见追问</h3><ul>${(q.followUps||[]).map(x=>'<li>'+e(x)+'</li>').join('')}</ul>`:['single','multiple','boolean','fill'].includes(q.type)?`<p>正确答案：<strong>${e(answerText(q,q.answer))}</strong></p>`:''}<p class="practice-explanation">${e(q.explanation)}</p>${q.paper?paperBlock(q,true):''}${['single','multiple','boolean','fill'].includes(q.type)?button('重新作答','re-answer'):''}${q.type==='fill'&&attempt&&!attempt.correct?button('此答案也正确','also-correct'):''}</section>`:''}
@@ -2137,7 +2137,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
     if(!root?.isConnected)return;
     if(view==='review'){renderLearningLoop();return;}
     if(view!=='review'&&entry==='code'){renderCodePractice();return;}
-    if(view!=='review'&&entry!=='practice'){root.innerHTML=(entry==='materials'?'':cpEntry())+(entry==='materials'?window.XueyaPracticeHub.materials():window.XueyaPracticeHub.home());return;}
+    if(view!=='review'&&entry!=='practice'){root.innerHTML=(entry==='materials'?'':cpEntry())+(entry==='materials'?window.XingtuPracticeHub.materials():window.XingtuPracticeHub.home());return;}
     if(root.querySelector('.practice-select-trigger[aria-expanded=true]')){pendingRender=true;return;}pendingRender=false;ensureSelected();const focused=root.contains(document.activeElement)?document.activeElement:null;
     const filterName=focused?.dataset.filter,focusSelector=filterName?`[data-filter="${filterName}"]`:focused?.hasAttribute('data-written')?`[data-written="${focused.dataset.written}"]`:focused?.hasAttribute('data-self-score')?`[data-self-score="${focused.dataset.selfScore}"]`:focused?.hasAttribute('data-note')?'[data-note]':focused?.hasAttribute('data-fill')?'[data-fill]':focused?.hasAttribute('data-short')?'[data-short]':null;
     const selection=focused?.selectionStart,selectionEnd=focused?.selectionEnd;
@@ -2202,12 +2202,12 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
         const language=ui.language||'python';
         if(!languageAvailable(language)){toast(languageUnavailableText(language));return;}
         if(runState.loading&&runState.questionId===q.id)return;
-        if(!window.XueyaPlatform?.available){toast('本机服务未连接，无法运行代码');return;}
+        if(!window.XingtuPlatform?.available){toast('本机服务未连接，无法运行代码');return;}
         const code=getCodeDraft(q,language);
         if(!code.trim()){toast('请先编写代码');return;}
         const token=++runToken;
         runState={questionId:q.id,loading:true,result:null,error:''};consoleTab='output';render();
-        window.XueyaPlatform.spaceFetch('/api/learning/space/workbench/code/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({questionId:q.id,language,code})})
+        window.XingtuPlatform.spaceFetch('/api/learning/space/workbench/code/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({questionId:q.id,language,code})})
           .then(async response=>{
             const value=await response.json().catch(()=>null);
             if(!value)throw Object.assign(new Error('运行服务返回了无法解析的响应'),{code:'INVALID_RESPONSE'});
@@ -2226,7 +2226,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
       }
       if(action==='analyze-code'){
         const q=current();if(!q)return;
-        if(!window.XueyaPlatform?.available){toast('本机服务未连接，无法调用 AI 分析');return;}
+        if(!window.XingtuPlatform?.available){toast('本机服务未连接，无法调用 AI 分析');return;}
         const code=getCodeDraft(q,ui.language||'python');
         if(!code.trim()){toast('请先编写代码');return;}
         const key=analysisKeyFor(q,code);
@@ -2236,7 +2236,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
         if(analysisState.loading&&analysisState.key===key)return;
         const token=++analysisToken;
         analysisState={key,loading:true,result:null,error:''};consoleTab='diagnosis';render();
-        window.XueyaPlatform.spaceFetch('/api/learning/space/workbench/code/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({questionId:q.id,language:ui.language||'python',code})})
+        window.XingtuPlatform.spaceFetch('/api/learning/space/workbench/code/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({questionId:q.id,language:ui.language||'python',code})})
           .then(async response=>{
             const value=await response.json().catch(()=>null);
             if(!value)throw Object.assign(new Error('分析服务返回了无法解析的响应'),{code:'INVALID_RESPONSE'});
@@ -2269,12 +2269,12 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
         const draft=ui.writtenDrafts?.[q.id]||{},saved=progress(q.id);
         const answer=q.parts?q.parts.map(p=>p.label+'\n'+((draft.answers||saved.writtenAnswers||{})[p.id]||'')).join('\n\n'):q.type==='code'?(root.querySelector('[data-fixed-ai-answer]')?.value||getCodeDraft(q,ui.language||'python')):(root.querySelector('[data-short]')?.value||shortDraft);
         if(!answer.trim()||q.parts&&!Object.values(draft.answers||saved.writtenAnswers||{}).some(a=>a.trim())){toast('请先保存完整作答；空答案不会发起评阅');return;}
-        if(!window.XueyaPlatform?.available){toast('本机服务未连接，原草稿继续保留');return;}
+        if(!window.XingtuPlatform?.available){toast('本机服务未连接，原草稿继续保留');return;}
         if(q.type==='code')setCodeDraft(q,ui.language||'python',answer);else{ui.fixedAiDrafts||={};ui.fixedAiDrafts[q.id]=answer;}
         ui.fixedAiRequests||={};const previous=ui.fixedAiRequests[q.id];
         const request=previous?.answer===answer?previous:{answer,operationId:'fixed-assessment-'+crypto.randomUUID()};ui.fixedAiRequests[q.id]=request;store.persist();
         flushWritten();
-        window.XueyaPlatform.spaceFetch('/api/learning/space/quiz/fixed-attempt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({questionId:q.id,answer,operationId:request.operationId})})
+        window.XingtuPlatform.spaceFetch('/api/learning/space/quiz/fixed-attempt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({questionId:q.id,answer,operationId:request.operationId})})
           .then(r=>r.json()).then(value=>{if(!value.ok)throw new Error(value.error);hotSolverOpen=false;if(typeof document!=='undefined'&&document.body)document.body.classList.remove('hot100-solving');navigate('#space/practice/ai/'+value.attempt.questionId+'/'+value.attempt.id);})
           .catch(error=>toast('未完成，原答案保留：'+error.message));return;
       }
@@ -2299,7 +2299,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
       if(action==='back'){flushNote();ui.detailFullscreen=false;store.persist();render();return;}
       if(action==='wrong-sort'){ui.wrongSort=payload.sort;resetSelection();render();return;}
       if(action==='retry-sync'){sync(true).then(render);return;}
-      if(action==='login'){flushNote();window.XueyaAccount?.login();return;}
+      if(action==='login'){flushNote();window.XingtuAccount?.login();return;}
       if(['master','conquer','fuzzy','mark-wrong','reset'].includes(action)){
         const previous=listed();flushNote();store.push(action,id,{questionType:q.type});
         if(action==='master'||action==='conquer')advance(previous);else render();flushOps();return;
@@ -2401,7 +2401,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
   async function initialize(){
     if(initialized)return;initialized=true;
     client.subscribe?.(()=>{try{const prevSeq=store.state.serverSeq;if(client.loaded&&client.state())store.applyServer(client.state());if(root?.isConnected&&!loading&&document.visibilityState==='visible'&&store.state.serverSeq!==prevSeq)render();}catch{}});
-    window.addEventListener('xueya:practice-changed',()=>{ll.loaded=false;});
+    window.addEventListener('xingtu:practice-changed',()=>{ll.loaded=false;});
     await loadBank();
     window.addEventListener('online',()=>{if(root?.isConnected){const seq=store.state.serverSeq,ver=client.version;sync(true).then(()=>{if(seq!==store.state.serverSeq||ver!==client.version)render();});}});
     window.addEventListener('focus',()=>{if(root?.isConnected){const seq=store.state.serverSeq,ver=client.version;sync(true).then(()=>{if(seq!==store.state.serverSeq||ver!==client.version)render();});}});

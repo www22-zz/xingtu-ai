@@ -2,8 +2,8 @@
 from pathlib import Path
 from html.parser import HTMLParser
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
 
 
 def assert_learning_navigation(html):
@@ -78,7 +78,7 @@ def test_courses_and_sidebar_assets_exist():
     # 2. Verify selection menu sidebar ask action
     sel_text = selection_js.read_text(encoding="utf-8")
     assert 'data-action="sidebar-ask"' in sel_text, "selection menu must have sidebar-ask action"
-    assert "xueya:sidebar-ask" in sel_text, "selection menu must dispatch xueya:sidebar-ask"
+    assert "xingtu:sidebar-ask" in sel_text, "selection menu must dispatch xingtu:sidebar-ask"
 
     # 3. Verify workspace-views.js for suggested questions & sidebar ask panel
     wv_text = views_js.read_text(encoding="utf-8")
@@ -91,7 +91,7 @@ def test_courses_and_sidebar_assets_exist():
 
     # 4. Verify workspace-controller.js event handling
     ctrl_text = controller_js.read_text(encoding="utf-8")
-    assert "xueya:sidebar-ask" in ctrl_text, "workspace-controller must listen to xueya:sidebar-ask"
+    assert "xingtu:sidebar-ask" in ctrl_text, "workspace-controller must listen to xingtu:sidebar-ask"
     assert "data-toggle-sidebar-ask" in ctrl_text, "workspace-controller must handle sidebar-ask toggle"
     assert "sidebarAskForm" in ctrl_text, "workspace-controller must handle sidebarAskForm submission"
 
@@ -130,4 +130,4 @@ def test_courses_and_sidebar_http_serving(tmp_path):
     # 3. Fetch js/courses-workspace.js
     resp_js = client.get("/js/courses-workspace.js")
     assert resp_js.status_code == 200
-    assert "XueyaCourses" in resp_js.text
+    assert "XingtuCourses" in resp_js.text

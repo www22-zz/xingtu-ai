@@ -12,13 +12,13 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 
-from backend.xueya.common import digest, require
-from backend.xueya.config import load_config
-from backend.xueya.knowledge_base import KnowledgeBase
-from backend.xueya.library_http import Library
-from backend.xueya.platform import Platform
-from backend.xueya.rag_service import RagService
-from backend.xueya.server import pid_alive
+from backend.xingtu.common import digest, require
+from backend.xingtu.config import load_config
+from backend.xingtu.knowledge_base import KnowledgeBase
+from backend.xingtu.library_http import Library
+from backend.xingtu.platform import Platform
+from backend.xingtu.rag_service import RagService
+from backend.xingtu.server import pid_alive
 from scripts.import_prepared_pdf import finish
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -111,7 +111,7 @@ async def run(args):
             return await install(p, p.scope(args.course_id), content, validation, archive_pdf_ids=args.archive_pdf)
         finally:
             await p.close()
-    with tempfile.TemporaryDirectory(prefix='xueya-markdown-check-') as directory:
+    with tempfile.TemporaryDirectory(prefix='xingtu-markdown-check-') as directory:
         p = Platform(Path(directory), recover=False, preserve_legacy_data=True)
         try:
             result = await install(p, p.scope(), content, validation)

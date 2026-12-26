@@ -3,8 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
-from backend.xueya.rag_parse import assemble, structured_chunks, text_blocks
-from backend.xueya.rag_search import compress, lexical
+from backend.xingtu.rag_parse import assemble, structured_chunks, text_blocks
+from backend.xingtu.rag_search import compress, lexical
 
 ROOT = Path(__file__).resolve().parents[1]
 

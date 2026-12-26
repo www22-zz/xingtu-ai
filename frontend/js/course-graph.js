@@ -4,14 +4,14 @@
    only leaf knowledge points open the practice popup. */
 (() => {
   'use strict';
-  const e = window.XueyaRich.escape;
+  const e = window.XingtuRich.escape;
   const messageFor = code => ({AI_CONNECTION_FAILED:'当前服务无法连接模型站点，未提交新批次。请检查服务启动环境或网络。',JOB_FAILED:'请求异常，尚无可核验结果；请先核对连接和调用。'}[code] || code);
   const titleOf = name => name.replace(/\.[a-z0-9]+$/i, '').replace(/^week\d+[\s_-]*/i, '').replace(/[\_-]+/g, ' ').trim();
   const clip = (text, n) => { const chars = Array.from(String(text || '')); return chars.length > n ? chars.slice(0, n - 1).join('') + '…' : chars.join(''); };
   let epoch = 0, timer, detach = () => {};
   // Memory only: account/course data must never leak through a shared cache.
   const snapshots = new Map(), requests = new Map();
-  const scopedKey = course => (window.XueyaDataKey || (key => key))('course-graph:' + course);
+  const scopedKey = course => (window.XingtuDataKey || (key => key))('course-graph:' + course);
 
   function rememberSnapshot(key, value) {
     snapshots.delete(key); snapshots.set(key, value);
@@ -26,7 +26,7 @@
     return requests.get(key);
   }
   async function api(course, body) {
-    const response = await window.XueyaPlatform.spaceFetch('/api/learning/space/course-graph' + (body ? '/continue' : '?courseId=' + encodeURIComponent(course)), body ? {
+    const response = await window.XingtuPlatform.spaceFetch('/api/learning/space/course-graph' + (body ? '/continue' : '?courseId=' + encodeURIComponent(course)), body ? {
       method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...body, courseId:course})
     } : {});
     const value = await response.json();
@@ -34,7 +34,7 @@
     return value;
   }
   async function favoritesApi(body) {
-    const response = await window.XueyaPlatform.spaceFetch('/api/learning/space/favorites' + (body ? '/toggle' : ''), body ? {
+    const response = await window.XingtuPlatform.spaceFetch('/api/learning/space/favorites' + (body ? '/toggle' : ''), body ? {
       method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...body})
     } : {});
     const value = await response.json();
@@ -53,7 +53,7 @@
     let expanded = {1: '', 2: '', 3: ''};
     let viewport, favorites = new Map(), pop = null, submitting = false, pendingJump = '';
     let concepts = new Map(), themes = new Map(), children = new Map(), subjects = [];
-    const stateKey = (window.XueyaDataKey || ((k) => k))('course-graph-view:' + course);
+    const stateKey = (window.XingtuDataKey || ((k) => k))('course-graph-view:' + course);
     try { const old = JSON.parse(sessionStorage.getItem(stateKey) || '{}');
       subject = old.subject || '';
       expanded = {1: (old.expanded && old.expanded[1]) || '', 2: (old.expanded && old.expanded[2]) || '', 3: (old.expanded && old.expanded[3]) || ''};
@@ -483,7 +483,7 @@
             <small>按知识点主题估计，5 星最高，供安排学习顺序参考。</small>
           </section>
           ${fixed.length || node.questionIds.length ? '' : '<p class="cg-pop-empty">暂无关联题目</p>'}
-          ${fixed.length ? `<section class="cg-pop-section"><h4>课程固定练习</h4>${fixed.map(q => { const href = globalThis.XueyaRich?.safeHref?.(q.url) || ''; return href ? `<a class="cg-pop-question" href="${href}"><strong>${e(q.title)}</strong><span>固定练习 ↗</span></a>` : ''; }).join('')}</section>` : ''}
+          ${fixed.length ? `<section class="cg-pop-section"><h4>课程固定练习</h4>${fixed.map(q => { const href = globalThis.XingtuRich?.safeHref?.(q.url) || ''; return href ? `<a class="cg-pop-question" href="${href}"><strong>${e(q.title)}</strong><span>固定练习 ↗</span></a>` : ''; }).join('')}</section>` : ''}
           <div data-cg-material-questions></div>
         </div></div>`;
       // A transformed/scrolling workspace ancestor can trap a fixed overlay.
@@ -509,7 +509,7 @@
           const value = await favoritesApi({courseId: course, documentId: node.references?.[0]?.documentId || '', nodeId: node.id, favorite: wanted});
           favorites = new Map((value.favorites || []).map(f => [f.nodeId, f]));
           syncStar();
-          document.dispatchEvent(new CustomEvent('xueya:favorites-changed', {detail: {favorites: value.favorites || [], source: 'graph'}}));
+          document.dispatchEvent(new CustomEvent('xingtu:favorites-changed', {detail: {favorites: value.favorites || [], source: 'graph'}}));
         } catch (error) {
           if (window.toast) window.toast('收藏未保存：' + error.message);
         } finally { star.disabled = false; }
@@ -542,7 +542,7 @@
       if (!holder) return;
       holder.innerHTML = '<p class="cg-pop-note" role="status">正在读取资料生成题…</p>';
       try {
-        const response = await window.XueyaPlatform.spaceFetch('/api/learning/space/materials/concept/' + encodeURIComponent(node.id) + '?courseId=' + encodeURIComponent(course));
+        const response = await window.XingtuPlatform.spaceFetch('/api/learning/space/materials/concept/' + encodeURIComponent(node.id) + '?courseId=' + encodeURIComponent(course));
         const value = await response.json();
         if (!response.ok || !value.ok) throw Error(value.error || '资料题读取失败');
         const rows = Object.values(value.groups || {}).flat();
@@ -552,7 +552,7 @@
           // Reuse the persisted concept practice flow inside the popup body.
           const body = overlay.querySelector('[data-cg-pop-body]');
           body.innerHTML = '<div class="cg-pop-practice" data-cg-practice-host></div>';
-          window.XueyaConceptPractice.mount(body.querySelector('[data-cg-practice-host]'), node.id, course);
+          window.XingtuConceptPractice.mount(body.querySelector('[data-cg-practice-host]'), node.id, course);
           body.scrollTop = 0;
         });
       } catch (error) { if (holder.isConnected) holder.innerHTML = `<p class="cg-pop-note" role="alert">资料题暂时无法读取：${e(error.message)}</p>`; }
@@ -593,20 +593,20 @@
       }
       drawCanvas();
     };
-    document.addEventListener('xueya:favorites-changed', onFavoritesChanged);
+    document.addEventListener('xingtu:favorites-changed', onFavoritesChanged);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('xueya:materials-changed', refresh);
+    window.addEventListener('xingtu:materials-changed', refresh);
     detach = () => {
-      document.removeEventListener('xueya:favorites-changed', onFavoritesChanged);
+      document.removeEventListener('xingtu:favorites-changed', onFavoritesChanged);
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('xueya:materials-changed', refresh);
+      window.removeEventListener('xingtu:materials-changed', refresh);
       closePopup(true);
     };
     if (snapshots.has(cacheKey)) apply(snapshots.get(cacheKey));
     favoritesApi().then(value => { if (alive()) { favorites = new Map((value.favorites || []).map(f => [f.nodeId, f])); pop?.syncStar?.(); if (subject) drawCanvas(); } }).catch(() => {});
     await load();
   }
-  window.XueyaCourseGraph = {mount, unmount() { epoch++; clearTimeout(timer); detach(); }};
+  window.XingtuCourseGraph = {mount, unmount() { epoch++; clearTimeout(timer); detach(); }};
 })();

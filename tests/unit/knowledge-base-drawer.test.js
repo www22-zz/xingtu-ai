@@ -7,7 +7,7 @@ const app = fs.readFileSync('frontend/js/app.js', 'utf8');
 
 test('askInline accepts explicit documentIds and scopeKind without breaking default scope', () => {
   const start = app.indexOf('async function askInline');
-  const end = app.indexOf('window.XueyaAskInline');
+  const end = app.indexOf('window.XingtuAskInline');
   assert.ok(start > 0 && end > start);
   const body = app.slice(start, end);
   assert.match(body, /documentIds\s*=\s*null/);

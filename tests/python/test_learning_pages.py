@@ -4,9 +4,9 @@ from dataclasses import replace
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
 from test_c_integration import upload
 
 
@@ -70,7 +70,7 @@ def test_native_media_tracking_recognition_and_speech(pages):
 def test_workspace_requires_host_auth_and_accepts_empty_course(tmp_path):
     with TestClient(create_app(Config(data_dir=tmp_path/'empty')), base_url='http://127.0.0.1') as client:
         assert client.get('/api/learning/workspace').status_code == 403
-        headers = {'X-Xueya-Token': client.get('/api/platform/bootstrap').json()['token']}
+        headers = {'X-Xingtu-Token': client.get('/api/platform/bootstrap').json()['token']}
         result = client.get('/api/learning/workspace', headers=headers).json()['result']
         assert result['sources'] == [] and result['artifacts'] == []
         assert not result['capabilities']['model']

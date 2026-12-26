@@ -19,7 +19,7 @@ def seed(base='http://127.0.0.1:4173', course='course-default', credentials=None
             if response.status_code!=200: raise RuntimeError('团队账号登录未完成')
         bootstrap=client.get('/api/platform/bootstrap')
         if bootstrap.status_code!=200: raise RuntimeError('请先登录本地服务')
-        client.headers['X-Xueya-Token']=bootstrap.json()['token']
+        client.headers['X-Xingtu-Token']=bootstrap.json()['token']
         def api(path,body=None,platform=False):
             route,_,query=path.partition('?')
             url=('/api/platform/' if platform else '/api/learning/')+route

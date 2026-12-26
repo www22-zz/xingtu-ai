@@ -11,10 +11,10 @@ import time
 
 import httpx
 
-from backend.xueya.common import digest, require
-from backend.xueya.rag_api import ApiSettings
-from backend.xueya.rag_moark import QwenEmbeddingProvider
-from backend.xueya.rag_search import normalize
+from backend.xingtu.common import digest, require
+from backend.xingtu.rag_api import ApiSettings
+from backend.xingtu.rag_moark import QwenEmbeddingProvider
+from backend.xingtu.rag_search import normalize
 
 
 async def promote(p, rag, scope, document_id, cache, provenance, *, expected_identity):

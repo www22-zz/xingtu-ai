@@ -13,9 +13,9 @@ import re
 from pathlib import Path
 
 from scripts.ai_content_client import STRONG_MODEL, call, parse_json
-from backend.xueya.catalog import CatalogRepository
-from backend.xueya.common import dumps, utc_now
-from backend.xueya.database import Database
+from backend.xingtu.catalog import CatalogRepository
+from backend.xingtu.common import dumps, utc_now
+from backend.xingtu.database import Database
 
 ROOT = Path(__file__).resolve().parents[1]
 

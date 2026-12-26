@@ -208,9 +208,9 @@
           frame = 0;
           const dt = last ? Math.min((time - last) / 1000, .05) : 1 / 60;
           last = time;
-          if (window.XueyaMotion) {
-            const sx = window.XueyaMotion.spring(x, vx, targetX, dt, response);
-            const sy = window.XueyaMotion.spring(y, vy, targetY, dt, response);
+          if (window.XingtuMotion) {
+            const sx = window.XingtuMotion.spring(x, vx, targetX, dt, response);
+            const sy = window.XingtuMotion.spring(y, vy, targetY, dt, response);
             x = sx.position; vx = sx.velocity; y = sy.position; vy = sy.velocity;
           } else {
             x = targetX; y = targetY;

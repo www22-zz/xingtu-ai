@@ -1,12 +1,12 @@
 /* Bounded per-request learning context, shared by the browser and Agent. */
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../learning.js'));else root.XueyaContext=factory(root.XueyaLearning);})(typeof globalThis!=='undefined'?globalThis:this,function(L){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../learning.js'));else root.XingtuContext=factory(root.XingtuLearning);})(typeof globalThis!=='undefined'?globalThis:this,function(L){
   'use strict';
   const CONTEXT_LIMITS=Object.freeze({sources:48,quote:1500,questions:100,records:120});
 
   /**
    * Bound and sanitize per-request learning context (sources, questions, records, dates).
    * @param {Record<string, any>} [input]
-   * @returns {XueyaLearningContext}
+   * @returns {XingtuLearningContext}
    */
   function normalizeContext(input={}){
     if(!input||typeof input!=='object')input={};

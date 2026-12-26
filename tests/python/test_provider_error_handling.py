@@ -11,10 +11,10 @@ import json
 import httpx
 import pytest
 
-from backend.xueya.common import AppError
-from backend.xueya.config import Config
-from backend.xueya.platform import Platform
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.common import AppError
+from backend.xingtu.config import Config
+from backend.xingtu.platform import Platform
+from backend.xingtu.provider import DeepSeekProvider
 
 
 SECRET = "private-upstream-detail-do-not-expose"

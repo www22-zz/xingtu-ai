@@ -14,7 +14,7 @@ _active_sessions = 0
 
 def create_platform_server(platform, scope, library=None, reference_enabled=False):
     platform.repository.require_course(scope)
-    bound, server, repository = clone(scope), Server('xueya-learning-platform'), platform.repository
+    bound, server, repository = clone(scope), Server('xingtu-learning-platform'), platform.repository
     schema = lambda props=None, required=None: {'type': 'object', 'properties': props or {}, 'required': required or [], 'additionalProperties': False}
     definitions = [
         ('search_materials', schema({'query': {'type': 'string', 'minLength': 1, 'maxLength': 4000}, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 6}}, ['query'])),
@@ -83,7 +83,7 @@ def create_platform_server(platform, scope, library=None, reference_enabled=Fals
             return types.CallToolResult(content=[types.TextContent(type='text', text=dumps(wrapped))], structuredContent=wrapped)
         except DomainError as error:
             return types.CallToolResult(content=[types.TextContent(type='text', text=error.code)], isError=True)
-    return Server('xueya-learning-platform', version='2.0.0', on_list_tools=list_tools, on_call_tool=call)
+    return Server('xingtu-learning-platform', version='2.0.0', on_list_tools=list_tools, on_call_tool=call)
 
 
 class PlatformSession:

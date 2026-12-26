@@ -1,8 +1,8 @@
 /* Theme-aware pointer/click burst for the learning workspace and book pages. */
 (() => {
   'use strict';
-  if (window.XueyaClickFx) return;
-  const STORAGE_KEY = 'xueya-click-fx';
+  if (window.XingtuClickFx) return;
+  const STORAGE_KEY = 'xingtu-click-fx';
   const reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   let optedOut = false;
   try { optedOut = localStorage.getItem(STORAGE_KEY) === 'off'; } catch {}
@@ -53,10 +53,10 @@
   function ensureCanvas() {
     if (canvas) return;
     const style = document.createElement('style');
-    style.textContent = '.xueya-click-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998;display:block}';
+    style.textContent = '.xingtu-click-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998;display:block}';
     document.head.appendChild(style);
     canvas = document.createElement('canvas');
-    canvas.className = 'xueya-click-fx';
+    canvas.className = 'xingtu-click-fx';
     canvas.setAttribute('aria-hidden', 'true');
     document.body.appendChild(canvas);
     ctx = canvas.getContext('2d');
@@ -203,12 +203,12 @@
     if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', onChange);
     else if (reduceMotion.addListener) reduceMotion.addListener(onChange);
   }
-  window.addEventListener('xueya:motionchange', () => {
+  window.addEventListener('xingtu:motionchange', () => {
     if (document.documentElement.dataset.motion === 'reduce') clear();
   });
   window.addEventListener('hashchange', () => { if (!isActive()) clear(); });
 
-  window.XueyaClickFx = {
+  window.XingtuClickFx = {
     trigger,
     clear,
     setEnabled,

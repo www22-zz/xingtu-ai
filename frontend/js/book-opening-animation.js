@@ -1,7 +1,7 @@
 /* One-shot, local-only transition. The real catalog continues loading underneath. */
 (() => {
   'use strict';
-  if (!window.XueyaBookOpeningRequested) return;
+  if (!window.XingtuBookOpeningRequested) return;
   const html = document.documentElement;
   const animations = [];
   let scene, observer, preview, finished = false, started = false;
@@ -13,7 +13,7 @@
     finished = true;
     observer?.disconnect();
     preview = null;
-    window.XueyaBookOpeningClearWatchdog?.();
+    window.XingtuBookOpeningClearWatchdog?.();
     animations.forEach(animation => animation.cancel());
     scene?.remove();
     html.classList.remove('book-opening-pending');
@@ -39,7 +39,7 @@
     }
   }
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  window.XueyaBookOpening = {finish, preview(source) {
+  window.XingtuBookOpening = {finish, preview(source) {
     if (finished || started) return;
     preview = source;
     inspect();
@@ -111,7 +111,7 @@
     element('book-opening-cover-light', front);
     const cast = element('book-opening-cast', right);
     // Match the projected front face, including its translateZ and perspective.
-    const origin = window.XueyaBookOrigin;
+    const origin = window.XingtuBookOrigin;
     const face = front.getBoundingClientRect();
     const travel = origin ? 420 : 220;
     const open = travel + 55;

@@ -1,12 +1,12 @@
 import os
 import pytest
 
-from backend.xueya.rag_http import configured_service
+from backend.xingtu.rag_http import configured_service
 
 
 def prepare(monkeypatch, tmp_path):
     for key in list(os.environ):
-        if key.startswith(('RAG_', 'XUEYA_SHARED_EMBEDDING')):
+        if key.startswith(('RAG_', 'XINGTU_SHARED_EMBEDDING')):
             monkeypatch.delenv(key)
     (tmp_path / '.env.team-embedding').write_text(
         'RAG_EMBEDDING_API_KEY=synthetic-team-key\n'
@@ -38,7 +38,7 @@ def test_own_config_and_environment_override_shared_and_can_disable(platform, tm
         monkeypatch.setenv('RAG_EMBEDDING_API_KEY', 'environment-key')
     elif override == 'disabled':
         monkeypatch.setenv('RAG_EMBEDDING_API_KEY', '')
-        monkeypatch.setenv('XUEYA_SHARED_EMBEDDING', '0')
+        monkeypatch.setenv('XINGTU_SHARED_EMBEDDING', '0')
     rag = configured_service(platform, tmp_path)
     if override == 'disabled':
         assert rag.embedding is None

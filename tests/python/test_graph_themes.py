@@ -1,8 +1,8 @@
 import asyncio
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.graph_themes import hierarchy, theme_path
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.graph_themes import hierarchy, theme_path
 
 
 def _doc(doc_id='doc-1', title='栈与队列'):
@@ -76,7 +76,7 @@ def test_course_graph_endpoint_serves_theme_layers(tmp_path, http_root):
                             preserve_legacy_data=True, auto_import_demo=False), start_jobs=False)
     with TestClient(app, base_url='http://127.0.0.1') as client:
         client.post('/api/account/register', json={'username': 'alice', 'password': 'Fixture123', 'confirmPassword': 'Fixture123'})
-        client.headers['X-Xueya-Token'] = client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token'] = client.get('/api/platform/bootstrap').json()['token']
         response = client.post('/api/platform/library/text', json={'courseId': 'course-default',
             'title': 'stack-queue', 'chapter': '栈与队列', 'text': text, 'idempotencyKey': 'theme-graph'})
         assert response.status_code == 200, response.text

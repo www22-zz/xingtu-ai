@@ -5,12 +5,12 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import pytest
 from backend.agent.practice_analysis import validate_report
-from backend.xueya.analysis_sources import source_options,workspace_owner
-from backend.xueya.analysis_schedule import AnalysisSchedule
-from backend.xueya.common import AppError,dumps
-from backend.xueya.config import Config
-from backend.xueya.course_records import CourseRecords,platform_courses
-from backend.xueya.practice_analysis import PracticeAnalysis
+from backend.xingtu.analysis_sources import source_options,workspace_owner
+from backend.xingtu.analysis_schedule import AnalysisSchedule
+from backend.xingtu.common import AppError,dumps
+from backend.xingtu.config import Config
+from backend.xingtu.course_records import CourseRecords,platform_courses
+from backend.xingtu.practice_analysis import PracticeAnalysis
 
 NOW=datetime(2026,10,31,4,tzinfo=timezone.utc)
 
@@ -27,7 +27,7 @@ def analysis(platform):
 
 
 def course_event(platform,monkeypatch):
-    monkeypatch.setattr('backend.xueya.course_records.utc_now',lambda:NOW.isoformat())
+    monkeypatch.setattr('backend.xingtu.course_records.utc_now',lambda:NOW.isoformat())
     course=platform_courses()[0]
     records=CourseRecords(platform)
     records.record('alice',{'courseId':course['id'],'episodeId':course['episodes'][0]['id'],'completed':True,'operationId':'confirm-course'})
@@ -68,7 +68,7 @@ def test_course_only_report_has_true_evidence_and_validates_references(platform,
 
 def test_attempt_versions_are_not_attempts_and_snapshots_do_not_change(platform):
     host=analysis(platform)
-    from backend.xueya.study_space_service import StudySpaceService
+    from backend.xingtu.study_space_service import StudySpaceService
     scope=StudySpaceService(platform)._scope('alice')
     row={'id':'attempt-one','questionId':'question-one','createdAt':NOW.isoformat(),'answer':'原答案','evaluations':[
         {'id':'first','source':'ai-reference','status':'graded','result':{'score':1,'maxScore':4}},

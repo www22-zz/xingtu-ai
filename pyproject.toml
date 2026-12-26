@@ -1,5 +1,5 @@
 [project]
-name = "xueya-copilot"
+name = "xingtu-copilot"
 version = "2.0.0"
 description = "API-only course learning backend"
 requires-python = ">=3.11"
@@ -22,4 +22,4 @@ filterwarnings = ["error::ResourceWarning"]
 include = ["backend*"]
 
 [tool.setuptools.package-data]
-"backend.xueya" = ["data/*.json", "sql/*.sql"]
+"backend.xingtu" = ["data/*.json", "sql/*.sql"]

@@ -1,7 +1,7 @@
 /* HTTP owner for /api/practice/*. Caches the fixed bank so practice keeps working offline. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaPracticeClient=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuPracticeClient=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const BANK='xueya-practice-bank';
+const BANK='xingtu-practice-bank';
 function createPracticeClient({request,storage=globalThis.localStorage,accountId='local',getCourseId=null,workspaceMode=false,now=()=>new Date().toISOString()}={}){
   let token='',loaded=false,bank=null,bankVersion='',serverState={serverSeq:0,statuses:{},notes:{}},online=globalThis.navigator?globalThis.navigator.onLine!==false:true;
   let authVerifiedAt=0;
@@ -21,7 +21,7 @@ function createPracticeClient({request,storage=globalThis.localStorage,accountId
   }
   /* Transport: prefer an injected request, otherwise use fetch against the same origin. */
   async function send(path,options={}){
-    const headers=Object.assign({'Content-Type':'application/json'},token?{'X-Xueya-Token':token}:{},options.headers||{});
+    const headers=Object.assign({'Content-Type':'application/json'},token?{'X-Xingtu-Token':token}:{},options.headers||{});
     const body=options.body===undefined?undefined:JSON.stringify(options.body);
     options.signal?.throwIfAborted();
     if(request){const result=await request(path,{...options,headers,body});options.signal?.throwIfAborted();return result;}
@@ -95,7 +95,7 @@ function createPracticeClient({request,storage=globalThis.localStorage,accountId
         await authenticate();
         const result=await call('/ops',{method:'POST',body:{ops,deviceTag:now()}});
         online=true;emit();
-        try{if(typeof globalThis.dispatchEvent==='function'&&typeof Event==='function')globalThis.dispatchEvent(new Event('xueya:practice-changed'));}catch{}
+        try{if(typeof globalThis.dispatchEvent==='function'&&typeof Event==='function')globalThis.dispatchEvent(new Event('xingtu:practice-changed'));}catch{}
         return result;
       }catch(error){offline();throw error;}
     },

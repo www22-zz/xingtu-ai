@@ -1,7 +1,7 @@
 /* Microphone -> PCM WAV -> existing ASR -> editable draft. Never auto-send. */
 (() => {
   'use strict';
-  window.XueyaComposerInput = {create({state, persist, render, toast}) {
+  window.XingtuComposerInput = {create({state, persist, render, toast}) {
     let phase='idle', error='', recorder, stream, controller, timer, deadline, audioFile, media, owner='', epoch=0;
     const busy=()=>['requesting','recording','transcribing'].includes(phase);
     const key=()=>state.courseId+':'+state.sessionId;
@@ -25,7 +25,7 @@
     async function transcribe(version){
       const courseId=state.courseId;
       controller=new AbortController();const signal=controller.signal;
-      const api=(path,body,headers)=>window.XueyaPlatform.learningRequest(path,{courseId,method:'POST',body,headers,signal});
+      const api=(path,body,headers)=>window.XingtuPlatform.learningRequest(path,{courseId,method:'POST',body,headers,signal});
       phase='transcribing';error='';render();
       try{
         if(!media)media=await api('media/upload?'+new URLSearchParams({name:audioFile.file.name,durationMs:audioFile.durationMs}),audioFile.file,{'Content-Type':'audio/wav'});
@@ -43,7 +43,7 @@
     async function toggle(){
       if(phase==='recording'){if(recorder?.state==='recording'){phase='transcribing';render();recorder.stop();}return;}
       if(busy()||state.pending)return;
-      if(!window.XueyaPlatform?.available){toast('请先启动本地服务并登录，再使用录音。');return;}
+      if(!window.XingtuPlatform?.available){toast('请先启动本地服务并登录，再使用录音。');return;}
       if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('当前浏览器无法录音，请使用本地服务地址及新版 Chrome 或 Edge。');return;}
       cancel(false);owner=key();const version=epoch;phase='requesting';render();
       try{

@@ -1,4 +1,4 @@
-/* Xueya Study Plan Workspace UI (Section 8).
+/* Xingtu Study Plan Workspace UI (Section 8).
    Single active execution plan per account, multiple drafts, history, constraint schedule. */
 (function(root) {
   'use strict';
@@ -16,7 +16,7 @@
     let adjusting = false;
     let jobs=[],pollTimer;
     let availableSubjects=[],formDraft=null;
-    const pendingKey=()=> (root.XueyaDataKey||((key)=>key))('xueya-plan-pending');
+    const pendingKey=()=> (root.XingtuDataKey||((key)=>key))('xingtu-plan-pending');
     let pendingRequests={};
     try{
       const saved=JSON.parse(sessionStorage.getItem(pendingKey())||'{}');
@@ -35,14 +35,14 @@
       try {
         loading = true;
         const headers = {  };
-        const res = await window.XueyaPlatform.spaceFetch('/api/learning/space/plan/list', { headers });
+        const res = await window.XingtuPlatform.spaceFetch('/api/learning/space/plan/list', { headers });
         const data = await res.json();
         if(stamp!==generation)return;
         if (data.ok) {
           activePlan = data.active;
           drafts = data.drafts || [];
           history = data.history || [];jobs=data.jobs||[];
-          try{const response=await window.XueyaPlatform.spaceFetch('/api/learning/space/materials');const catalog=await response.json();availableSubjects=[...new Set((catalog.materials||[]).filter(m=>m.ready).map(m=>m.subject))];}catch{}
+          try{const response=await window.XingtuPlatform.spaceFetch('/api/learning/space/materials');const catalog=await response.json();availableSubjects=[...new Set((catalog.materials||[]).filter(m=>m.ready).map(m=>m.subject))];}catch{}
         }
       } catch (error) { toast(error.message || '学习操作未完成'); }
       finally {
@@ -60,7 +60,7 @@
         loading = true;
         render();
         const headers = { 'Content-Type': 'application/json' };
-        const res = await window.XueyaPlatform.spaceFetch('/api/learning/space/plan/generate', {
+        const res = await window.XingtuPlatform.spaceFetch('/api/learning/space/plan/generate', {
           method: 'POST',
           headers,
           body: JSON.stringify(request)
@@ -87,7 +87,7 @@
       try {
         loading = true;
         render();
-        const listing=await(await window.XueyaPlatform.spaceFetch('/api/learning/space/plan/list')).json();
+        const listing=await(await window.XingtuPlatform.spaceFetch('/api/learning/space/plan/list')).json();
         if(!listing.ok)throw Error(listing.error||'SERVICE_UNAVAILABLE');
         const current=listing.active||null;
         if(current?.id===planId){toast('采用成功');await loadPlans();return;}
@@ -97,7 +97,7 @@
         if(!confirm('确认采用“'+(latest.title||'这份草稿')+'”为当前执行计划吗？'+(current?'\n当前计划“'+(current.title||'未命名计划')+'”将转入历史，学习记录保留。':'')))return;
         const expectedCurrent=current?{id:current.id,revision:current.revision}:null;
         const headers = { 'Content-Type': 'application/json' };
-        const res = await window.XueyaPlatform.spaceFetch('/api/learning/space/plan/adopt', {
+        const res = await window.XingtuPlatform.spaceFetch('/api/learning/space/plan/adopt', {
           method: 'POST',
           headers,
           body: JSON.stringify({ planId, expectedRevision, confirmed: true, expectedCurrent, operationId:'adopt-'+planId+'-'+expectedRevision+'-'+(current?current.id+'-'+current.revision:'none') })
@@ -122,7 +122,7 @@
     async function previewAdjustment(formData) {
       try {
         loading=true;
-        const response=await window.XueyaPlatform.spaceFetch('/api/learning/space/plan/adjust-preview',{
+        const response=await window.XingtuPlatform.spaceFetch('/api/learning/space/plan/adjust-preview',{
           method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({planId:activePlan.id,expectedRevision:activePlan.revision,operationId:crypto.randomUUID(),
             schedulingMode:'by-days',endDate:formData.endDate,restDays:formData.restDays})});
@@ -283,7 +283,7 @@
       }
       container.querySelectorAll('.plan-view-panel:not([hidden]) [data-learning-route]').forEach(target=>{
         const plan=[activePlan,...drafts].find(p=>p?.id===target.dataset.learningRoute);
-        if(plan)routes.set(target,window.XueyaLearningRoute.mount(target,plan,{onFocusChange:focused=>focusRoute(target,focused),onPlanUpdate:fresh=>{if(activePlan?.id===fresh.id)activePlan=fresh;drafts=drafts.map(d=>d.id===fresh.id?fresh:d);}}));
+        if(plan)routes.set(target,window.XingtuLearningRoute.mount(target,plan,{onFocusChange:focused=>focusRoute(target,focused),onPlanUpdate:fresh=>{if(activePlan?.id===fresh.id)activePlan=fresh;drafts=drafts.map(d=>d.id===fresh.id?fresh:d);}}));
       });
     }
 
@@ -298,7 +298,7 @@
           const result=container?.querySelector('[data-plan-connection-result]');
           if(result)result.textContent=message+' · 检查时间 '+requestTime(connectionCheck.at);
         };
-        try{const response=await window.XueyaPlatform.spaceFetch('/api/learning/space/plan/connectivity');const value=await response.json();showResult(value.ok?(value.connected===true?'模型站点连接正常；本次没有生成计划。':'当前为受控测试模型，未验证外部连接。'):errorText(value.error));}
+        try{const response=await window.XingtuPlatform.spaceFetch('/api/learning/space/plan/connectivity');const value=await response.json();showResult(value.ok?(value.connected===true?'模型站点连接正常；本次没有生成计划。':'当前为受控测试模型，未验证外部连接。'):errorText(value.error));}
         catch{showResult('连接检查未完成，请检查本地服务。');}finally{if(button.isConnected)button.disabled=false;}
       });
       container.querySelector('[data-open-create-plan]')?.addEventListener('click', () => {
@@ -341,5 +341,5 @@
     return { mount, loadPlans, unmount(){generation++;clearTimeout(pollTimer);container=null;} };
   }
 
-  root.XueyaPlan = { create: createPlanUI };
+  root.XingtuPlan = { create: createPlanUI };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

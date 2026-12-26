@@ -74,7 +74,7 @@ html[data-theme="light"] .ccv-seg-gooey-shadow{
   position:absolute;
   inset:0;
   pointer-events:none;
-  filter:url(#xueya-reader-gooey);
+  filter:url(#xingtu-reader-gooey);
 }
 .ccv-seg-gooey .gooey-blob{
   position:absolute;
@@ -96,7 +96,7 @@ html[data-theme="light"] .ccv-seg-gooey-shadow{
   transition:transform .52s cubic-bezier(.22,1,.36,1) .045s, width .52s cubic-bezier(.22,1,.36,1) .045s, height .52s cubic-bezier(.22,1,.36,1) .045s;
 }
 .ccv-reader-seg.is-moving .ccv-seg-gooey .gooey-blob.is-trail{
-  animation:xueyaGooeyPinch .52s cubic-bezier(.22,1,.36,1);
+  animation:xingtuGooeyPinch .52s cubic-bezier(.22,1,.36,1);
 }
 .ccv-reader-seg.is-instant .gooey-blob{
   transition:none!important;

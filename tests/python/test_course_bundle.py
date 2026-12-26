@@ -3,9 +3,9 @@ import json
 
 import pytest
 
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.visual_review import ppt_images
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.visual_review import ppt_images
 from conftest import live_server
 from scripts.import_course_bundle import import_bundle, load_bundle, local_url
 from test_visual_review import slides

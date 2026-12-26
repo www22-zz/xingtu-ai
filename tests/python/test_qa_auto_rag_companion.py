@@ -7,11 +7,11 @@ import json
 import httpx
 import pytest
 
-from backend.xueya import auto_rag as A
-from backend.xueya.agent import Agent
-from backend.xueya.config import Config
-from backend.xueya.platform import Platform
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu import auto_rag as A
+from backend.xingtu.agent import Agent
+from backend.xingtu.config import Config
+from backend.xingtu.platform import Platform
+from backend.xingtu.provider import DeepSeekProvider
 from test_qa_auto_rag import offline_rag, tool_call_sse
 from test_qa_refactor_acceptance import (
     MODEL,
@@ -158,7 +158,7 @@ async def test_auto_direct_sse_streams_content_before_completion_without_retriev
 
     model = Model()
     agent = Agent(model, platform)
-    from backend.xueya.rag_service import RagService
+    from backend.xingtu.rag_service import RagService
     agent.rag = RagService(platform)
     events = []
 
@@ -255,7 +255,7 @@ async def test_auto_cancellation_mid_direct_stream_records_cancelled_run(platfor
 
     platform.repo.put(platform.scope(), "source", QUEUE["id"], QUEUE, 0)
     agent = Agent(Model(), platform)
-    from backend.xueya.rag_service import RagService
+    from backend.xingtu.rag_service import RagService
     agent.rag = RagService(platform)
 
     async def consume():
@@ -301,7 +301,7 @@ async def test_auto_cancellation_mid_second_round_keeps_tool_run_cancelled(tmp_p
         platform.repo.put(scope, "source", QUEUE["id"], QUEUE, 0)
         model = Model()
         agent = Agent(model, platform)
-        from backend.xueya.rag_service import RagService
+        from backend.xingtu.rag_service import RagService
         rag = RagService(platform)
         rag.embedding = None
         agent.rag = rag

@@ -1,6 +1,6 @@
 """Public platform knowledge streaming and account-boundary regressions.
 
-Approved public Xueya platform knowledge is public: SSE responses keep native
+Approved public Xingtu platform knowledge is public: SSE responses keep native
 incremental content/reasoning/draft frames and are never globally buffered or
 text-redacted. Account and private-document isolation remain enforced at the
 repository/ScopeAdapter boundary.
@@ -10,8 +10,8 @@ from __future__ import annotations
 import asyncio
 import json
 
-from backend.xueya import auto_rag as A
-from backend.xueya.account_scope import AccountBoundaryMiddleware
+from backend.xingtu import auto_rag as A
+from backend.xingtu.account_scope import AccountBoundaryMiddleware
 from test_qa_refactor_acceptance import local_host, parse_events, sse_text
 from test_qa_auto_rag import tool_call_sse
 
@@ -197,7 +197,7 @@ def test_public_companion_streams_native_content_and_done_reply(tmp_path):
 
 
 def test_responses_do_not_expose_upstream_api_credentials(tmp_path):
-    secret = "sk-xueya-secret-credential-7789"
+    secret = "sk-xingtu-secret-credential-7789"
 
     def handler(payload):
         return sse_text(chunks=["通用回答。"])

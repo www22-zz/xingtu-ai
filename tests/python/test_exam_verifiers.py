@@ -1,8 +1,8 @@
 """Deterministic parameterised solvers used by the v2 comprehensive audit gate."""
 import pytest
 
-from backend.xueya import exam_verifiers
-from backend.xueya.question_audit import deterministic_check
+from backend.xingtu import exam_verifiers
+from backend.xingtu.question_audit import deterministic_check
 
 
 def test_linear_probe_hash_matches_hand_computation():

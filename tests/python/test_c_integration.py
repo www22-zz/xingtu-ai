@@ -1,15 +1,15 @@
 """Cross-branch regressions: main host + B originals + C durable learning."""
 import asyncio
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.learning_integration import LearningRepository
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.learning_integration import LearningRepository
 from backend.core import DomainError
 import pytest
 
 
 def upload(client):
-    headers = {"X-Xueya-Token": client.get('/api/platform/bootstrap').json()['token']}
+    headers = {"X-Xingtu-Token": client.get('/api/platform/bootstrap').json()['token']}
     result = client.post('/api/platform/rag/upload?name=chapter.md', content='# Trees\nA tree consists of nodes and edges.'.encode(), headers={**headers, 'Idempotency-Key': 'c-integration-upload'})
     assert result.status_code == 200, result.text
     job = result.json()['job']

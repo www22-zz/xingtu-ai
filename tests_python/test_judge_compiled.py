@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 from starlette.requests import Request
 
-from backend.xueya import code_runner, judge_compiled, judge_toolchain
-from backend.xueya.practice_bank import questions
+from backend.xingtu import code_runner, judge_compiled, judge_toolchain
+from backend.xingtu.practice_bank import questions
 
 ROOT = Path(__file__).resolve().parent.parent
 HOT = {q['id']: q for q in questions() if q.get('category') == 'hot100'}
@@ -86,9 +86,9 @@ def test_available_languages_follow_capabilities(monkeypatch):
 def test_overridden_compiler_path_must_exist(monkeypatch, tmp_path):
     fake = tmp_path / 'g++-custom'
     fake.write_text('', encoding='utf-8')
-    monkeypatch.setenv('XUEYA_GPP_PATH', str(fake))
+    monkeypatch.setenv('XINGTU_GPP_PATH', str(fake))
     assert judge_toolchain._override_path('cpp') == str(fake)
-    monkeypatch.setenv('XUEYA_GPP_PATH', str(tmp_path / 'missing'))
+    monkeypatch.setenv('XINGTU_GPP_PATH', str(tmp_path / 'missing'))
     assert judge_toolchain._override_path('cpp') is None
 
 
@@ -201,7 +201,7 @@ async def test_capabilities_route(monkeypatch):
 
 
 async def test_capabilities_route_rejects_post():
-    from backend.xueya.common import AppError
+    from backend.xingtu.common import AppError
     with pytest.raises(AppError) as info:
         await code_runner.dispatch('capabilities', make_request('POST', {}), 'course-default', None)
     assert info.value.code == 'METHOD_NOT_ALLOWED'

@@ -9,8 +9,8 @@
 ```powershell
 python -m venv .venv
 .venv/Scripts/python.exe -m pip install -r requirements.lock
-.venv/Scripts/python.exe -m backend.xueya.cli doctor
-.venv/Scripts/python.exe -m backend.xueya.server
+.venv/Scripts/python.exe -m backend.xingtu.cli doctor
+.venv/Scripts/python.exe -m backend.xingtu.server
 ```
 
 也可运行`scripts/start.ps1`。后端运行不需要Node；安装了npm仍可用`npm start`调用Python。访问`http://127.0.0.1:4173`，只监听本机。原JS后端已移除，不能再运行旧命令。macOS/Linux用`.venv/bin/python`。
@@ -19,7 +19,7 @@ python -m venv .venv
 
 `.env.example`列出 DeepSeek 文字模型、音频/图像服务、工具超时、API并发和数据目录选项。真实`.env`不提交。`API_MAX_CONCURRENT=2`是所有模型调用共用的默认并发许可；普通解析CPU并发2。API忙时明确失败/回退，不建立无界等待队列。
 
-默认`.xueya-data/`（Git忽略）包含：
+默认`.xingtu-data/`（Git忽略）包含：
 
 ```text
 workspace.sqlite        # SQLite WAL数据库，迁移版本当前3
@@ -29,12 +29,12 @@ files/ab/<sha256>       # 原件，内容寻址，显示名称单独存数据库
 server.json            # 当前实例/PID/停止凭据，禁止分享
 ```
 
-可用`XUEYA_DATA_DIR`指向其他绝对目录。一个数据目录只运行一个服务器；PID存活则拒绝重复启动。端口占用时关闭原实例或修改PORT，不要强杀未知程序。
+可用`XINGTU_DATA_DIR`指向其他绝对目录。一个数据目录只运行一个服务器；PID存活则拒绝重复启动。端口占用时关闭原实例或修改PORT，不要强杀未知程序。
 
 停止：
 
 ```powershell
-.venv/Scripts/python.exe -m backend.xueya.cli stop
+.venv/Scripts/python.exe -m backend.xingtu.cli stop
 ```
 
 或`scripts/stop.ps1`。停止命令校验实例ID及本地停止凭据，停止接单、取消活动作业、关闭数据库，不按模糊进程名称杀其他程序。
@@ -75,7 +75,7 @@ server.json            # 当前实例/PID/停止凭据，禁止分享
 
 ## API入口
 
-同源`GET /api/platform/bootstrap`返回本地会话nonce、workspace版本、课程、作业和资源状态。后续平台请求带`X-Xueya-Token`；Host与Origin受限本机。这里只是个人本机宿主，不是多人账号系统，不应反代为公网服务。
+同源`GET /api/platform/bootstrap`返回本地会话nonce、workspace版本、课程、作业和资源状态。后续平台请求带`X-Xingtu-Token`；Host与Origin受限本机。这里只是个人本机宿主，不是多人账号系统，不应反代为公网服务。
 
 | 入口 | 用途 |
 | --- | --- |
@@ -99,20 +99,20 @@ server.json            # 当前实例/PID/停止凭据，禁止分享
 ## 备份、恢复和迁移回退
 
 ```powershell
-.venv/Scripts/python.exe -m backend.xueya.cli backup C:/Backups/xueya-20261016
-.venv/Scripts/python.exe -m backend.xueya.cli restore C:/Backups/xueya-20261016 C:/XueyaRestored
+.venv/Scripts/python.exe -m backend.xingtu.cli backup C:/Backups/xingtu-20261016
+.venv/Scripts/python.exe -m backend.xingtu.cli restore C:/Backups/xingtu-20261016 C:/XingtuRestored
 ```
 
 备份使用SQLite官方backup API生成一致数据库快照，再复制不可变原件、记录SHA256 manifest，不直接复制正在变化的sqlite主文件。[Python SQLite备份接口](https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.backup)、[SQLite备份说明](https://www.sqlite.org/howtocorrupt.html)。
 
-恢复先校验manifest、路径、每个文件hash及SQLite integrity_check，写入**全新目录**后原子改名，拒绝覆盖现有目标。然后停止原实例，在`.env`将XUEYA_DATA_DIR切换到新目录并启动；核对课程、资料原件和记录数量。不要同时打开旧/新服务编辑同一份学习状态。
+恢复先校验manifest、路径、每个文件hash及SQLite integrity_check，写入**全新目录**后原子改名，拒绝覆盖现有目标。然后停止原实例，在`.env`将XINGTU_DATA_DIR切换到新目录并启动；核对课程、资料原件和记录数量。不要同时打开旧/新服务编辑同一份学习状态。
 
 浏览器导入备份可通过migration/backup端口下载。要回退导入，可把备份中的previous.data或原workspace交回预览/确认流程，仍使用当前CAS版本；完整灾难恢复优先用已验证的目录备份。
 
 ```powershell
-.venv/Scripts/python.exe -m backend.xueya.cli export C:/Backups/xueya-workspace.json
-.venv/Scripts/python.exe -m backend.xueya.cli gc
-.venv/Scripts/python.exe -m backend.xueya.cli gc --apply
+.venv/Scripts/python.exe -m backend.xingtu.cli export C:/Backups/xingtu-workspace.json
+.venv/Scripts/python.exe -m backend.xingtu.cli gc
+.venv/Scripts/python.exe -m backend.xingtu.cli gc --apply
 ```
 
 export输出快照；原件与全量数据库恢复请用backup。gc默认仅列出完全未被任何资料修订引用的孤立文件；`--apply`才物理删除这些孤立项。软删除资料仍被修订引用，因此不会被gc误删。当前没有自动销毁私人历史/原件的策略。
@@ -129,6 +129,6 @@ node tests/e2e/workspace.js
 node tests/e2e/platform.js
 ```
 
-浏览器测试需要Playwright和Chrome，可设置CHROME_PATH；专项测试使用临时目录，既不改用户数据库也不调用付费API。`python -m backend.xueya.cli doctor`只报告配置存在性，不输出密钥，也不把有配置等同于付费API成功。
+浏览器测试需要Playwright和Chrome，可设置CHROME_PATH；专项测试使用临时目录，既不改用户数据库也不调用付费API。`python -m backend.xingtu.cli doctor`只报告配置存在性，不输出密钥，也不把有配置等同于付费API成功。
 
 SQLite是单机默认产品，不依赖PostgreSQL/pgvector。向量索引由B接入，PostgreSQL迁移方案见公共契约；多机/多人账号、云同步、远程OAuth和大规模检索不是当前已验收能力。E已为D注入SQLite确认状态：预览/确认跨重启保留，但仍受原TTL约束；执行中断先查幂等receipt，查不到即uncertain，不重放写入。正式写入确认始终依赖SQLite；独立只读Registry不需要确认仓库。持久化业务Run不代表能自动重放付费模型调用。

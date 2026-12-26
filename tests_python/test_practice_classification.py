@@ -12,10 +12,10 @@ import json
 from itertools import product
 from pathlib import Path
 
-from backend.xueya import practice_bank
+from backend.xingtu import practice_bank
 
 ROOT = Path(__file__).resolve().parents[1]
-OFFICIAL_FILE = ROOT / 'backend' / 'xueya' / 'data' / 'hot100_official.json'
+OFFICIAL_FILE = ROOT / 'backend' / 'xingtu' / 'data' / 'hot100_official.json'
 VIEW_FILE = ROOT / 'frontend' / 'js' / 'practice-view.js'
 QUESTION_COUNT = 100
 TOPIC_COUNT = 17
@@ -96,7 +96,7 @@ def test_h100_53_is_graph_theory_without_any_200_special_case():
     source = VIEW_FILE.read_text(encoding='utf-8')
     assert '#200' not in source, 'the UI must not special-case LeetCode #200'
     assert 'HOT_TOPICS' not in source, 'topic navigation must come from q.topic, not a hardcoded list'
-    assert 'XueyaAlgorithmDemoIds' in source, 'demo markers must read the generated registry'
+    assert 'XingtuAlgorithmDemoIds' in source, 'demo markers must read the generated registry'
     assert "'h100-63'" not in source and "'h100-53'" not in source, 'no demo id may be hardcoded in the view'
 
 

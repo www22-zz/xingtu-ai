@@ -1,5 +1,5 @@
 """The built-in practice bank must satisfy the PRD counts and shapes exactly."""
-from backend.xueya import practice_bank
+from backend.xingtu import practice_bank
 import json
 
 

@@ -5,7 +5,7 @@ import httpx
 
 def planner_response(payload):
     messages = payload.get('messages', [])
-    if not messages or 'xueya.readonly-agent.v1' not in str(messages[0].get('content', '')):
+    if not messages or 'xingtu.readonly-agent.v1' not in str(messages[0].get('content', '')):
         return None
     value = json.loads(messages[-1]['content'])
     state, needed = value['state'], value['hostRequirements']

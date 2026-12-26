@@ -3,11 +3,11 @@ import asyncio
 from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.backup import create_backup, restore_backup
-from backend.xueya.config import Config
-from backend.xueya.rag import parse_document
-from backend.xueya.rag_eval import finish
+from backend.xingtu.app import create_app
+from backend.xingtu.backup import create_backup, restore_backup
+from backend.xingtu.config import Config
+from backend.xingtu.rag import parse_document
+from backend.xingtu.rag_eval import finish
 from scripts.build_quality_materials import build
 from scripts.check_quality import score_case
 

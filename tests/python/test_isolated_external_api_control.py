@@ -17,9 +17,9 @@ from scripts.check_isolated import isolate, CREDENTIAL_ENV
 isolate()
 out = {}
 out["blank"] = all(os.environ.get(key) == "" for key in CREDENTIAL_ENV)
-out["shared"] = os.environ.get("XUEYA_SHARED_EMBEDDING")
-out["autoimport"] = [os.environ.get(k) for k in ("XUEYA_AUTO_IMPORT_DEMO", "XUEYA_AUTO_IMPORT_STACK", "XUEYA_AUTO_IMPORT_CORPUS")]
-from backend.xueya.config import load_config
+out["shared"] = os.environ.get("XINGTU_SHARED_EMBEDDING")
+out["autoimport"] = [os.environ.get(k) for k in ("XINGTU_AUTO_IMPORT_DEMO", "XINGTU_AUTO_IMPORT_STACK", "XINGTU_AUTO_IMPORT_CORPUS")]
+from backend.xingtu.config import load_config
 c = load_config()
 out["config"] = {"api_key_empty": not bool(c.api_key), "tavily_empty": not bool(c.tavily_api_key),
                  "image_empty": not bool(c.image_api_key), "image_base_empty": c.image_base_url == "",

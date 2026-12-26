@@ -13,9 +13,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.agent.media_audio import assemble_wav, split_wav, wav_info
-from backend.xueya.app import create_app
-from backend.xueya.common import AppError
-from backend.xueya.config import Config
+from backend.xingtu.app import create_app
+from backend.xingtu.common import AppError
+from backend.xingtu.config import Config
 
 
 def wav(seconds=1, rate=8000):
@@ -65,7 +65,7 @@ def media_client(tmp_path):
         return httpx.Response(200, json={'model': model, 'choices': [{'message': message, 'finish_reason': 'stop'}], 'usage': {'total_tokens': 4}})
     with TestClient(app, base_url='http://127.0.0.1') as c:
         app.state.provider.transport = httpx.MockTransport(handler)
-        c.h = {'X-Xueya-Token': c.get('/api/platform/bootstrap').json()['token']}
+        c.h = {'X-Xingtu-Token': c.get('/api/platform/bootstrap').json()['token']}
         c.p = app.state.platform; c.calls = calls; c.controls = controls
         scope = c.p.scope()
         c.p.repo.put(scope, 'source', 'g5-source', {'id': 'g5-source', 'documentId': 'g5-doc', 'title': '队列', 'quote': '队列遵循先进先出。', 'location': '原文第一段'})
@@ -236,13 +236,13 @@ def test_restart_marks_unfinished_paid_work_unknown_without_resending(tmp_path):
     config = Config(data_dir=tmp_path/'restart', api_key='controlled-only')
     app = create_app(config, start_jobs=False)
     with TestClient(app, base_url='http://127.0.0.1') as c:
-        c.h={'X-Xueya-Token':c.get('/api/platform/bootstrap').json()['token']};c.p=app.state.platform
+        c.h={'X-Xingtu-Token':c.get('/api/platform/bootstrap').json()['token']};c.p=app.state.platform
         source = {'id':'g5-source','documentId':'g5-doc','title':'队列','quote':'队列遵循先进先出。','location':'第一段'}
         c.p.repo.put(c.p.scope(),'source','g5-source',source)
         row=script(c)
         run=call(c,'synthesize',{'scriptId':row['id'],'scriptRevision':row['revision'],'operationId':'restart','confirmed':True,'allowApi':True,'maxCalls':40})
     with TestClient(create_app(config),base_url='http://127.0.0.1') as c:
-        c.h={'X-Xueya-Token':c.get('/api/platform/bootstrap').json()['token']}
+        c.h={'X-Xingtu-Token':c.get('/api/platform/bootstrap').json()['token']}
         result=call(c,'result?id='+run['id'])
         assert result['content']['status']=='unknown'
         assert not c.app.state.platform.db.all('SELECT id FROM invocations')
@@ -276,14 +276,14 @@ def test_scripts_cannot_overwrite_other_learning_kinds(media_client):
 
 
 def test_media_over_ten_megabytes_survives_real_backup_restore(media_client,tmp_path):
-    from backend.xueya.backup import create_backup,restore_backup
+    from backend.xingtu.backup import create_backup,restore_backup
     c=media_client;media=upload(c,700)
     assert c.p.files.path(media['content']['fileHash']).stat().st_size>10*1024*1024
     backup=tmp_path/'backup';restored=tmp_path/'restored'
     create_backup(c.app.state.config.data_dir,backup)
     restore_backup(backup,restored)
     with TestClient(create_app(Config(data_dir=restored)),base_url='http://127.0.0.1') as other:
-        headers={'X-Xueya-Token':other.get('/api/platform/bootstrap').json()['token'],'Range':'bytes=0-43'}
+        headers={'X-Xingtu-Token':other.get('/api/platform/bootstrap').json()['token'],'Range':'bytes=0-43'}
         response=other.get('/api/platform/library/media-original?id='+media['content']['id']+'&version=1',headers=headers)
         assert response.status_code==206 and response.content[:4]==b'RIFF'
 

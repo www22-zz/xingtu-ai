@@ -18,13 +18,13 @@ import time
 from pathlib import Path
 
 from scripts.ai_content_client import STRONG_MODEL, call, parse_json
-from backend.xueya.question_audit import (
+from backend.xingtu.question_audit import (
     AUDIT_VERSION, RULES_VERSION, audit_payload, content_hash, deterministic_check,
     independent_answer_matches, structural_check,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / 'backend' / 'xueya' / 'data' / 'redesign'
+DATA = ROOT / 'backend' / 'xingtu' / 'data' / 'redesign'
 CACHE = ROOT / '.tmp' / 'qa-audit' / 'cache'
 OUT = DATA / 'audit'
 MODEL = STRONG_MODEL
@@ -137,7 +137,7 @@ def program_verification(question):
     """Return program-verified independent evidence for calculable questions.
 
     For questions carrying a parameterised verification block the audited values
-    are computed by trusted code in backend/xueya/exam_verifiers.py.  That program
+    are computed by trusted code in backend/xingtu/exam_verifiers.py.  That program
     result is the independent solve: language models repeatedly mis-executed such
     calculations (hash probes, FIFO simulation, banker matrices), so the second
     model is only asked to review textual consistency and teaching quality.
@@ -151,7 +151,7 @@ def program_verification(question):
     if not checks:
         return None
     return {'programVerified': True,
-            'note': '由 backend/xueya/exam_verifiers.py 参数化求解器独立计算，computed 为数值基准',
+            'note': '由 backend/xingtu/exam_verifiers.py 参数化求解器独立计算，computed 为数值基准',
             'checks': checks}
 
 

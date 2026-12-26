@@ -1,7 +1,7 @@
 /* Persisted learning tasks on one connected, zoomable route. No model calls. */
 (() => {
   'use strict';
-  const e = window.XueyaRich.escape;
+  const e = window.XingtuRich.escape;
   const dateLabel = value => {
     const parts = String(value || '').split('-');
     return parts.length === 3 ? `${Number(parts[1])}月${Number(parts[2])}日` : String(value || '日期未定');
@@ -82,7 +82,7 @@
     if (!viewport) return;
     const stage = viewport.querySelector('.orbit-canvas-stage'), size = viewport.querySelector('.orbit-canvas-size');
     const width = Number(stage.dataset.width), height = Number(stage.dataset.height);
-    const key = (window.XueyaDataKey || (k => k))('orbit-canvas:' + orbit.dataset.orbitPlan);
+    const key = (window.XingtuDataKey || (k => k))('orbit-canvas:' + orbit.dataset.orbitPlan);
     let scale = 1, autoFit = true, saved = null;
     try { saved = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch {}
     const save = () => { if (!viewport.isConnected) return; try { sessionStorage.setItem(key, JSON.stringify({scale, autoFit, left:viewport.scrollLeft, top:viewport.scrollTop})); } catch {} };
@@ -139,5 +139,5 @@
       observer.observe(viewport);
     }
   }
-  window.XueyaLearningOrbit = {render, bind};
+  window.XingtuLearningOrbit = {render, bind};
 })();

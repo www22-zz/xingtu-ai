@@ -1,9 +1,9 @@
 import json
 import pytest
 from backend.agent.answer_policy import finalize_answer
-from backend.xueya.agent import Agent
-from backend.xueya.config import Config
-from backend.xueya.rag_service import RagService
+from backend.xingtu.agent import Agent
+from backend.xingtu.config import Config
+from backend.xingtu.rag_service import RagService
 from test_rag import completed
 
 SOURCE = {'id': 's1', 'quote': 'A stack is last in, first out. Peek reads without removal; pop removes the top.'}
@@ -75,7 +75,7 @@ async def test_document_question_sends_deepseek_prose_to_sse(platform):
 @pytest.mark.asyncio
 async def test_connection_failure_does_not_retry_or_switch_to_a_source_free_general_request(platform):
     import httpx
-    from backend.xueya.provider import DeepSeekProvider
+    from backend.xingtu.provider import DeepSeekProvider
     stack = {'id': 'narrative-stack-source', 'documentId': 'narrative-stack-doc', 'title': '栈',
              'location': '第1页', 'quote': '栈遵循后进先出，只在栈顶插入和删除。', 'keywords': ['栈', '后进先出']}
     platform.repo.put(platform.scope(), 'source', stack['id'], stack, 0)

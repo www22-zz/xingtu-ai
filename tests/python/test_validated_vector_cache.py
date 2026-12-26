@@ -4,10 +4,10 @@ import asyncio
 
 import pytest
 
-from backend.xueya.common import AppError, digest, Scope
-from backend.xueya.rag_api import ApiSettings
-from backend.xueya.rag_moark import QwenEmbeddingProvider
-from backend.xueya.rag_service import RagService
+from backend.xingtu.common import AppError, digest, Scope
+from backend.xingtu.rag_api import ApiSettings
+from backend.xingtu.rag_moark import QwenEmbeddingProvider
+from backend.xingtu.rag_service import RagService
 from scripts.import_validated_vector_cache import promote
 
 

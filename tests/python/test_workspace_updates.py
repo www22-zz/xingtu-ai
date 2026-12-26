@@ -9,10 +9,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.agent import Agent
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.agent import Agent
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
 
 
 def speech_app(tmp_path, handler, **options):
@@ -22,7 +22,7 @@ def speech_app(tmp_path, handler, **options):
 
 
 def authorized(client):
-    client.headers['X-Xueya-Token'] = client.get('/api/platform/bootstrap').json()['token']
+    client.headers['X-Xingtu-Token'] = client.get('/api/platform/bootstrap').json()['token']
 
 
 def test_chat_tts_requires_token_and_uses_main_invocation_ledger(tmp_path):
@@ -102,7 +102,7 @@ async def test_web_search_uses_mcp_once_without_direct_paid_replay(monkeypatch, 
             raise TimeoutError('request outcome unknown')
         return {'sources': [web], 'warnings': []}
 
-    monkeypatch.setattr('backend.xueya.web_search.search_tavily', search)
+    monkeypatch.setattr('backend.xingtu.web_search.search_tavily', search)
 
     class Model:
         config = Config(api_key='controlled-only', agent_planning_enabled=False)

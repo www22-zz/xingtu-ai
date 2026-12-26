@@ -2,7 +2,7 @@
 (function(root,factory){
   const api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
-  else root.XueyaMotion=api;
+  else root.XingtuMotion=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   function spring(position,velocity,target,seconds,response=.3){
     const dt=Math.max(0,Math.min(seconds,.05));

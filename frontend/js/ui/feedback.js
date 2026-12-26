@@ -1,6 +1,6 @@
-/* 学涯 · 统一加载骨架与反馈（Top 8 #5）
+/* 星途 · 统一加载骨架与反馈（Top 8 #5）
    约定：#toast 仍是唯一 toast 容器；.show 类与字符串 textContent 保持旧接口兼容。
-   XueyaFeedback 是唯一实现，各模块只调用它，不直接改 #toast。 */
+   XingtuFeedback 是唯一实现，各模块只调用它，不直接改 #toast。 */
 (() => {
   'use strict';
 
@@ -392,7 +392,7 @@
     }
   }
 
-  window.XueyaFeedback = {
+  window.XingtuFeedback = {
     toast: toast,
     dismiss: hideToast,
     skeleton: skeleton,

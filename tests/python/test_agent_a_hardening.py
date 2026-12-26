@@ -7,15 +7,15 @@ import zipfile
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya import code_practice, code_runner
-from backend.xueya.agent import Agent
-from backend.xueya.app import create_app
-from backend.xueya.common import AppError, Scope
-from backend.xueya.config import Config, load_config
-from backend.xueya.learning_ui_api import speech_credentials
-from backend.xueya.mcp_core import course_registry
-from backend.xueya.rag_parse import read_zip_member
-from backend.xueya.repository import Repository
+from backend.xingtu import code_practice, code_runner
+from backend.xingtu.agent import Agent
+from backend.xingtu.app import create_app
+from backend.xingtu.common import AppError, Scope
+from backend.xingtu.config import Config, load_config
+from backend.xingtu.learning_ui_api import speech_credentials
+from backend.xingtu.mcp_core import course_registry
+from backend.xingtu.rag_parse import read_zip_member
+from backend.xingtu.repository import Repository
 
 
 def test_exam_ai_forbidden_blocks_bypass_routes_and_local_mode(tmp_path):
@@ -23,7 +23,7 @@ def test_exam_ai_forbidden_blocks_bypass_routes_and_local_mode(tmp_path):
     app = create_app(cfg)
     with TestClient(app, base_url='http://127.0.0.1') as client:
         token = client.get('/api/platform/bootstrap').json()['token']
-        headers = {'X-Xueya-Token': token, 'Origin': 'http://127.0.0.1'}
+        headers = {'X-Xingtu-Token': token, 'Origin': 'http://127.0.0.1'}
         repo = Repository(app.state.platform.db)
         owner = app.state.platform.scope_user_id
         repo.ensure_course(f'space:{owner}', {'id': 'learning-space', 'name': 'AI学习空间'})
@@ -84,10 +84,10 @@ async def test_two_sum_pass_returns_none_not_input_nums():
 
 
 def test_code_practice_respects_local_exec_disabled(monkeypatch):
-    monkeypatch.setenv('XUEYA_LOCAL_CODE_EXEC_ENABLED', '0')
+    monkeypatch.setenv('XINGTU_LOCAL_CODE_EXEC_ENABLED', '0')
     out = code_practice.execute_cases('def f(x): return x', 'f', [{'input': [1], 'expected': 1}])
     assert out['cases'] == []
-    assert 'XUEYA_LOCAL_CODE_EXEC_ENABLED=0' in (out.get('fatal') or '')
+    assert 'XINGTU_LOCAL_CODE_EXEC_ENABLED=0' in (out.get('fatal') or '')
 
 
 def test_speech_credentials_not_overreported_for_distinct_audio_host():
@@ -120,7 +120,7 @@ async def test_mcp_search_web_blocks_private_query_at_tool_boundary():
 
 def test_config_clamps_reserved_slots_and_removes_dead_fields(monkeypatch):
     monkeypatch.setenv('API_MAX_CONCURRENT', '2')
-    monkeypatch.setenv('XUEYA_TEXT_RESERVED_SLOTS', '6')
+    monkeypatch.setenv('XINGTU_TEXT_RESERVED_SLOTS', '6')
     cfg = load_config()
     assert cfg.api_slots == 2 and cfg.text_reserved_slots == 2
     assert not hasattr(cfg, 'general_route_min_score')

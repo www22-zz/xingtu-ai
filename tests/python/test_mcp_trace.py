@@ -8,7 +8,7 @@ import json
 from contextlib import asynccontextmanager
 
 from test_agent_p1 import host, ask, plan, call, finish, SOURCE
-from backend.xueya.common import AppError
+from backend.xingtu.common import AppError
 
 
 def test_dynamic_stream_exposes_arguments_before_observation_and_correlates_round(host):
@@ -58,7 +58,7 @@ def test_fixed_data_tool_keeps_failed_tool_record_when_answer_is_unavailable(hos
     async def unavailable(*args, **kwargs):
         yield Broken()
 
-    monkeypatch.setattr('backend.xueya.agent.open_session', unavailable)
+    monkeypatch.setattr('backend.xingtu.agent.open_session', unavailable)
     with host() as (client, requests, _):
         result, events = ask(client, '查看我的错题', stream=True)
         assert result['answerStatus'] == 'unavailable' and result['reason'] == 'MCP_BUSY'

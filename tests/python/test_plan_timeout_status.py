@@ -1,7 +1,7 @@
 import asyncio
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
 
 
 def test_plan_response_timeout_is_explicit_and_never_retried(tmp_path,http_root):
@@ -15,7 +15,7 @@ def test_plan_response_timeout_is_explicit_and_never_retried(tmp_path,http_root)
                          preserve_legacy_data=True,auto_import_demo=False),provider=model,start_jobs=False)
     with TestClient(app,base_url='http://127.0.0.1') as client:
         client.post('/api/account/register',json={'username':'timeout-owner','password':'Fixture123','confirmPassword':'Fixture123'})
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         job=client.post('/api/learning/space/plan/generate',json={
             'goal':'学习数据结构','subjects':['数据结构'],'daysCount':26,'dailyMinutes':60,'operationId':'timeout-once'}).json()['job']
         async def drain():

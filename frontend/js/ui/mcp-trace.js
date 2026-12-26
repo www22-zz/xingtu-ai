@@ -1,5 +1,5 @@
 /* Actual host observations, never model reasoning or simulated tool activity. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaMCPTrace=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuMCPTrace=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const names={search_course_knowledge:'按需检索课程资料',search_materials:'查找课程资料',read_source:'读取引用原文',search_web:'全网搜索',analyze_progress:'分析学习记录',build_review_plan:'生成复习预览',list_wrong_questions:'读取错题',get_review_queue:'查看到期复习卡',get_course_graph:'读取知识图谱'};

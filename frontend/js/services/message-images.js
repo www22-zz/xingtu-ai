@@ -1,7 +1,7 @@
 /* Store image blobs separately from serializable message history. */
 (() => {
   'use strict';
-  window.XueyaMessageImages={create({state,cache,toast}){
+  window.XingtuMessageImages={create({state,cache,toast}){
     const urls=new Map(),loading=new Set();let dialog,course=state.courseId;
     const prefix=()=>`chat-image:${state.courseId}:`;
     const allowed=ref=>ref?.courseId===state.courseId&&typeof ref.key==='string'&&ref.key.startsWith(prefix());

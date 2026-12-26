@@ -1,21 +1,21 @@
 /* Route -> phase -> substage -> persisted concept exercises. */
 (() => {
-  const e=window.XueyaRich.escape;
+  const e=window.XingtuRich.escape;
   function mount(host,plan,{onFocusChange=()=>{},onPlanUpdate=()=>{}}={}){
     const practiceRequests=new Map();
-    const key=(window.XueyaDataKey||((k)=>k))('learning-route:'+plan.id);
+    const key=(window.XingtuDataKey||((k)=>k))('learning-route:'+plan.id);
     let returnPoint=null;
     try{returnPoint=JSON.parse(sessionStorage.getItem(key+':position')||'null');}catch{}
     let selected=sessionStorage.getItem(key)||'',nodeId=sessionStorage.getItem(key+':node')||'',route=plan.learningRoute;
-    const api=async(path,body)=>{const r=await window.XueyaPlatform.spaceFetch('/api/learning/space/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const d=await r.json();if(!d.ok)throw Error(d.error);return d;};
+    const api=async(path,body)=>{const r=await window.XingtuPlatform.spaceFetch('/api/learning/space/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const d=await r.json();if(!d.ok)throw Error(d.error);return d;};
     async function refresh(){try{const d=await api('plan/list');const fresh=[d.active,...d.drafts,...d.history].find(p=>p?.id===plan.id);if(host.isConnected&&fresh){plan=fresh;route=fresh.learningRoute;draw();}}catch(error){if(host.isConnected)host.querySelector('[data-route-status]').textContent=error.message;}}
     function draw(){
       if(!route){host.innerHTML='<p>此历史计划尚未保存节点练习组。</p><button class="button button-outline" data-route-prepare>整理已有计划路线（不调用模型）</button><p data-route-status></p>';host.querySelector('button').onclick=async()=>{try{await api('plan/'+plan.id+'/route',{});await refresh();}catch(error){host.querySelector('[data-route-status]').textContent=error.message;}};return;}
       const all=route.phases.flatMap(p=>p.stages),stage=all.find(s=>s.id===selected);
       if(stage){renderDay(stage);onFocusChange(true);return;}
       onFocusChange(false);
-      host.innerHTML=window.XueyaLearningOrbit.render(plan);
-      window.XueyaLearningOrbit.bind(host);
+      host.innerHTML=window.XingtuLearningOrbit.render(plan);
+      window.XingtuLearningOrbit.bind(host);
       host.querySelectorAll('[data-route-stage]').forEach(button=>button.onclick=()=>{
         returnPoint={stageId:button.dataset.routeStage,date:button.dataset.routeDate,top:button.getBoundingClientRect().top};
         sessionStorage.setItem(key+':position',JSON.stringify(returnPoint));
@@ -56,7 +56,7 @@
           ${points.length?`<ul class="route-knowledge-points" aria-label="本次知识点">${points.map(point=>`<li>${e(point)}</li>`).join('')}</ul>`:''}</div>
         <section class="route-day-video" aria-labelledby="route-video-${e(plan.id)}">
           <div class="route-day-section-title"><span aria-hidden="true">01</span><h3 id="route-video-${e(plan.id)}">视频学习</h3></div>
-          ${video && globalThis.XueyaRich?.safeHref?.(video.url) ? `<a class="route-video-link" href="${globalThis.XueyaRich.safeHref(video.url)}" data-route-video ${/^https?:/.test(video.url)?'target="_blank" rel="noopener noreferrer"':''}><span aria-hidden="true">▶</span><span>观看学习视频<small>${e(video.title||stage.title)}</small></span><span aria-hidden="true">↗</span></a>`:'<p class="route-day-empty">暂未匹配到这项学习任务的视频。</p>'}
+          ${video && globalThis.XingtuRich?.safeHref?.(video.url) ? `<a class="route-video-link" href="${globalThis.XingtuRich.safeHref(video.url)}" data-route-video ${/^https?:/.test(video.url)?'target="_blank" rel="noopener noreferrer"':''}><span aria-hidden="true">▶</span><span>观看学习视频<small>${e(video.title||stage.title)}</small></span><span aria-hidden="true">↗</span></a>`:'<p class="route-day-empty">暂未匹配到这项学习任务的视频。</p>'}
         </section>
         <section class="route-day-exercises" aria-labelledby="route-questions-${e(plan.id)}">
           <div class="route-day-section-title"><span aria-hidden="true">02</span><h3 id="route-questions-${e(plan.id)}">对应练习</h3><small>${questionCount} 题</small></div>
@@ -74,8 +74,8 @@
           if(button){button.focus({preventScroll:true});if(Number.isFinite(returnPoint.top))window.scrollBy({top:button.getBoundingClientRect().top-returnPoint.top,behavior:'instant'});}
         });
       };
-      host.querySelector('[data-route-video]')?.addEventListener('click',()=>sessionStorage.setItem((window.XueyaDataKey||((k)=>k))('xueya-video-context'),JSON.stringify({courseId:video.courseId,label:stage.title,returnHash:location.hash,returnTab:'plan'})));
-      window.XueyaStudyQuiz.mount(host,{readOnly:!canAnswer});
+      host.querySelector('[data-route-video]')?.addEventListener('click',()=>sessionStorage.setItem((window.XingtuDataKey||((k)=>k))('xingtu-video-context'),JSON.stringify({courseId:video.courseId,label:stage.title,returnHash:location.hash,returnTab:'plan'})));
+      window.XingtuStudyQuiz.mount(host,{readOnly:!canAnswer});
       const loadPractice=()=>{
         if(practiceRequests.get(practiceKey)==='pending')return;
         practiceRequests.set(practiceKey,'pending');
@@ -101,5 +101,5 @@
       selected='';nodeId='';sessionStorage.removeItem(key);sessionStorage.removeItem(key+':node');sessionStorage.removeItem(key+':date');draw();
     }};
   }
-  window.XueyaLearningRoute={mount};
+  window.XingtuLearningRoute={mount};
 })();

@@ -2929,7 +2929,7 @@
       const token = await ensureToken();
       if (seq !== app.requestSeq) return;
       const response = await fetch('/api/learning/space/algorithm-demo/' + encodeURIComponent(app.id) + '?sample=' + sample, {
-        headers: { 'X-Xueya-Token': token },
+        headers: { 'X-Xingtu-Token': token },
         cache: 'no-store',
         signal: app.controller ? app.controller.signal : undefined
       });

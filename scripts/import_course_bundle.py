@@ -9,8 +9,8 @@ import time
 
 import httpx
 
-from backend.xueya.common import digest
-from backend.xueya.course_bundle import ensure, load_bundle, bundle_file, local_url, pending_visual_reviews, review_batch
+from backend.xingtu.common import digest
+from backend.xingtu.course_bundle import ensure, load_bundle, bundle_file, local_url, pending_visual_reviews, review_batch
 from .import_knowledge_base import checked
 
 
@@ -32,7 +32,7 @@ def import_bundle(directory, base_url, *, existing_course_id=None):
     report = {'name': manifest['name'], 'providerRequests': 0, 'documents': []}
     with httpx.Client(base_url=local_url(base_url), trust_env=False, follow_redirects=False, timeout=90) as http:
         bootstrap = checked(http.get('/api/platform/bootstrap'))
-        http.headers['X-Xueya-Token'] = bootstrap['token']
+        http.headers['X-Xingtu-Token'] = bootstrap['token']
         course_id = existing_course_id
         if course_id:
             ensure(any(c['id'] == course_id and not c['archived'] for c in bootstrap['courses']), 'COURSE_NOT_FOUND')

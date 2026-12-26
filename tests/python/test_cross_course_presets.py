@@ -12,11 +12,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.account_scope import account_owner, bind_owner
-from backend.xueya.app import create_app
-from backend.xueya.common import AppError, Scope
-from backend.xueya.config import Config
-from backend.xueya.rag_scope_adapter import KNOWN_PLATFORM_HASHES, ScopeAdapter, public_api_value
+from backend.xingtu.account_scope import account_owner, bind_owner
+from backend.xingtu.app import create_app
+from backend.xingtu.common import AppError, Scope
+from backend.xingtu.config import Config
+from backend.xingtu.rag_scope_adapter import KNOWN_PLATFORM_HASHES, ScopeAdapter, public_api_value
 from tests.python.test_private_library_boundary import login, upload
 from tests.python.test_rag import completed
 
@@ -50,7 +50,7 @@ def test_allowlist_is_only_the_selected_markdown():
 
 
 def test_retired_ppt_identities_remain_protected_without_being_active_presets():
-    from backend.xueya.rag_scope_adapter import is_platform_document
+    from backend.xingtu.rag_scope_adapter import is_platform_document
     manifest = json.loads((ROOT/'materials/data-structures-algorithms/manifest.json').read_text('utf-8'))
     for doc in manifest['documents'][:5]:
         assert doc['sha256'] not in KNOWN_PLATFORM_HASHES
@@ -179,7 +179,7 @@ def test_search_rechecks_cross_course_allowlist_after_external_await(library):
 
 
 def test_mcp_fallback_does_not_resurrect_cross_course_sources_revoked_during_search(library):
-    from backend.xueya.mcp_core import platform_registry
+    from backend.xingtu.mcp_core import platform_registry
     app,_,original,document,_=library;p,rag=app.state.platform,app.state.rag
     owner=account_owner(app.state.account.find('alice')[0]);scope=Scope(user_id=owner,course_id='course-default')
     registry=platform_registry(p,scope,rag=rag)

@@ -1,5 +1,5 @@
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
 from conftest import live_server
 from scripts.seed_learning_demo import seed
 

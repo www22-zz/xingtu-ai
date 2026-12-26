@@ -1,5 +1,5 @@
 """Fill-in questions: independent solver answers may live in parts.*.answer."""
-from backend.xueya.question_audit import independent_answer_matches
+from backend.xingtu.question_audit import independent_answer_matches
 
 
 def fill_question():

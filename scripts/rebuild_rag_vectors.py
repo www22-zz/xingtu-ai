@@ -16,9 +16,9 @@ Safety / production backup-copy migration (manual):
   1. Stop the local host and confirm there are no queued/running/cancelling
      jobs or pending invocations.
   2. Create a backup (never prints credentials):
-       .venv\\Scripts\\python.exe -m backend.xueya.cli backup .xueya-backups/before-rag-vectors-<stamp>
+       .venv\\Scripts\\python.exe -m backend.xingtu.cli backup .xingtu-backups/before-rag-vectors-<stamp>
   3. Rehearse on a restored copy (new directory required by restore):
-       .venv\\Scripts\\python.exe -m backend.xueya.cli restore <backup-dir> .tmp/rag-vectors-copy
+       .venv\\Scripts\\python.exe -m backend.xingtu.cli restore <backup-dir> .tmp/rag-vectors-copy
        .venv\\Scripts\\python.exe scripts/rebuild_rag_vectors.py --data-dir .tmp/rag-vectors-copy --json
        .venv\\Scripts\\python.exe scripts/rebuild_rag_vectors.py --data-dir .tmp/rag-vectors-copy --apply --json
   4. Production apply is only after reviewing the dry-run report and confirming
@@ -58,9 +58,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend.xueya.common import AppError, Scope, digest, identifier, require  # noqa: E402
-from backend.xueya.rag_search import normalize  # noqa: E402
-from backend.xueya.rag_service import RagService  # noqa: E402
+from backend.xingtu.common import AppError, Scope, digest, identifier, require  # noqa: E402
+from backend.xingtu.rag_search import normalize  # noqa: E402
+from backend.xingtu.rag_service import RagService  # noqa: E402
 
 SCHEMA = "rag-vector-consistency-v1"
 MAX_BATCH = 32
@@ -486,7 +486,7 @@ async def _embed_missing(platform, rag, scope, identity, missing, batch_size, se
     """
     require(missing, "NOTHING_TO_EMBED")
     require(rag.embedding is not None and rag.embedding.identity == identity, "EMBEDDING_IDENTITY_CHANGED")
-    from backend.xueya.rag_api import borrowed_api_permit
+    from backend.xingtu.rag_api import borrowed_api_permit
     staged, pending, seed_reused = {}, [], 0
     for key, quote in missing:
         row = _seed_vector_for(seed, key, quote, identity)
@@ -735,13 +735,13 @@ def _install_bundle_legacy(platform, rag, scope, content, manifest, cache, doc_i
 def _make_isolated_temp_dir():
     """Create a writable temp dir usable by SQLite on this host (Windows safe)."""
     candidates = []
-    if os.environ.get("XUEYA_REBUILD_TEMP"):
-        candidates.append(Path(os.environ["XUEYA_REBUILD_TEMP"]))
+    if os.environ.get("XINGTU_REBUILD_TEMP"):
+        candidates.append(Path(os.environ["XINGTU_REBUILD_TEMP"]))
     candidates.extend([Path(tempfile.gettempdir()), ROOT / ".tmp"])
     for parent in candidates:
         try:
             parent.mkdir(parents=True, exist_ok=True)
-            return Path(tempfile.mkdtemp(prefix="xueya-rag-vector-selftest-", dir=parent))
+            return Path(tempfile.mkdtemp(prefix="xingtu-rag-vector-selftest-", dir=parent))
         except OSError:
             continue
     raise AppError("TEMP_DIRECTORY_UNAVAILABLE")
@@ -754,8 +754,8 @@ async def run_self_test():
     vectors, a deterministic local embedder for the 8B identity, and a
     throw-away Platform.
     """
-    from backend.xueya.platform import Platform
-    from backend.xueya.portable_knowledge import load_bundle
+    from backend.xingtu.platform import Platform
+    from backend.xingtu.portable_knowledge import load_bundle
 
     before_calls = 0
     temp_root = _make_isolated_temp_dir()
@@ -884,7 +884,7 @@ async def run_self_test():
 
 def _apply_safety_checks(data_dir):
     """Verify the host is stopped and no work can race an --apply migration."""
-    from backend.xueya.server import pid_alive
+    from backend.xingtu.server import pid_alive
     lock = data_dir / "server.json"
     if lock.exists():
         running = True
@@ -953,9 +953,9 @@ def _human_summary(result):
 
 
 async def _run_cli(args, data_dir):
-    from backend.xueya.config import load_config
-    from backend.xueya.platform import Platform
-    from backend.xueya.rag_http import configured_service
+    from backend.xingtu.config import load_config
+    from backend.xingtu.platform import Platform
+    from backend.xingtu.rag_http import configured_service
 
     config = load_config()
     platform = Platform(data_dir, api_slots=max(1, int(getattr(config, "api_slots", 2))),
@@ -999,7 +999,7 @@ def main(argv=None):
             result = asyncio.run(run_self_test())
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0 if result.get("ok") else 2
-        from backend.xueya.config import load_config
+        from backend.xingtu.config import load_config
         if args.apply and args.data_dir is None:
             raise AppError("EXPLICIT_DATA_DIR_REQUIRED_FOR_APPLY")
         data_dir = (args.data_dir if args.data_dir is not None else Path(load_config().data_dir)).resolve()

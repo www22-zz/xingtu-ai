@@ -1,8 +1,8 @@
 /* Conversation-only sidebar: viewport height, remembered width, drag-to-collapse and a mobile drawer. */
 (() => {
   'use strict';
-  window.XueyaHistoryLayout={create(){
-    const key='xueya-history-width-v1', collapsedKey='xueya-sidebar-collapsed-v1', mobile=matchMedia('(max-width:760px)');
+  window.XingtuHistoryLayout={create(){
+    const key='xingtu-history-width-v1', collapsedKey='xingtu-sidebar-collapsed-v1', mobile=matchMedia('(max-width:760px)');
     let preferred=null,drag=null,open=false,resizeFocused=false;
     try{const saved=localStorage.getItem(key);if(saved!==null&&Number.isFinite(Number(saved)))preferred=Number(saved);}catch{}
     const active=()=>location.hash.replace(/^#/,'').split('/').slice(0,2).join('/')==='space/ask';
@@ -99,6 +99,6 @@
     });
     window.addEventListener('resize',()=>{end();if(!mobile.matches)drawer(false,false);apply();});
     window.addEventListener('hashchange',mount);
-    window.XueyaToggleSidebar=toggleSidebar;return {mount,toggleSidebar};
+    window.XingtuToggleSidebar=toggleSidebar;return {mount,toggleSidebar};
   }};
 })();

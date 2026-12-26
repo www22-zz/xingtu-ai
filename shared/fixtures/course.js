@@ -1,5 +1,5 @@
 /* Portable module: browser script and CommonJS. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaCourse=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuCourse=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
   const documents=[
     {id:'doc-1',name:'数据结构讲义 · 第 3 章.pdf',meta:'树与二叉树 · 示例资料',status:'示例已索引'},

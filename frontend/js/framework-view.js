@@ -17,7 +17,7 @@
     async function poll(stamp){
       clearTimeout(pollTimer);if(stamp!==generation||!activeJob)return;
       try{
-        const response=await window.XueyaPlatform.spaceFetch('/api/learning/space/jobs/'+activeJob.id);const data=await response.json();
+        const response=await window.XingtuPlatform.spaceFetch('/api/learning/space/jobs/'+activeJob.id);const data=await response.json();
         if(stamp!==generation)return;activeJob=data.job;loading=active(activeJob);
         if(loading){pollTimer=setTimeout(()=>poll(stamp),1000);return;}
         if(activeJob.status==='succeeded'){
@@ -29,7 +29,7 @@
     }
     async function submitJob(value){
       if(loading)return;const stamp=generation;loading=true;render();
-      try{const response=await window.XueyaPlatform.spaceFetch('/api/learning/space/framework/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...value,operationId:'framework-'+crypto.randomUUID()})});
+      try{const response=await window.XingtuPlatform.spaceFetch('/api/learning/space/framework/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...value,operationId:'framework-'+crypto.randomUUID()})});
         const data=await response.json();if(stamp!==generation)return;activeJob=data.job;poll(stamp);
       }catch(error){if(stamp===generation){loading=false;toast(error.message);render();}}
     }
@@ -37,7 +37,7 @@
     async function loadList() {
       const stamp=generation;
       try {
-        const res = await window.XueyaPlatform.spaceFetch('/api/learning/space/framework/list', {
+        const res = await window.XingtuPlatform.spaceFetch('/api/learning/space/framework/list', {
           headers: {  }
         });
         const data = await res.json();
@@ -61,7 +61,7 @@
       const stamp=generation;
       try {
         loading=true;
-        const res = await window.XueyaPlatform.spaceFetch(`/api/learning/space/framework/${currentFramework.id}/patch`, {
+        const res = await window.XingtuPlatform.spaceFetch(`/api/learning/space/framework/${currentFramework.id}/patch`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({...patchData,expectedRevision:currentFramework.revision||currentFramework.version})
@@ -93,7 +93,7 @@
               <div class="kf-node-actions">
                 ${node.materialId&&node.conceptId?`<a class="button button-small button-outline" href="#space/materials/${e(node.materialId)}/${e(node.conceptId)}">打开资料知识点与练习</a>`:''}
                 ${(node.questionIds||[]).slice(0,4).map((id,index)=>`<a class="button button-small button-outline" href="#space/practice/ai/${e(id)}">练习 ${index+1}</a>`).join('')}
-                ${node.video?.url&&globalThis.XueyaRich?.safeHref?.(node.video.url)?`<a class="button button-small button-outline" href="${globalThis.XueyaRich.safeHref(node.video.url)}">${e(node.video.title||'相关课程')}</a>`:node.materialId?'<small>暂无已匹配视频分集</small>':''}
+                ${node.video?.url&&globalThis.XingtuRich?.safeHref?.(node.video.url)?`<a class="button button-small button-outline" href="${globalThis.XingtuRich.safeHref(node.video.url)}">${e(node.video.title||'相关课程')}</a>`:node.materialId?'<small>暂无已匹配视频分集</small>':''}
                 ${(currentFramework.nodes||[]).some(n=>n.parentId===node.id)?`<button type="button" class="button button-small button-outline" data-kf-collapse="${e(node.id)}">${collapsed.has(node.id)?'展开':'收起'}</button>`:''}
                 <button type="button" class="button button-small button-outline" data-kf-ask="${e(node.label)}" title="围绕该节点向 AI 提问">答疑</button>
                 <details class="kf-node-tools"><summary>编辑节点</summary><div class="kf-edit-actions">
@@ -202,10 +202,10 @@
           e.stopPropagation();
           const topic = btn.dataset.kfAsk;
           const question = `请帮我系统讲解一下「${topic}」的核心概念和易混淆考点。`;
-          if (typeof window.XueyaOpenAsk === 'function') window.XueyaOpenAsk(question);
-          else if (window.XueyaAsk) {
+          if (typeof window.XingtuOpenAsk === 'function') window.XingtuOpenAsk(question);
+          else if (window.XingtuAsk) {
             location.hash = '#space/ask';
-            setTimeout(() => window.XueyaAsk(question), 200);
+            setTimeout(() => window.XingtuAsk(question), 200);
           }
         });
       });
@@ -256,5 +256,5 @@
     return { mount, generate, render, unmount(){generation++;clearTimeout(pollTimer);container=null;} };
   }
 
-  root.XueyaFramework = { create: createFrameworkUI };
+  root.XingtuFramework = { create: createFrameworkUI };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -3,12 +3,12 @@ import json
 
 import pytest
 
-from backend.xueya.common import AppError, Scope, dumps, utc_now
-from backend.xueya.database import Database
-from backend.xueya.maintenance import apply, plan, startup_status
-from backend.xueya.platform import Platform
-from backend.xueya.practice_cleanup import cleanup, purge_retired_learning, purge_retired_residue
-from backend.xueya.repository import Repository
+from backend.xingtu.common import AppError, Scope, dumps, utc_now
+from backend.xingtu.database import Database
+from backend.xingtu.maintenance import apply, plan, startup_status
+from backend.xingtu.platform import Platform
+from backend.xingtu.practice_cleanup import cleanup, purge_retired_learning, purge_retired_residue
+from backend.xingtu.repository import Repository
 
 
 def seed_legacy(tmp_path, owner='space:alice'):

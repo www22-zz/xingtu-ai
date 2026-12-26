@@ -55,7 +55,7 @@
     return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
   }
   const timestamp=()=>{try{return new Date().toLocaleTimeString('zh-CN',{hour12:false});}catch{return '';}};
-  function api(path,options){return window.XueyaPlatform.spaceFetch('/api/learning/space/'+path,options);}
+  function api(path,options){return window.XingtuPlatform.spaceFetch('/api/learning/space/'+path,options);}
   async function getJSON(path){return (await api(path)).json();}
   async function postJSON(path,body){return (await api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();}
   const activeJobs=data=>(Array.isArray(data.jobs)?data.jobs:[]).filter(job=>['queued','running','cancelling'].includes(job.status));
@@ -981,5 +981,5 @@
     if(visibilityHandler){document.removeEventListener('visibilitychange',visibilityHandler);visibilityHandler=null;}
     if(activeDialog)destroyDialog(activeDialog);
   });
-  window.XueyaExamWorkspace={mount};
+  window.XingtuExamWorkspace={mount};
 })();

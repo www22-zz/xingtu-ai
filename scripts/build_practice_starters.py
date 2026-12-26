@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Generate writable Hot100 starter skeletons from the official three-language solutions.
 
-Contract (AGENT_PLAN.md §2.4): 'backend/xueya/data/hot100_starters.json'
+Contract (AGENT_PLAN.md §2.4): 'backend/xingtu/data/hot100_starters.json'
 
     {"version": "hot100-starters-1",
      "questions": {"h100-01": {"python": "...", "cpp": "...", "java": "..."}, ...}}
@@ -30,8 +30,8 @@ from copy import deepcopy
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BANK_FILE = ROOT / 'backend' / 'xueya' / 'data' / 'practice_bank.json'
-OUT_FILE = ROOT / 'backend' / 'xueya' / 'data' / 'hot100_starters.json'
+BANK_FILE = ROOT / 'backend' / 'xingtu' / 'data' / 'practice_bank.json'
+OUT_FILE = ROOT / 'backend' / 'xingtu' / 'data' / 'hot100_starters.json'
 STARTER_VERSION = 'hot100-starters-1'
 LANGS = ('python', 'cpp', 'java')
 PLACEHOLDER = '请在这里编写代码'
@@ -598,7 +598,7 @@ def build() -> dict:
         raise StarterError('\n'.join(errors))
     return {
         'version': STARTER_VERSION,
-        'source': 'backend/xueya/data/practice_bank.json solutions (official signatures only)',
+        'source': 'backend/xingtu/data/practice_bank.json solutions (official signatures only)',
         'questions': questions,
     }
 

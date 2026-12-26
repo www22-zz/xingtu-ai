@@ -1,4 +1,4 @@
-/* 学涯预设主题 · 此文件由 xueya-audit/theme_presets_gen.py 生成，请勿手改 token 部分。 */
+/* 星途预设主题 · 此文件由 xingtu-audit/theme_presets_gen.py 生成，请勿手改 token 部分。 */
 /* theme: night-study (深夜书房) */
 html[data-theme-preset="night-study"], .xy-theme-mini[data-preset="night-study"] {
   --tp-bg: #0D1626; --tp-surface: #152238; --tp-surface-2: #1C2C45;
@@ -431,7 +431,7 @@ html[data-theme-preset="cobalt-dark"] {
   --stitch-color-error: 240 113 120;
   --stitch-color-error-container: 66 32 37;
 }
-/* 学涯 · 六套预设主题的静态样式（与 theme_presets_gen.py 生成的 token 合并后写入 frontend/css/theme-presets.css） */
+/* 星途 · 六套预设主题的静态样式（与 theme_presets_gen.py 生成的 token 合并后写入 frontend/css/theme-presets.css） */
 /* 主题只改颜色，不改信息结构、内容与排版。 */
 html[data-theme-preset] { background: var(--tp-bg); color: var(--tp-text); }
 html[data-theme-preset] body,
@@ -462,9 +462,9 @@ html[data-theme-preset][data-theme="light"] :is(.quiz-option>span, .memory-card 
 html[data-theme-preset] :is(.button-blue, .send-button, .e4-btn-primary, .practice-tab.is-active, .practice-actions .button-blue, .kb-entry-actions .button:first-child, .ll-tab.is-active, .e4-qnav-btn.is-active, .kf-workspace .button-blue, .route-video-link > span:first-child, .study-plan-container .plan-view-tabs [aria-pressed="true"], .pw-review-footer .pw-adopt-primary, .companion-send-row button, .art-week .today, .art-check) { background: var(--blue); color: var(--tp-accent-ink); border-color: var(--blue); }
 html[data-theme-preset] :is(.button-blue, .send-button, .e4-btn-primary):hover { background: var(--blue); color: var(--tp-accent-ink); border-color: var(--blue); filter: brightness(.94); }
 /* 全屏等待遮罩与书本开场过渡也跟随主题，不再固定为旧蓝黑 */
-html[data-theme-preset] .xueya-entering { background: color-mix(in srgb, var(--tp-bg) 94%, transparent); }
-html[data-theme-preset] .xueya-entering__card { background: var(--white); border-color: var(--line); color: var(--ink); }
-html[data-theme-preset] .xueya-entering__spinner { border-color: var(--line); border-top-color: var(--blue); }
+html[data-theme-preset] .xingtu-entering { background: color-mix(in srgb, var(--tp-bg) 94%, transparent); }
+html[data-theme-preset] .xingtu-entering__card { background: var(--white); border-color: var(--line); color: var(--ink); }
+html[data-theme-preset] .xingtu-entering__spinner { border-color: var(--line); border-top-color: var(--blue); }
 html[data-theme-preset] .book-opening-pending { background: var(--tp-bg) !important; }
 html[data-theme-preset] .book-opening-pending::before { background: radial-gradient(ellipse at 50% 35%, var(--tp-surface-2), var(--tp-bg) 70%) !important; }
 /* ---------- 设置弹窗：六套主题 ---------- */

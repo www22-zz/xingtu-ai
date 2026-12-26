@@ -5,10 +5,10 @@ import json
 import httpx
 import pytest
 
-from backend.xueya.agent import Agent
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
-from backend.xueya.common import dumps
+from backend.xingtu.agent import Agent
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
+from backend.xingtu.common import dumps
 
 SOURCE = {'id': 'early-source', 'documentId': 'early-doc', 'title': '队列', 'location': '第1页',
           'version': '1', 'quote': '队列遵循先进先出。队尾入队，队首出队。', 'keywords': ['队列']}
@@ -58,7 +58,7 @@ def workflow_request():
 
 async def run(tmp_path, *, repair):
     platform = None
-    from backend.xueya.platform import Platform
+    from backend.xingtu.platform import Platform
     platform = Platform(tmp_path / 'data')
     try:
         platform.repo.put(platform.scope(), 'source', SOURCE['id'], SOURCE, 0)

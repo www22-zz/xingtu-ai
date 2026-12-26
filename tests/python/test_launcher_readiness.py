@@ -88,7 +88,7 @@ def test_launcher_reuses_busy_published_service_without_spawning_duplicate(tmp_p
     python.parent.mkdir(parents=True)
     python.touch()
     (tmp_path / 'requirements.lock').write_bytes(b'')
-    (tmp_path / '.venv/xueya-launch-dependencies.txt').write_text(hashlib.sha256(b'').hexdigest())
+    (tmp_path / '.venv/xingtu-launch-dependencies.txt').write_text(hashlib.sha256(b'').hexdigest())
     directory = tmp_path / 'data'
     directory.mkdir()
     listener = socket.socket()
@@ -100,7 +100,7 @@ def test_launcher_reuses_busy_published_service_without_spawning_duplicate(tmp_p
     monkeypatch.setattr(launch.sys, 'executable', str(python))
     monkeypatch.setattr(launch.os, 'chdir', lambda path: None)
     monkeypatch.setattr(launch.subprocess, 'run', lambda *a, **k: SimpleNamespace(returncode=0))
-    import backend.xueya.config as config_module
+    import backend.xingtu.config as config_module
     monkeypatch.setattr(config_module, 'load_config', lambda: SimpleNamespace(data_dir=directory))
     monkeypatch.setattr(launch, 'ready', lambda *a, **k: False)
     def fail_spawn(*a, **k):

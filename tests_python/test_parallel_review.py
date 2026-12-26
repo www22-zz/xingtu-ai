@@ -5,11 +5,11 @@ import json
 import httpx
 import pytest
 
-from backend.xueya.common import dumps
-from backend.xueya.config import Config
-from backend.xueya.evidence_review import SYSTEM, EvidenceReviewer
-from backend.xueya.provider import DeepSeekProvider
-from backend.xueya.qa_latency import ResponseTiming, current_timing
+from backend.xingtu.common import dumps
+from backend.xingtu.config import Config
+from backend.xingtu.evidence_review import SYSTEM, EvidenceReviewer
+from backend.xingtu.provider import DeepSeekProvider
+from backend.xingtu.qa_latency import ResponseTiming, current_timing
 
 QUOTE = '队列遵循先进先出，入队在队尾，出队在队首。'
 

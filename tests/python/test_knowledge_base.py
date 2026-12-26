@@ -5,9 +5,9 @@ import zipfile
 
 import pytest
 
-from backend.xueya.knowledge_base import infer_chapter
-from backend.xueya.rag import parse_document
-from backend.xueya.rag_parse import structured_chunks
+from backend.xingtu.knowledge_base import infer_chapter
+from backend.xingtu.rag import parse_document
+from backend.xingtu.rag_parse import structured_chunks
 
 
 def post(client, op, value):
@@ -106,8 +106,8 @@ def test_archive_excluded_and_retry_failed_parse(client):
 
 
 def test_index_plan_uses_configured_service_without_calling_it_and_is_scoped(client):
-    from backend.xueya.rag_api import ApiSettings
-    from backend.xueya.rag_moark import QwenEmbeddingProvider
+    from backend.xingtu.rag_api import ApiSettings
+    from backend.xingtu.rag_moark import QwenEmbeddingProvider
     rag = client.app.state.rag
     rag.embedding = QwenEmbeddingProvider(client.platform, ApiSettings(
         key='synthetic-never-sent', model='Qwen3-VL-Embedding-2B', dimension=2048,

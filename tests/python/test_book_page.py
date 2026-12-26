@@ -1,8 +1,8 @@
 """The independent book document is public shell content, not a private-data route."""
 from fastapi.testclient import TestClient
 
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
 
 
 def test_book_document_and_assets_are_served_without_exposing_private_files(tmp_path):

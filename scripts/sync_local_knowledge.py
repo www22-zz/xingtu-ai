@@ -10,16 +10,16 @@ import json
 from pathlib import Path
 import time
 from types import SimpleNamespace
-from backend.xueya.account_scope import bind_owner
-from backend.xueya.backup import create_backup
-from backend.xueya.common import require
-from backend.xueya.config import ROOT, load_config
-from backend.xueya.document_catalog import is_demo_placeholder
-from backend.xueya.knowledge_base import KnowledgeBase
-from backend.xueya.library_http import Library
-from backend.xueya.platform import Platform
-from backend.xueya.rag_service import RagService
-from backend.xueya.server import pid_alive
+from backend.xingtu.account_scope import bind_owner
+from backend.xingtu.backup import create_backup
+from backend.xingtu.common import require
+from backend.xingtu.config import ROOT, load_config
+from backend.xingtu.document_catalog import is_demo_placeholder
+from backend.xingtu.knowledge_base import KnowledgeBase
+from backend.xingtu.library_http import Library
+from backend.xingtu.platform import Platform
+from backend.xingtu.rag_service import RagService
+from backend.xingtu.server import pid_alive
 
 
 def inventory(root=ROOT):

@@ -8,7 +8,7 @@ These tests re-check that result independently from the trace payload.
 Default (fast) run: one sample per question, ~100 child-process traces.
 Exhaustive run (all questions x all samples, writes the coverage artifact):
 
-    XUEYA_ALGO_DEMO_FULL=1 python -m pytest tests_python/test_algorithm_demo.py -q
+    XINGTU_ALGO_DEMO_FULL=1 python -m pytest tests_python/test_algorithm_demo.py -q
     python tests_python/test_algorithm_demo.py
 
 The coverage file test-results/algorithm-demo-coverage.json distinguishes
@@ -28,14 +28,14 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend.xueya import algorithm_demo, code_runner  # noqa: E402
-from backend.xueya.common import AppError  # noqa: E402
-from backend.xueya.practice_bank import questions  # noqa: E402
-from backend.xueya.algorithm_trace import trace as compatibility_trace  # noqa: E402
+from backend.xingtu import algorithm_demo, code_runner  # noqa: E402
+from backend.xingtu.common import AppError  # noqa: E402
+from backend.xingtu.practice_bank import questions  # noqa: E402
+from backend.xingtu.algorithm_trace import trace as compatibility_trace  # noqa: E402
 
 HOT = [q for q in questions() if q.get('category') == 'hot100']
 HOT_BY_ID = {q['id']: q for q in HOT}
-FULL = os.environ.get('XUEYA_ALGO_DEMO_FULL') == '1'
+FULL = os.environ.get('XINGTU_ALGO_DEMO_FULL') == '1'
 COVERAGE = ROOT / 'test-results' / 'algorithm-demo-coverage.json'
 REQUIRED_FIELDS = (
     'schemaVersion', 'questionId', 'title', 'number', 'topic', 'difficulty',
@@ -411,7 +411,7 @@ def run_coverage():
     elapsed = round(time.time() - started, 1)
     summary = {
         'schemaVersion': 'demo-2',
-        'engine': 'backend/xueya/algorithm_demo.py',
+        'engine': 'backend/xingtu/algorithm_demo.py',
         'generatedAt': time.strftime('%Y-%m-%dT%H:%M:%S'),
         'totalQuestions': len(HOT),
         'totalSamples': sum(len(q['samples']) for q in HOT),
@@ -428,7 +428,7 @@ def run_coverage():
     return summary
 
 
-@pytest.mark.skipif(not FULL, reason='set XUEYA_ALGO_DEMO_FULL=1 for the exhaustive sweep')
+@pytest.mark.skipif(not FULL, reason='set XINGTU_ALGO_DEMO_FULL=1 for the exhaustive sweep')
 def test_all_samples_trace_verifies():
     summary = run_coverage()
     assert summary['failedSamples'] == 0, summary

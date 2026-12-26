@@ -1,6 +1,6 @@
 """Shared lab harness for the unattended overhaul: isolated server + Playwright.
 
-Only local, isolated data dirs. The production .xueya-data is never modified by
+Only local, isolated data dirs. The production .xingtu-data is never modified by
 these helpers; pass --base to target an already running server if needed.
 
 Usage (as a library):
@@ -68,13 +68,13 @@ class Server:
 
     def start(self, timeout=90):
         env = {**os.environ}
-        env.update({'PORT': str(self.port), 'XUEYA_DATA_DIR': str(self.data_dir), 'PYTHONIOENCODING': 'utf-8', 'PYTHONUTF8': '1'})
+        env.update({'PORT': str(self.port), 'XINGTU_DATA_DIR': str(self.data_dir), 'PYTHONIOENCODING': 'utf-8', 'PYTHONUTF8': '1'})
         env.update(self.extra_env)
         log_dir = ROOT / 'test-results' / 'agent-lab'
         log_dir.mkdir(parents=True, exist_ok=True)
         stdout = open(log_dir / f'{self.name}.out.log', 'ab')
         stderr = open(log_dir / f'{self.name}.err.log', 'ab')
-        self.process = subprocess.Popen([str(PYTHON), '-m', 'backend.xueya.server'], cwd=str(ROOT), env=env,
+        self.process = subprocess.Popen([str(PYTHON), '-m', 'backend.xingtu.server'], cwd=str(ROOT), env=env,
                                         stdout=stdout, stderr=stderr,
                                         creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
         deadline = time.monotonic() + timeout

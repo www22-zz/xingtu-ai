@@ -11,15 +11,15 @@ import argparse
 import json
 from pathlib import Path
 
-from backend.xueya.catalog import CatalogRepository, apply_schema, schema_ready
-from backend.xueya.common import dumps, require, utc_now
-from backend.xueya.database import Database
+from backend.xingtu.catalog import CatalogRepository, apply_schema, schema_ready
+from backend.xingtu.common import dumps, require, utc_now
+from backend.xingtu.database import Database
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def audit_id(record):
-    return 'audit-' + __import__('backend.xueya.common', fromlist=['digest']).digest(
+    return 'audit-' + __import__('backend.xingtu.common', fromlist=['digest']).digest(
         [record['id'], record.get('questionVersion'), record.get('contentHash'), record.get('auditVersion', 'qa-v2.0')])[:40]
 
 
@@ -40,8 +40,8 @@ def record_row(record):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--report', default=str(ROOT / 'backend' / 'xueya' / 'data' / 'redesign' / 'audit' / 'audit-v2-latest.json'))
-    parser.add_argument('--source', default=str(ROOT / 'backend' / 'xueya' / 'data' / 'redesign' / 'exam408-generated.json'))
+    parser.add_argument('--report', default=str(ROOT / 'backend' / 'xingtu' / 'data' / 'redesign' / 'audit' / 'audit-v2-latest.json'))
+    parser.add_argument('--source', default=str(ROOT / 'backend' / 'xingtu' / 'data' / 'redesign' / 'exam408-generated.json'))
     parser.add_argument('--data-dir', default=str(ROOT / '.tmp' / 'delivery' / 'db'))
     parser.add_argument('--update-source', action='store_true')
     parser.add_argument('--activate-gate', action='store_true')

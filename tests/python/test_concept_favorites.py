@@ -1,9 +1,9 @@
 import asyncio
 from fastapi.testclient import TestClient
-from backend.xueya.account_scope import account_owner
-from backend.xueya.app import create_app
-from backend.xueya.common import Scope
-from backend.xueya.config import Config
+from backend.xingtu.account_scope import account_owner
+from backend.xingtu.app import create_app
+from backend.xingtu.common import Scope
+from backend.xingtu.config import Config
 
 
 def drain(app):
@@ -29,7 +29,7 @@ def test_favorite_toggle_listing_availability_and_isolation(tmp_path, http_root)
         preserve_legacy_data=True, auto_import_demo=False), start_jobs=False)
     with TestClient(app, base_url='http://127.0.0.1') as client:
         client.post('/api/account/register', json={'username': 'alice', 'password': 'Fixture123', 'confirmPassword': 'Fixture123'})
-        client.headers['X-Xueya-Token'] = client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token'] = client.get('/api/platform/bootstrap').json()['token']
         imported = client.post('/api/platform/library/text', json={'courseId': 'course-default',
             'title': 'linear-list', 'chapter': '线性表', 'idempotencyKey': 'favorites-import',
             'text': '# 线性表\n\n## LL01 顺序表\n\n连续存储。\n\n## LL02 链表\n\n链式存储。\n\n## LL03 循环链表\n\n首尾相接。'})
@@ -103,7 +103,7 @@ def test_favorite_rejects_invalid_identifiers_and_flag(tmp_path, http_root):
         preserve_legacy_data=True, auto_import_demo=False), start_jobs=False)
     with TestClient(app, base_url='http://127.0.0.1') as client:
         client.post('/api/account/register', json={'username': 'alice', 'password': 'Fixture123', 'confirmPassword': 'Fixture123'})
-        client.headers['X-Xueya-Token'] = client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token'] = client.get('/api/platform/bootstrap').json()['token']
         toggle = '/api/learning/space/favorites/toggle'
         invalid_flag = client.post(toggle, json={'courseId': 'course-default', 'documentId': 'material-x',
                                                  'nodeId': 'outline-x', 'favorite': 'yes'})

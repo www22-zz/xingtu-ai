@@ -8,7 +8,7 @@
     const sidebar = document.getElementById('stitchSidebar');
     if (sidebar) sidebar.classList.remove('mobile-open');
   }
-  window.XueyaWorkspaceAppearance = {isOriginal};
+  window.XingtuWorkspaceAppearance = {isOriginal};
   window.addEventListener('hashchange', sync);
 
   document.addEventListener('DOMContentLoaded', () => {

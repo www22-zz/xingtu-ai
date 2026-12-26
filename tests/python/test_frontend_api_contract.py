@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / 'frontend'
-BACKEND = Path(__file__).resolve().parents[2] / 'backend' / 'xueya'
+BACKEND = Path(__file__).resolve().parents[2] / 'backend' / 'xingtu'
 
 
 def read(path: str) -> str:
@@ -47,7 +47,7 @@ def test_no_reference_to_deleted_modules_or_the_removed_more_menu():
     stale = []
     for path in ROOT.rglob('*.js'):
         text = path.read_text(encoding='utf-8')
-        for probe in ('XueyaNotes', 'XueyaContentWorkspace', 'XueyaPracticeUI', 'learning-ui.js',
+        for probe in ('XingtuNotes', 'XingtuContentWorkspace', 'XingtuPracticeUI', 'learning-ui.js',
                       'practice-controller', 'practice-service.js', '#workspaceMore', '#bankDialog'):
             if probe in text:
                 stale.append(f'{path.name}: {probe}')

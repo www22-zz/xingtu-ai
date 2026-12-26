@@ -1,21 +1,21 @@
-/* 学涯 · 课程中心（R3 重构版）
+/* 星途 · 课程中心（R3 重构版）
    页面：课程书架 / 课程主页（概览·知识星轨·章节练习·课程资料）/ 知识点详情弹窗。
    数据全部来自真实 catalog API 与真实作答记录；掌握状态只用已提交作答；
    收藏走 catalog owner 隔离 API（真实表/状态），408 四门课程展示已核验真题索引的 topic 考频（仅元数据）；
    考纲范围（syllabus_mappings 为空）显示明确空态，不伪造数据，不调用付费 AI。
-   挂载契约：window.XueyaCourseCenter.mount(el, parts) / unmount()。 */
+   挂载契约：window.XingtuCourseCenter.mount(el, parts) / unmount()。 */
 (function (root) {
   'use strict';
-  var esc = root.XueyaRich && root.XueyaRich.escape ? root.XueyaRich.escape : function (value) {
+  var esc = root.XingtuRich && root.XingtuRich.escape ? root.XingtuRich.escape : function (value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; });
   };
-  var TRUSTED_HTML = '<!--xueya-trusted-html-->';
+  var TRUSTED_HTML = '<!--xingtu-trusted-html-->';
   var sanitizeTrustedHtml = function (html) {
-    return root.XueyaRich && root.XueyaRich.sanitizeTrustedHtml ? root.XueyaRich.sanitizeTrustedHtml(html) : esc(html);
+    return root.XingtuRich && root.XingtuRich.sanitizeTrustedHtml ? root.XingtuRich.sanitizeTrustedHtml(html) : esc(html);
   };
   var trustedHtml = function (value) { var text = String(value == null ? '' : value); return text.indexOf(TRUSTED_HTML) === 0 ? sanitizeTrustedHtml(text.slice(TRUSTED_HTML.length)) : null; };
-  var rich = function (value) { var trusted = trustedHtml(value); if (trusted !== null) return trusted; return root.XueyaRich && root.XueyaRich.render ? root.XueyaRich.render(value == null ? '' : value) : esc(value).replace(/\r?\n/g, '<br>'); };
-  var richInline = function (value) { var trusted = trustedHtml(value); if (trusted !== null) return trusted; return root.XueyaRich && root.XueyaRich.inline ? root.XueyaRich.inline(value == null ? '' : value) : esc(value); };
+  var rich = function (value) { var trusted = trustedHtml(value); if (trusted !== null) return trusted; return root.XingtuRich && root.XingtuRich.render ? root.XingtuRich.render(value == null ? '' : value) : esc(value).replace(/\r?\n/g, '<br>'); };
+  var richInline = function (value) { var trusted = trustedHtml(value); if (trusted !== null) return trusted; return root.XingtuRich && root.XingtuRich.inline ? root.XingtuRich.inline(value == null ? '' : value) : esc(value); };
   var clip = function (text, limit) { var chars = Array.from(String(text == null ? '' : text)); return chars.length > limit ? chars.slice(0, limit - 1).join('') + '…' : chars.join(''); };
   var uid = function () { return 'ccv-' + (root.crypto && root.crypto.randomUUID ? root.crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)); };
   var percent = function (part, total) { total = Number(total) || 0; return total > 0 ? Math.max(0, Math.min(100, Math.round((Number(part) || 0) * 100 / total))) : 0; };
@@ -52,10 +52,10 @@
 
   /* ------------------------------------------------------------------ utils */
   function api(path, options) {
-    if (!root.XueyaPlatform || !root.XueyaPlatform.available) {
+    if (!root.XingtuPlatform || !root.XingtuPlatform.available) {
       return Promise.reject(Object.assign(new Error('请先启动本地服务并登录后再打开课程学习。'), { code: 'SERVICE_UNAVAILABLE' }));
     }
-    return root.XueyaPlatform.spaceFetch(path, options || {}).then(function (response) { return response.json(); });
+    return root.XingtuPlatform.spaceFetch(path, options || {}).then(function (response) { return response.json(); });
   }
   function post(path, body, options) {
     return api(path, Object.assign({}, options || {}, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }));
@@ -74,12 +74,12 @@
       (retryAttribute ? '<button type="button" class="ccv-btn" ' + retryAttribute + '>重新读取</button>' : '') + '</div>';
   }
   function skeletonState(kind, label) {
-    var fb = window.XueyaFeedback;
+    var fb = window.XingtuFeedback;
     if (fb && fb.skeleton) return fb.skeleton(kind, { label: label || '正在读取', message: '正在加载课程内容…' });
     return loadingState(label || '正在读取…');
   }
   function unifiedError(title, detail, retryAttribute, backHref) {
-    var fb = window.XueyaFeedback;
+    var fb = window.XingtuFeedback;
     if (fb && fb.errorBlock) return fb.errorBlock({ title: title, message: detail, retryAttribute: retryAttribute, retryLabel: '重新读取', backHref: backHref || '#space/overview' });
     return errorState(title, detail, retryAttribute);
   }
@@ -124,7 +124,7 @@
   }
 
   /* ------------------------------------------------------------- last visit */
-  function lastKey() { return root.XueyaDataKey ? root.XueyaDataKey('course-center-last') : 'course-center-last'; }
+  function lastKey() { return root.XingtuDataKey ? root.XingtuDataKey('course-center-last') : 'course-center-last'; }
   function recallLast() {
     try {
       var value = JSON.parse(localStorage.getItem(lastKey()) || 'null');
@@ -218,7 +218,7 @@
 
   /* ------------------------------------------------------- star map assets */
   function ensureStarMapAssets() {
-    if (root.XueyaCourseStarMapV2) return Promise.resolve();
+    if (root.XingtuCourseStarMapV2) return Promise.resolve();
     if (ASSETS.promise) return ASSETS.promise;
     ASSETS.promise = new Promise(function (resolve, reject) {
       if (!document.querySelector('link[data-ccv-star-map-css]')) {
@@ -227,7 +227,7 @@
         document.head.appendChild(link);
       }
       var existing = document.querySelector('script[data-ccv-star-map-js]');
-      if (existing && root.XueyaCourseStarMapV2) { resolve(); return; }
+      if (existing && root.XingtuCourseStarMapV2) { resolve(); return; }
       var script = document.createElement('script');
       script.src = 'js/course-star-map-v2.js';
       script.setAttribute('data-ccv-star-map-js', '');
@@ -523,7 +523,7 @@
       })
       .catch(function (error) {
         if (token !== S.token || !S.mounted) return;
-        S.shelfLoading = false; S.shelfError = (window.XueyaFeedback && window.XueyaFeedback.describeError ? window.XueyaFeedback.describeError(error, '课程目录读取失败') : error.message || '课程目录读取失败');
+        S.shelfLoading = false; S.shelfError = (window.XingtuFeedback && window.XingtuFeedback.describeError ? window.XingtuFeedback.describeError(error, '课程目录读取失败') : error.message || '课程目录读取失败');
         renderShelf();
       });
   }
@@ -728,7 +728,7 @@
       S.host.innerHTML = skeletonState('shelf', '正在寻找图书');
       return;
     }
-    var gooeySvg = '<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs><filter id="xueya-ccv-gooey" x="-25%" y="-60%" width="150%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="4.6" result="blur"></feGaussianBlur><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix><feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite></filter></defs></svg>';
+    var gooeySvg = '<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs><filter id="xingtu-ccv-gooey" x="-25%" y="-60%" width="150%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="4.6" result="blur"></feGaussianBlur><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix><feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite></filter></defs></svg>';
     var gooeyLayer = '<span class="ccv-chips-gooey" aria-hidden="true"><span class="gooey-blob is-lead"></span><span class="gooey-blob is-trail"></span></span>';
     var chips = '<div class="ccv-chips" role="group" aria-label="课程分类">' + gooeySvg + gooeyLayer + shelfFilters().map(function (item) {
       return '<button type="button" class="ccv-chip' + (S.shelfFilter === item.id ? ' is-active' : '') + '" data-ccv-shelf-filter="' + esc(item.id) + '" aria-pressed="' + (S.shelfFilter === item.id) + '">' + esc(item.label) + '</button>';
@@ -815,10 +815,10 @@
     var courseId = S.courseId;
     Promise.all([
       api('/api/learning/space/catalog/courses/' + encodeURIComponent(courseId) + '/graph').then(function (graph) {
-        if (token === S.token && S.mounted && graph.course && root.XueyaBookOpening?.preview) {
+        if (token === S.token && S.mounted && graph.course && root.XingtuBookOpening?.preview) {
           var template = document.createElement('template');
           template.innerHTML = coverMarkup(graph.course, 'ccv-book__cover');
-          root.XueyaBookOpening.preview(template.content.firstElementChild);
+          root.XingtuBookOpening.preview(template.content.firstElementChild);
         }
         return graph;
       }),
@@ -843,7 +843,7 @@
     }).catch(function (error) {
       if (token !== S.token || !S.mounted) return;
       S.courseLoading = false;
-      S.courseError = (window.XueyaFeedback && window.XueyaFeedback.describeError ? window.XueyaFeedback.describeError(error, '课程内容读取失败') : error.message || '课程内容读取失败');
+      S.courseError = (window.XingtuFeedback && window.XingtuFeedback.describeError ? window.XingtuFeedback.describeError(error, '课程内容读取失败') : error.message || '课程内容读取失败');
       renderCourse();
     });
   }
@@ -1050,7 +1050,7 @@
   var draftMemory = Object.create(null);
   function draftKey(question) {
     var key = 'course-answer-draft:' + S.courseId + ':' + question.id + ':' + question.version;
-    return root.XueyaDataKey ? root.XueyaDataKey(key) : key;
+    return root.XingtuDataKey ? root.XingtuDataKey(key) : key;
   }
   function readDraft(question) {
     var key = draftKey(question);
@@ -1128,7 +1128,7 @@
   function chapterTitleOf(nodeId) { var node = nodeById()[nodeId]; return node ? nodeTitleOf(node.parent_id) : ''; }
 
   /* --------------------------------------------------------------- reader */
-  function readerPrefsKey() { return root.XueyaDataKey ? root.XueyaDataKey('course-reader-settings') : 'course-reader-settings'; }
+  function readerPrefsKey() { return root.XingtuDataKey ? root.XingtuDataKey('course-reader-settings') : 'course-reader-settings'; }
   function clampReaderSetting(value, min, max, fallback, decimals) {
     var number = Number(value);
     if (!isFinite(number)) number = fallback;
@@ -1146,7 +1146,7 @@
   }
   function readReaderPrefs() {
     var prefs = { font: 16, line: 1.8, measure: 37, spacing: 0 };
-    try { mergeReaderPrefs(prefs, JSON.parse(localStorage.getItem('xueya-reader-defaults') || 'null')); } catch (error) { /* global defaults are optional */ }
+    try { mergeReaderPrefs(prefs, JSON.parse(localStorage.getItem('xingtu-reader-defaults') || 'null')); } catch (error) { /* global defaults are optional */ }
     try { mergeReaderPrefs(prefs, JSON.parse(localStorage.getItem(readerPrefsKey()) || 'null')); } catch (error) { /* scoped overrides are optional */ }
     return prefs;
   }
@@ -1185,16 +1185,16 @@
     return (text === '' || text === '-0' ? '0' : text) + ' em';
   }
   function readReaderMode() {
-    try { var v = localStorage.getItem('xueya-reader-mode'); return v === 'scroll' ? 'scroll' : 'spread'; } catch (e) { return 'spread'; }
+    try { var v = localStorage.getItem('xingtu-reader-mode'); return v === 'scroll' ? 'scroll' : 'spread'; } catch (e) { return 'spread'; }
   }
   function saveReaderMode(mode) {
-    try { localStorage.setItem('xueya-reader-mode', mode === 'scroll' ? 'scroll' : 'spread'); } catch (e) {}
+    try { localStorage.setItem('xingtu-reader-mode', mode === 'scroll' ? 'scroll' : 'spread'); } catch (e) {}
   }
   function readReaderPaper() {
-    try { var v = localStorage.getItem('xueya-reader-paper'); return (v === 'cream' || v === 'dark') ? v : 'auto'; } catch (e) { return 'auto'; }
+    try { var v = localStorage.getItem('xingtu-reader-paper'); return (v === 'cream' || v === 'dark') ? v : 'auto'; } catch (e) { return 'auto'; }
   }
   function saveReaderPaper(paper) {
-    try { localStorage.setItem('xueya-reader-paper', (paper === 'cream' || paper === 'dark') ? paper : 'auto'); } catch (e) {}
+    try { localStorage.setItem('xingtu-reader-paper', (paper === 'cream' || paper === 'dark') ? paper : 'auto'); } catch (e) {}
   }
   function effectiveReaderPaper() {
     var choice = S.readerPaper || readReaderPaper();
@@ -1283,7 +1283,7 @@
   var segGooeyTimers = {};
   var segSwitchTimer = 0;
   function readerGooeySvg() {
-    return '<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs><filter id="xueya-reader-gooey" x="-25%" y="-60%" width="150%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="4.4" result="blur"></feGaussianBlur><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix><feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite></filter></defs></svg>';
+    return '<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs><filter id="xingtu-reader-gooey" x="-25%" y="-60%" width="150%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="4.4" result="blur"></feGaussianBlur><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix><feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite></filter></defs></svg>';
   }
   function segGooeyLayerHtml() {
     return '<span class="ccv-seg-gooey-shadow" aria-hidden="true"><span class="ccv-seg-gooey"><span class="gooey-blob is-lead"></span><span class="gooey-blob is-trail"></span></span></span>';
@@ -2266,10 +2266,10 @@
     if (slot) slot.innerHTML = '';
   }
   function bookBackKey(destTab) {
-    return 'xueya-book-back:' + (S.courseId || '') + ':' + (destTab || '');
+    return 'xingtu-book-back:' + (S.courseId || '') + ':' + (destTab || '');
   }
   function rememberBookBack(destTab) {
-    if (!root.XueyaBookPage || !S.courseId || !destTab) return;
+    if (!root.XingtuBookPage || !S.courseId || !destTab) return;
     var labelMap = { overview: '返回课程', read: '返回阅读', graph: '返回星轨', practice: '返回练习' };
     var label = labelMap[S.tab] || '返回课程';
     var href = root.location.href;
@@ -2286,7 +2286,7 @@
   }
   function syncBookBackLink() {
     var link = document.querySelector('[data-book-back]');
-    if (!link || !root.XueyaBookPage) return;
+    if (!link || !root.XingtuBookPage) return;
     if (!S.courseId || !S.tab || S.tab === 'overview') {
       clearBookBackLink();
       return;
@@ -2525,11 +2525,11 @@
       bindCourse();
       return;
     }
-    var shelfUrl = root.XueyaBookPage ? './#space/learn' : '#space/learn';
-    var practiceFromBank = S.tab === 'practice' && !root.XueyaBookPage;
+    var shelfUrl = root.XingtuBookPage ? './#space/learn' : '#space/learn';
+    var practiceFromBank = S.tab === 'practice' && !root.XingtuBookPage;
     var parentUrl = practiceFromBank ? shelfUrl + '/bank' : shelfUrl;
     var parentLabel = practiceFromBank ? '课程题库' : '课程书架';
-    var crumb = S.tab === 'overview' ? (root.XueyaBookPage ? '' : '<p class="ccv-breadcrumb"><a href="' + shelfUrl + '">← 返回课程书架</a></p>') : '<p class="ccv-breadcrumb"><a href="' + parentUrl + '">' + parentLabel + '</a><span aria-hidden="true">/</span><a href="' + esc(bookUrl(S.courseId, '')) + '">' + esc(S.course.name || '课程') + '</a><span aria-hidden="true">/</span><span>' + esc({ graph: '知识星轨', practice: '题目练习', read: '阅读' }[S.tab] || '') + '</span></p>';
+    var crumb = S.tab === 'overview' ? (root.XingtuBookPage ? '' : '<p class="ccv-breadcrumb"><a href="' + shelfUrl + '">← 返回课程书架</a></p>') : '<p class="ccv-breadcrumb"><a href="' + parentUrl + '">' + parentLabel + '</a><span aria-hidden="true">/</span><a href="' + esc(bookUrl(S.courseId, '')) + '">' + esc(S.course.name || '课程') + '</a><span aria-hidden="true">/</span><span>' + esc({ graph: '知识星轨', practice: '题目练习', read: '阅读' }[S.tab] || '') + '</span></p>';
     var tabBody;
     if (S.tab === 'read') tabBody = readerMarkup();
     else if (S.tab === 'graph') tabBody = graphTabMarkup();
@@ -2585,7 +2585,7 @@
     S.host.querySelectorAll('[data-ccv-book-practice]').forEach(function (link) { link.addEventListener('click', function () { rememberBookBack('practice'); }); });
     S.host.querySelectorAll('[data-ccv-continue-learn]').forEach(function (continueButton) { continueButton.onclick = function () {
       var recommendation = recommendNode();
-      if (root.XueyaBookPage) {
+      if (root.XingtuBookPage) {
         rememberBookBack('graph');
         var suffix = recommendation && recommendation.node ? '/graph/' + encodeURIComponent(recommendation.node.id) : '/graph';
         root.location.href = bookUrl(S.courseId, suffix);
@@ -2605,7 +2605,7 @@
     else { clearBookHeaderControls(); detachReaderKeydown(); cancelSpreadFlip(); }
   }
   function switchTab(tab, options) {
-    if (root.XueyaBookPage && (tab === 'graph' || tab === 'practice')) {
+    if (root.XingtuBookPage && (tab === 'graph' || tab === 'practice')) {
       rememberBookBack(tab);
       root.location.href = bookUrl(S.courseId, '/' + tab);
       return;
@@ -2762,7 +2762,7 @@
       '<div class="ccv-panel__head-right">' +
       (chapters.length ? '<span class="ccv-muted">' + chapters.length + ' 章 · ' + totalQuestions + ' 题</span>' : '') +
       '<div class="ccv-view-toggle" data-ccv-view-toggle role="group" aria-label="知识结构视图">' +
-        '<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs><filter id="xueya-ccv-vt-gooey" x="-25%" y="-60%" width="150%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="3.8" result="blur"></feGaussianBlur><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix><feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite></filter></defs></svg>' +
+        '<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs><filter id="xingtu-ccv-vt-gooey" x="-25%" y="-60%" width="150%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="3.8" result="blur"></feGaussianBlur><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix><feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite></filter></defs></svg>' +
         '<span class="ccv-view-toggle__shadow" aria-hidden="true"><span class="ccv-view-toggle__gooey"><span class="gooey-blob is-lead"></span><span class="gooey-blob is-trail"></span></span></span>' +
         '<button type="button" class="ccv-view-toggle__btn' + (!isGraph ? ' is-active' : '') + '" data-ccv-overview-view="list" aria-pressed="' + (!isGraph) + '">列表</button>' +
         '<button type="button" class="ccv-view-toggle__btn' + (isGraph ? ' is-active' : '') + '" data-ccv-overview-view="graph" aria-pressed="' + isGraph + '">星轨</button>' +
@@ -2788,7 +2788,7 @@
       var stillShowing = S.tab === 'graph' || (S.tab === 'overview' && S.overviewView === 'graph');
       if (!S.mounted || !stillShowing || !S.host || !host.isConnected) return;
       host.innerHTML = '';
-      var instance = root.XueyaCourseStarMapV2.mount(host, {
+      var instance = root.XingtuCourseStarMapV2.mount(host, {
         course: S.course,
         nodes: S.graph.nodes || [],
         edges: S.graph.edges || [],
@@ -3287,8 +3287,8 @@
   function bindPractice() {
     var panel = S.host && S.host.querySelector('.ccv-choices');
     var panelKey = panel && S.choiceView ? S.chapterFilter + '/' + S.choiceView : '';
-    if (panel && root.XueyaPracticeEffects) {
-      disposeEffects = root.XueyaPracticeEffects.mount(panel, panelKey !== lastChoicePanel);
+    if (panel && root.XingtuPracticeEffects) {
+      disposeEffects = root.XingtuPracticeEffects.mount(panel, panelKey !== lastChoicePanel);
     }
     lastChoicePanel = panelKey;
     if (!S.host) return;
@@ -3572,7 +3572,7 @@
     bindPractice();
   }
   function openPractice(nodeId, questionId) {
-    if (root.XueyaBookPage) {
+    if (root.XingtuBookPage) {
       rememberBookBack('practice');
       var target = '/practice' + (nodeId ? '/' + encodeURIComponent(nodeId) : '') + (questionId ? '/' + encodeURIComponent(questionId) : '');
       root.location.href = bookUrl(S.courseId, target);
@@ -3947,9 +3947,9 @@
   root.addEventListener('pageshow', function (event) {
     if (event && event.persisted) refreshContinueCard();
   });
-  root.addEventListener('xueya:reader-settings', function () {
+  root.addEventListener('xingtu:reader-settings', function () {
     S.readerPrefs = readReaderPrefs();
     applyReaderPrefs();
   });
-  root.XueyaCourseCenter = { mount: mount, unmount: unmount, difficultyLabel: difficultyLabel, typeBadge: typeBadge, createProgressRun: createProgressRun };
+  root.XingtuCourseCenter = { mount: mount, unmount: unmount, difficultyLabel: difficultyLabel, typeBadge: typeBadge, createProgressRun: createProgressRun };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

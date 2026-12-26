@@ -6,10 +6,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from backend.xueya.agent import Agent
-from backend.xueya.chat_policy import assistant_identity_question
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.agent import Agent
+from backend.xingtu.chat_policy import assistant_identity_question
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
 
 
 @pytest.mark.parametrize('question', ['你的大语言模型是？', '你的模型是？', '你用的是什么模型？',
@@ -24,7 +24,7 @@ async def test_identity_uses_host_config_without_search_or_model(platform, monke
             yield
     def no_search(*args, **kwargs):
         pytest.fail('Model identity must not search the course')
-    monkeypatch.setattr('backend.xueya.agent.retrieve', no_search)
+    monkeypatch.setattr('backend.xingtu.agent.retrieve', no_search)
     result = [e async for e in Agent(Model(), platform).workflow({'question': question})][-1]
     assert result['engine'] == 'assistant-info'
     assert 'deepseek-v4.1-flash' in result['answer'] and 'DeepSeek' in result['answer']
@@ -145,7 +145,7 @@ async def test_document_scope_searches_beyond_browser_preview_and_first_48_sourc
 
 
 def test_definition_question_prefers_defining_prose_over_dense_stack_code():
-    from backend.xueya.rag_search import lexical
+    from backend.xingtu.rag_search import lexical
     sources = [
         {'id': 'code', 'title': '教材', 'page': 88, 'quote': '栈 stack 入栈代码 push 出栈 pop 空栈 '*20},
         {'id': 'definition', 'title': '教材', 'page': 84, 'quote': '1. 栈的定义\n栈（stack）是限定仅在表的一端进行插入和删除操作的线性表。'}]

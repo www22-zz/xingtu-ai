@@ -27,15 +27,15 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.account_scope import account_owner
-from backend.xueya.app import create_app
-from backend.xueya.catalog import ATTEMPT_SCENES, CatalogRepository, apply_schema
-from backend.xueya.catalog_exam import CatalogExamService
-from backend.xueya.common import AppError, Scope, dumps, utc_now
-from backend.xueya.config import Config
-from backend.xueya.database import Database
-from backend.xueya.learning_loop import LearningLoopService
-from backend.xueya.repository import Repository
+from backend.xingtu.account_scope import account_owner
+from backend.xingtu.app import create_app
+from backend.xingtu.catalog import ATTEMPT_SCENES, CatalogRepository, apply_schema
+from backend.xingtu.catalog_exam import CatalogExamService
+from backend.xingtu.common import AppError, Scope, dumps, utc_now
+from backend.xingtu.config import Config
+from backend.xingtu.database import Database
+from backend.xingtu.learning_loop import LearningLoopService
+from backend.xingtu.repository import Repository
 
 OPTIONS = ['A. 选项甲', 'B. 选项乙', 'C. 选项丙', 'D. 选项丁']
 API = '/api/learning/space/catalog/learning-loop'
@@ -250,7 +250,7 @@ def test_running_exam_boundaries_still_block_exam408_attempts(world):
     # Catalog running-paper boundary is enforced at the HTTP boundary before the
     # repository write (same pre-existing layering as course attempts); the shared
     # helper used by that gate still reports the live question.
-    from backend.xueya.exam_state import catalog_active_question_ids
+    from backend.xingtu.exam_state import catalog_active_question_ids
     _insert_paper(db, alice, 'paper-running-catalog',
                   [('q-exam408', _single_body('q-exam408'), 0, None, 2.0)])
     assert 'q-exam408' in catalog_active_question_ids(db, alice)
@@ -292,7 +292,7 @@ def _accounts(db):
 
 def _login(client, username, password):
     assert client.post('/api/account/login', json={'username': username, 'password': password}).status_code == 200
-    return {'X-Xueya-Token': client.get('/api/platform/bootstrap').json()['token']}
+    return {'X-Xingtu-Token': client.get('/api/platform/bootstrap').json()['token']}
 
 
 def test_http_exam408_retry_then_real_attempt_updates_loop(tmp_path):
@@ -302,7 +302,7 @@ def test_http_exam408_retry_then_real_attempt_updates_loop(tmp_path):
     with TestClient(app, base_url='http://127.0.0.1') as client:
         bootstrap = client.get('/api/platform/bootstrap').json()['token']
         assert client.post('/api/account/setup', json={'username': 'alice', 'password': 'Password123'},
-                           headers={'X-Xueya-Token': bootstrap}).status_code == 200
+                           headers={'X-Xingtu-Token': bootstrap}).status_code == 200
         assert client.post('/api/account/register', json={'username': 'bob', 'password': 'Password123',
                                                          'confirmPassword': 'Password123'}).status_code == 200
         db = app.state.platform.db

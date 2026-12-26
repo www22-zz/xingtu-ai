@@ -1,9 +1,9 @@
 """Regression: migration reuses already-paid valid vectors for identical text."""
 from __future__ import annotations
 
-from backend.xueya.common import Scope
-from backend.xueya.platform import Platform
-from backend.xueya.rag_service import RagService
+from backend.xingtu.common import Scope
+from backend.xingtu.platform import Platform
+from backend.xingtu.rag_service import RagService
 from scripts import rebuild_rag_vectors as R
 from test_rag_vector_consistency import CURRENT, LEGACY, ControlledEmbedding, doc_text, seed_document
 

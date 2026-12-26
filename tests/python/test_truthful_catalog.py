@@ -1,6 +1,6 @@
 import time
 
-from backend.xueya.learning import COURSE
+from backend.xingtu.learning import COURSE
 
 
 def catalog(client):
@@ -30,7 +30,7 @@ def test_public_catalog_keeps_facts_and_approved_body_without_redaction(client):
     p = client.platform
     doc = {'id': 'public-doc', 'name': '预置.md', 'isPlatform': True, 'fileHash': 'a'*64, 'chunks': []}
     p.repo.put(p.scope(), 'document', doc['id'], doc)
-    from backend.xueya.rag_scope_adapter import public_api_value
+    from backend.xingtu.rag_scope_adapter import public_api_value
     result = public_api_value(p, {**doc, 'sourceCount': 18, 'kind': 'md', 'size': 1200,
                                  'originalAvailable': True, 'reviewReady': True,
                                  'review': {'totalPages': 0, 'pendingPages': [], 'text': 'PUBLIC_BODY'},

@@ -13,8 +13,8 @@ import logging
 from backend.core import DomainError, check_cancel, parse_model_json
 from .evidence import citation_aliases, quote_spans
 
-from ..xueya.common import dumps
-from ..xueya.qa_latency import current_timing
+from ..xingtu.common import dumps
+from ..xingtu.qa_latency import current_timing
 
 SYSTEM = (
     "你是课程回答的保守修复器。上一次回答没有通过逐字引文核对。"

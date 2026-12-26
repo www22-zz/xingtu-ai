@@ -1,5 +1,5 @@
 /* Frontend ports. E binds these to frozen APIs; no guessed endpoint or paid call. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaWorkspaceService=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuWorkspaceService=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const names=['uploadDocument','listDocuments','updateDocument','removeDocument','imageChat','transcribe','video','speak','graph','original','correctOCR','variant'];
 function normalizeDocument(doc){

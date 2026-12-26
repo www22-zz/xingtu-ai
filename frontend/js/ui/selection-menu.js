@@ -105,7 +105,7 @@
       if (version !== playbackVersion) return;
       const resp = await fetch('/api/tts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Xueya-Token': credentials.token },
+        headers: { 'Content-Type': 'application/json', 'X-Xingtu-Token': credentials.token },
         signal: controller.signal,
         body: JSON.stringify({ text: text.slice(0, 1000), voice: 'mimo_default' })
       });
@@ -140,7 +140,7 @@
     if (version === playbackVersion) fallbackSpeech(text);
   }
 
-  window.XueyaTTS = {
+  window.XingtuTTS = {
     speak: speakText,
     stop: stopTTS,
     isPlaying: (text) => (status === 'playing' || status === 'loading') && (!text || currentText === text),
@@ -205,7 +205,7 @@
     });
 
     // Update TTS button state when TTS plays/stops
-    window.XueyaTTS.subscribe((st, txt) => {
+    window.XingtuTTS.subscribe((st, txt) => {
       if (!menuEl) return;
       const readBtn = menuEl.querySelector('[data-action="read"]');
       if (!readBtn) return;
@@ -262,7 +262,7 @@
     // Update read button label if already playing
     const readBtn = menuEl.querySelector('[data-action="read"]');
     if (readBtn) {
-      const isReadingThis = window.XueyaTTS.isPlaying(currentSelectionText);
+      const isReadingThis = window.XingtuTTS.isPlaying(currentSelectionText);
       readBtn.classList.toggle('is-playing', isReadingThis);
       const label = readBtn.querySelector('.tts-label');
       if (label) label.textContent = isReadingThis ? '停止' : '朗读';
@@ -333,10 +333,10 @@
       (window.toast || alert)('已复制选中文本');
       hideMenu();
     } else if (action === 'read') {
-      window.XueyaTTS.speak(text);
+      window.XingtuTTS.speak(text);
     } else if (action === 'sidebar-ask') {
       const msgIndex = currentMessageEl?.dataset?.messageIndex !== undefined ? Number(currentMessageEl.dataset.messageIndex) : null;
-      window.dispatchEvent(new CustomEvent('xueya:sidebar-ask', {
+      window.dispatchEvent(new CustomEvent('xingtu:sidebar-ask', {
         detail: {
           text,
           messageIndex: Number.isInteger(msgIndex) ? msgIndex : null
@@ -345,7 +345,7 @@
       hideMenu();
     } else if (action === 'followup') {
       const msgIndex = currentMessageEl?.dataset?.messageIndex !== undefined ? Number(currentMessageEl.dataset.messageIndex) : null;
-      window.dispatchEvent(new CustomEvent('xueya:followup-selection', {
+      window.dispatchEvent(new CustomEvent('xingtu:followup-selection', {
         detail: {
           text,
           messageIndex: Number.isInteger(msgIndex) ? msgIndex : null

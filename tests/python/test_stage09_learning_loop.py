@@ -1,6 +1,6 @@
 """Stage 09 · catalog wrong-question review and mastery from real attempts."""
-from backend.xueya.catalog import CatalogRepository, apply_schema
-from backend.xueya.database import Database
+from backend.xingtu.catalog import CatalogRepository, apply_schema
+from backend.xingtu.database import Database
 
 
 def seed(tmp_path):

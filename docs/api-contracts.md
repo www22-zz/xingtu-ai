@@ -2,7 +2,7 @@
 
 ## 2026-11-09 学习工作台：代码运行、AI 复杂度和思维导图
 
-以下接口挂在既有学习路由下，使用同一登录 Cookie、`X-Xueya-Token` 和同源校验；分发出现在 `backend/xueya/workbench_api.py`，业务实现在 `backend/xueya/code_runner.py` 与 `backend/xueya/learning_map.py`。它们不替换任何既有接口。
+以下接口挂在既有学习路由下，使用同一登录 Cookie、`X-Xingtu-Token` 和同源校验；分发出现在 `backend/xingtu/workbench_api.py`，业务实现在 `backend/xingtu/code_runner.py` 与 `backend/xingtu/learning_map.py`。它们不替换任何既有接口。
 
 | 接口 | 行为 |
 | --- | --- |
@@ -23,7 +23,7 @@
 
 ## 2026-11-04 资料学习与模拟考试
 
-以下接口统一使用 `/api/learning/space` 前缀、既有登录Cookie和 `X-Xueya-Token`。学习实体仍位于当前账号稳定的 `space:<learningOwner>/learning-space`，不能由客户端自报owner。来源资料仍回原Scope核验。
+以下接口统一使用 `/api/learning/space` 前缀、既有登录Cookie和 `X-Xingtu-Token`。学习实体仍位于当前账号稳定的 `space:<learningOwner>/learning-space`，不能由客户端自报owner。来源资料仍回原Scope核验。
 
 | 接口 | 行为 |
 | --- | --- |
@@ -107,9 +107,9 @@ AI组卷候选经过科目筛选及数量限制。返回的ID必须存在于提�
 
 ## 2026-10-31 测试分支账号资料兼容扩展
 
-本节优先于下文“多个账号共用当前空间”的历史说明。登录 Cookie 决定服务端账号；请求体 accountId/userId、`X-Xueya-Account` 均不能选择资料 owner。新增账号使用独立的持久资料/工作区/任务作用域，不自动继承 `local-user` 下归属未知的旧资料。旧未登录单机兼容调用保留原空间；已配置登录后仍必须先登录。`GET /api/account/status` 增加 `dataOwner`（稳定资料 owner）及 `sharedSpace:false`；改名保留该 owner。
+本节优先于下文“多个账号共用当前空间”的历史说明。登录 Cookie 决定服务端账号；请求体 accountId/userId、`X-Xingtu-Account` 均不能选择资料 owner。新增账号使用独立的持久资料/工作区/任务作用域，不自动继承 `local-user` 下归属未知的旧资料。旧未登录单机兼容调用保留原空间；已配置登录后仍必须先登录。`GET /api/account/status` 增加 `dataOwner`（稳定资料 owner）及 `sharedSpace:false`；改名保留该 owner。
 
-浏览器可附 `X-Xueya-Owner` 作为会话新鲜度条件；与当前 Cookie 的 owner 不符时返回 HTTP 409 / `ACCOUNT_CHANGED`，不执行请求。该字段不能用于授权。新客户端按 dataOwner 分隔浏览器工作区/同步队列，未知旧键需显式迁移，不能自动复制给各账号。
+浏览器可附 `X-Xingtu-Owner` 作为会话新鲜度条件；与当前 Cookie 的 owner 不符时返回 HTTP 409 / `ACCOUNT_CHANGED`，不执行请求。该字段不能用于授权。新客户端按 dataOwner 分隔浏览器工作区/同步队列，未知旧键需显式迁移，不能自动复制给各账号。
 
 上传、目录、原件、修订、实体、工作区、作业/事件、旧学习接口和 HTTP MCP 出口均沿用原路径/业务字段，但仅能访问本人作用域。公共预置源为管理员明确标记/哈希核对的旧资料，通过问答适配器聚合，不公开其他旧文件。公共 `id` 为稳定 `pub-…` 别名，服务端解析回原 Scope 验证；不会信任客户端 `scopeOrigin`。旧 citation 验证继续核对 documentRevision、fileHash、textHash、位置和 version。
 
@@ -117,7 +117,7 @@ AI组卷候选经过科目筛选及数量限制。返回的ID必须存在于提�
 
 ## 2026-10-31 测试分支规划与小测闭环
 
-以下路径前缀均为 `/api/learning/space/`，沿用本机 Host、同源、Cookie 和 `X-Xueya-Token`。账号从会话解析；改名保留既有学习 namespace，不能通过改名或注册已保留的旧用户名接管历史记录。生成/评阅复用主平台 JobQueue、预算、并发与调用账本，每个付费作业一次尝试；GET/恢复不重新提交模型。
+以下路径前缀均为 `/api/learning/space/`，沿用本机 Host、同源、Cookie 和 `X-Xingtu-Token`。账号从会话解析；改名保留既有学习 namespace，不能通过改名或注册已保留的旧用户名接管历史记录。生成/评阅复用主平台 JobQueue、预算、并发与调用账本，每个付费作业一次尝试；GET/恢复不重新提交模型。
 
 | 方法/路径 | 请求与结果 |
 | --- | --- |
@@ -143,11 +143,11 @@ AI组卷候选经过科目筛选及数量限制。返回的ID必须存在于提�
 
 ## 2026-10-28 朗读与联网搜索补充
 
-`POST /api/tts` 使用本机 Host、同源校验及 `X-Xueya-Token`（从 `/api/platform/bootstrap` 获取）。请求为 `{text:string, voice?:string, courseId?:string}`；默认声音 `mimo_default`、课程 `course-default`，清理 Markdown 后最多朗读1000字。成功返回 `{ok:true,audio:"data:audio/wav;base64,...",model:string}`；未配置或合成失败返回 `{ok:false,error:string,fallback:true}`，客户端可使用浏览器朗读。非法输入及鉴权错误沿用公共错误响应。
+`POST /api/tts` 使用本机 Host、同源校验及 `X-Xingtu-Token`（从 `/api/platform/bootstrap` 获取）。请求为 `{text:string, voice?:string, courseId?:string}`；默认声音 `mimo_default`、课程 `course-default`，清理 Markdown 后最多朗读1000字。成功返回 `{ok:true,audio:"data:audio/wav;base64,...",model:string}`；未配置或合成失败返回 `{ok:false,error:string,fallback:true}`，客户端可使用浏览器朗读。非法输入及鉴权错误沿用公共错误响应。
 
 合成复用学习服务 Speech、主平台并发许可、预算与模型账本；未知结果不自动重试。停止朗读会取消等待并阻止迟到响应播放。预算不允许未定价音频调用时在上游调用前拒绝。联网搜索经 MCP `search_web` 调用，MCP 失败记录工具失败，不再直接重放一次搜索；既有问答 HTTP/SSE 字段不变。
 
-后端统一Python/FastAPI，前端保持原代码；本文件、`backend/xueya/common.py`与浏览器`shared/contracts/index.js`一起维护。下面JS对象是HTTP字段示意，不要求后端使用JavaScript。公共格式变更应由相关负责人共同检查，不能只改发送端或接收端。
+后端统一Python/FastAPI，前端保持原代码；本文件、`backend/xingtu/common.py`与浏览器`shared/contracts/index.js`一起维护。下面JS对象是HTTP字段示意，不要求后端使用JavaScript。公共格式变更应由相关负责人共同检查，不能只改发送端或接收端。
 
 2026-10-17 兼容补充：`GET /api/learning/workspace` 与 `artifacts` 支持可选 `kinds`（逗号分隔，最多 10 类），先过滤再分页；workspace 的 `documentIds` 为 JSON 数组字符串，仅过滤原文预览。旧请求不带这些字段时保持原行为。workspace 新增 `documents` 与 `ragCapabilities`，sources 为最多 256 段、每段最多 1500 字符的页面预览；生成/证据校验继续读取完整服务端原文。原 HTTP/SSE 字段、确认与取消语义保留。默认 `/api/platform/documents/upload` 已委派 B 的 `rag-parse`，响应仍是持久化 job。
 
@@ -257,7 +257,7 @@ AI组卷候选经过科目筛选及数量限制。返回的ID必须存在于提�
 
 ## 3. RAG（B）
 
-浏览器离线实现保留`shared/rag/index.js`。Python后端使用`backend/xueya/rag.py`：
+浏览器离线实现保留`shared/rag/index.js`。Python后端使用`backend/xingtu/rag.py`：
 
 ```python
 extract_chunks(text, {"id": document_id, "name": name})  # 600字符窗口、520步长
@@ -359,7 +359,7 @@ async with open_session(platform_registry(platform, trusted_scope)) as session:
 
 未启用持久数据时，聊天工作流使用官方 SDK 同进程会话调用四个课程工具，独立 stdio 入口仍可使用；启用后工具读取 SQLite 中可信宿主选择的课程。模型不能覆盖 userId/courseId。宿主确认路由不注册为工具。公共平台 HTTP 接口与错误/CAS/迁移语义见[平台指南](platform-guide.md)及[统一契约](contracts/phase1.md)。
 
-模块装配统一在`backend/xueya/app.py`、`platform.py`；不再保留Node后端或Python到Node桥接。客户端JSON字段仍为camelCase，Python内部方法使用snake_case，不要求前端随语言迁移改名。
+模块装配统一在`backend/xingtu/app.py`、`platform.py`；不再保留Node后端或Python到Node桥接。客户端JSON字段仍为camelCase，Python内部方法使用snake_case，不要求前端随语言迁移改名。
 # G1/G2 增量接口
 
 新增工作台能力/任务投影与课程资料导入/阅读接口，旧 HTTP/SSE 保持。兼容定义、鉴权、字段、调用关联和操作流程见 [工作台与资料接线](contracts/workbench-library.md)。
@@ -409,7 +409,7 @@ G5 复用同一学习主平台，新增分段媒体任务与有出处复习音�
 
 `POST /api/learning/agent-runs?courseId=...` 接收 `{id,question,mode?,documentIds?,context?,scenario?}`，scenario 为 prepare/chapter/wrong/exam，返回 `{ok:true,result:{id,courseId,revision,status,state,result,budget}}`。相同 id/请求幂等，内容不同冲突。
 
-`GET /api/learning/agent-runs/{id}?courseId=...` 查询；`POST .../{id}/pause|resume|cancel` 接收 `{revision,...}`。unknown 恢复需 `acknowledgeUnknown:true`，awaiting_user 恢复需 `userInput`。所有调用沿用学习 API Host 和 X-Xueya-Token 鉴权。暂停在步骤边界生效。新接口不修改既有 HTTP/SSE 字段和事件类型。
+`GET /api/learning/agent-runs/{id}?courseId=...` 查询；`POST .../{id}/pause|resume|cancel` 接收 `{revision,...}`。unknown 恢复需 `acknowledgeUnknown:true`，awaiting_user 恢复需 `userInput`。所有调用沿用学习 API Host 和 X-Xingtu-Token 鉴权。暂停在步骤边界生效。新接口不修改既有 HTTP/SSE 字段和事件类型。
 
 P3–P5 增量：创建可带 `sourceIds`（1–48 个当前服务器来源 id）。`GET .../features` 返回 `{durable,interactive,configured}`。运行 `scenario` 为 prepare/chapter/wrong/exam；结果带可选 `interaction`（confirmation/quiz/diagnosis/missing_questions/missing_graph/awaiting_review/completed）。仅公开计划/观察，内部工具缓存及含答案试卷不随运行查询返回。
 
@@ -421,7 +421,7 @@ P3–P5 增量：创建可带 `sourceIds`（1–48 个当前服务器来源 id�
 
 ### 首次启动演示课件（2026-10-24）
 
-生产主服务默认启用 `XUEYA_AUTO_IMPORT_DEMO=1`。仅无任何文档历史的新数据目录向 `course-default` 后台准备仓库演示资料，不调用外部 API。复用原 SQLite artifact、FileStore 和 CPU JobQueue；已有文档、归档/删除历史及完成标记阻止重复初始化。
+生产主服务默认启用 `XINGTU_AUTO_IMPORT_DEMO=1`。仅无任何文档历史的新数据目录向 `course-default` 后台准备仓库演示资料，不调用外部 API。复用原 SQLite artifact、FileStore 和 CPU JobQueue；已有文档、归档/删除历史及完成标记阻止重复初始化。
 
 既有 `GET /api/platform/knowledge/catalog?courseId=course-default` 在已启动自动准备时增量返回可选 `demoImport`，包含 `{status,completed,total,currentFile,error,courseId,bundleHash?}`。status 为 preparing/running/completed/interrupted/failed。运行中页面轮询现有 catalog，完成后停止；原 documents/summary/capabilities 字段保持。
 
@@ -474,7 +474,7 @@ P3–P5 增量：创建可带 `sourceIds`（1–48 个当前服务器来源 id�
 > 本节无课程参数的固定题库仅保留旧调用方兼容；当前页面已切换到下文2026-10-28的资料生成题库，只显示Hot 100和基础100，不再提供面试题入口。
 
 固定内置题库的练习与复习接口。题库不依赖 AI 生成，作答判定在本地完成；以下题库、状态、作答及笔记接口不发起任何付费模型调用。新增的 AI 学习分析接口见下一节。
-调用需同源、本机 Host，并带 `/api/platform/bootstrap` 返回的 `X-Xueya-Token`。已配置账号时还需有效的会话 cookie。
+调用需同源、本机 Host，并带 `/api/platform/bootstrap` 返回的 `X-Xingtu-Token`。已配置账号时还需有效的会话 cookie。
 
 - `GET /api/practice/bank` → `{ok:true, version:'bank-2026-10-24', questions:[Question…]}`。整份 250 题随响应下发，数组顺序即题目列表的固定顺序；浏览器缓存后离线可练。题目按 `category` 区分形状：
   - `hot100`（100 题，`type:'code'`）：`samples`、`dataRange`、`hints`、`coreIdea`、`solutions{python,cpp,java}`、`complexity{time,space}`、`pitfalls`、`leetcodeUrl`。
@@ -489,7 +489,7 @@ P3–P5 增量：创建可带 `sourceIds`（1–48 个当前服务器来源 id�
   - 单条 op 的非法之处进入 `rejected`，批次内其余 op 照常生效；整个请求体不合法才返回 4xx。
   - 状态始终由有序事件日志重导，不按字段覆盖，因此多浏览器合并是确定的。作答记录按 `opId` 合并去重，掌握状态以最后一次操作为准。
   - `note-save` 的 `baseRevision` 与服务端不一致时**两份都保留**：服务端文本不变，冲突文本追加到 `conflicts[]`，由用户选择保留哪一份。
-  - 规则（与 `backend/xueya/practice_rules.py` 和 `frontend/js/state/practice-store.js` 为跨语言一致性实现）：单选/填空答错自动进错题本并 `wrongCount+1`，每次重新作答答错各计一次；算法题加入错题本、面试题点忘记只记录时间不加次数；错题本内答对**仍留在错题本**，需「已攻克」才移出；「此答案也正确」只撤销本次新增次数并把题目移回待刷，保留历史与随手记；「已掌握」「已攻克」移入已掌握，「移回待刷」恢复常规练习资格且不清空历史次数；「待巩固」只提高随机抽题权重，不改变列表排序。
+  - 规则（与 `backend/xingtu/practice_rules.py` 和 `frontend/js/state/practice-store.js` 为跨语言一致性实现）：单选/填空答错自动进错题本并 `wrongCount+1`，每次重新作答答错各计一次；算法题加入错题本、面试题点忘记只记录时间不加次数；错题本内答对**仍留在错题本**，需「已攻克」才移出；「此答案也正确」只撤销本次新增次数并把题目移回待刷，保留历史与随手记；「已掌握」「已攻克」移入已掌握，「移回待刷」恢复常规练习资格且不清空历史次数；「待巩固」只提高随机抽题权重，不改变列表排序。
 - `GET /api/practice/notes/{questionId}` → `{ok:true, note}`，含 `conflicts`。
 
 账号隔离：进度、作答与随手记按登录账号分键存储（未配置账号时为隐式 `local` 账号），跨课程共享，不写入共享学习空间；其他账号读不到也写不进。随手记草稿仅存浏览器、按账号隔离；临时作答和面试草稿刷新时清空。草稿不作为权威数据。
@@ -566,7 +566,7 @@ generation摘要含 `{id,courseId,documentId,name,status,revision,jobId,complete
 
 ### 2026-11-05 计划生成连接检查与回执恢复补充
 
-- GET `/api/learning/space/plan/connectivity`：沿用本地Host/Origin、账号与X-Xueya-Token鉴权，向服务端配置的模型站点根路径发无密钥、无资料、非推理GET；`connected=true,inference=false,httpStatus`仅说明传输连接，不证明鉴权或生成质量。失败返回`AI_CONNECTION_FAILED`，不写模型调用账本。
+- GET `/api/learning/space/plan/connectivity`：沿用本地Host/Origin、账号与X-Xingtu-Token鉴权，向服务端配置的模型站点根路径发无密钥、无资料、非推理GET；`connected=true,inference=false,httpStatus`仅说明传输连接，不证明鉴权或生成质量。失败返回`AI_CONNECTION_FAILED`，不写模型调用账本。
 - POST `/api/learning/space/plan/generate`：相同账号与operationId已存在时先核验输入一致并返回原job；真正新作业先连接预检，失败零入队、零推理。worker也预检，连接变化时不重试未知调用。客户端丢回执应保留并复用原operationId，不用新编号重发同一次操作。
 - GET `/api/learning/space/plan/list`：失败/未知作业可扩展只读`diagnosticCode=AI_CONNECTION_FAILED`，来自同账号账本异常类名或作业错误码；旧status/error不改写，不公开异常正文或密钥，未知计费语义保留。
 
@@ -682,7 +682,7 @@ POST /plan/adopt继续要求confirmed=true、业务expectedRevision及operationI
 
 ## 学习计划复用固定题库（2026-11-12）
 
-`POST /api/learning/space/plan/{plan_id}/practice`，请求体 `{ "nodeIds": ["task-id"] }`（1–20个字符串）；沿用本机Origin、登录账号与X-Xueya-Token校验。返回 `{ok:true, plan}`，plan为最新视图。
+`POST /api/learning/space/plan/{plan_id}/practice`，请求体 `{ "nodeIds": ["task-id"] }`（1–20个字符串）；沿用本机Origin、登录账号与X-Xingtu-Token校验。返回 `{ok:true, plan}`，plan为最新视图。
 
 - 只处理当前账号的active/draft计划、且请求中的全部节点必须属于该计划；非法节点整次拒绝。不支持修改历史计划。
 - 只为尚无题目的节点绑定现有固定题库单选题；不调用模型，不创建后台作业，不改题干/答案/解析或题库原难度。按任务主题选取，至多6题；不承诺与原计划难度完全一致。
@@ -702,7 +702,7 @@ POST /plan/adopt继续要求confirmed=true、业务expectedRevision及operationI
 
 ## 2026-11-15 可分发MD向量包
 
-`GET /api/platform/bootstrap` 兼容增加可选的 `portableCorpus`：`{status,documentIds?,skippedFiles?,sources?,packageSources?,model?,newModelRequests:0,error?}`。默认将仓库七份MD和已校验的8B/4096维向量加入当前账号默认课程，原有 `portableKnowledge` 栈与队列安装结果保持不变。原文/压缩包/内容哈希或模型身份不匹配时返回失败，不付费修复；相同文件历史被归档/删除时跳过，重复启动不重新安装。无密钥支持关键词检索；语义问题向量仍使用本机配置的匹配外部模型。`XUEYA_AUTO_IMPORT_CORPUS=0` 关闭此包自动接入。
+`GET /api/platform/bootstrap` 兼容增加可选的 `portableCorpus`：`{status,documentIds?,skippedFiles?,sources?,packageSources?,model?,newModelRequests:0,error?}`。默认将仓库七份MD和已校验的8B/4096维向量加入当前账号默认课程，原有 `portableKnowledge` 栈与队列安装结果保持不变。原文/压缩包/内容哈希或模型身份不匹配时返回失败，不付费修复；相同文件历史被归档/删除时跳过，重复启动不重新安装。无密钥支持关键词检索；语义问题向量仍使用本机配置的匹配外部模型。`XINGTU_AUTO_IMPORT_CORPUS=0` 关闭此包自动接入。
 
 ## 课程知识节点批量读取
 
@@ -755,15 +755,15 @@ POST /plan/adopt继续要求confirmed=true、业务expectedRevision及operationI
 - 用户取消/断流：服务端不 yield done；运行记录 interrupted/cancelled，不写缓存；前端保留已显示部分并标未完成，不调用通用回退。
 - 建议：done 不带 suggestedQuestions 时前端在 done 后异步调用 /api/agent/suggestions（不阻塞正文、失败静默、静态兜底）；partial/unavailable/stale、guide/learning-data 或 skipSuggestions=true 时不请求。
 
-### 2. 小涯 POST /api/learning/space/companion/chat（独立于课程 RAG）
+### 2. 小星 POST /api/learning/space/companion/chat（独立于课程 RAG）
 
 请求 {question, history?, courseId?, page?, deepThink?}；保留 host/token 校验。不联网、不读课程资料、不自动进入 Planner。
 
-- 分类：明确系统功能/页面/操作/指南词（错题本、算法练习、导出笔记、学习计划、历史记录、设置、小涯功能等）→ system；普通学习/编程题（Java 怎么设置线程优先级、快速排序/数据结构/二叉搜索树是什么）→ general；短追问（那在哪里打开/那怎么用/它是什么等）结合上一 user 与校验后 page 判定；追问 query 才拼接上一问/page 提示，独立问题不混 page；page 仅语境不授权。保守分类不因“设置/课程/数据/怎么”误判。
-- 指南短语覆盖门禁：至少一个真正的实质短语在真实指南语料中覆盖（小涯/学涯/AI/功能/页面/入口/学习/课程/动作词如开启/导出等单通用词不算）；允许真实功能附加格式修饰（如导出笔记成PDF）；未知功能（全息投影学习模式、直播课、AI画图等）一律 not_found，不编造入口。允许同义表述的真实功能由指南检索决定；来源仅真实指南条目，links 仅白名单真实路由。
+- 分类：明确系统功能/页面/操作/指南词（错题本、算法练习、导出笔记、学习计划、历史记录、设置、小星功能等）→ system；普通学习/编程题（Java 怎么设置线程优先级、快速排序/数据结构/二叉搜索树是什么）→ general；短追问（那在哪里打开/那怎么用/它是什么等）结合上一 user 与校验后 page 判定；追问 query 才拼接上一问/page 提示，独立问题不混 page；page 仅语境不授权。保守分类不因“设置/课程/数据/怎么”误判。
+- 指南短语覆盖门禁：至少一个真正的实质短语在真实指南语料中覆盖（小星/星途/AI/功能/页面/入口/学习/课程/动作词如开启/导出等单通用词不算）；允许真实功能附加格式修饰（如导出笔记成PDF）；未知功能（全息投影学习模式、直播课、AI画图等）一律 not_found，不编造入口。允许同义表述的真实功能由指南检索决定；来源仅真实指南条目，links 仅白名单真实路由。
 - system 成功 status="ok", route="system", engine="guide-rag"|"local-guide", answerStatus="answered"；sources 每项含 id/title/location/path/route/quote/excerpt/isGuide/kind='guide'/steps/section/docTitle；quote 与 excerpt 同内容；links [{title,hash}]。模型失败时用确定性本地指南回答并 warning/open 固定 code SYSTEM_GUIDE_MODEL_UNAVAILABLE，engine=local-guide，不把失败当 model 成功。
 - 未找到 status="not_found", route="system", engine="guide-not-found", answerStatus="not_found", answer 精确为共享 not_found_text，sources=[]，links 为已知区域白名单；不编造。
-- general 成功 status="ok", route="general", engine="general-chat", answerStatus="answered", sources=[], links=[]；共享基础提示词+小涯角色+无资料规则，历史/问题在 JSON 数据边界，一次流式/生成收集、非联网；不得声称查看课程资料或实时查证。
+- general 成功 status="ok", route="general", engine="general-chat", answerStatus="answered", sources=[], links=[]；共享基础提示词+小星角色+无资料规则，历史/问题在 JSON 数据边界，一次流式/生成收集、非联网；不得声称查看课程资料或实时查证。
 - general 失败 status="unavailable", route="general", engine="general-unavailable", answerStatus="unavailable", reason 固定码（AI_UNAVAILABLE/AI_TIMEOUT/API_BUSY 等），warnings=["GENERAL_CHAT_UNAVAILABLE"]，固定不可用文案，sources=[], links=[]；前端必须走失败态，不能当普通成功。
 - 可选 deepThink 仅在 qa_policy 能力确认 enabled 时传 enabled，否则 disabled 并附 notice；默认 disabled。page 未知值被忽略。
 

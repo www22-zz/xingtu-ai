@@ -1,22 +1,22 @@
-/* Xueya Computer Video Courses Learning Workspace - Multi-Source & Local Video Enabled */
+/* Xingtu Computer Video Courses Learning Workspace - Multi-Source & Local Video Enabled */
 (function(root, factory) {
   'use strict';
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.XueyaCourses = api;
+  else root.XingtuCourses = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function() {
   'use strict';
 
   const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 
-  const STORAGE_KEY = 'xueya-video-courses-v1';
-  const PROGRESS_KEY = 'xueya-video-progress-v1';
+  const STORAGE_KEY = 'xingtu-video-courses-v1';
+  const PROGRESS_KEY = 'xingtu-video-progress-v1';
   let serverData=null,serverOwner=null,serverLoading=false;
-  const online=()=>typeof window!=='undefined'&&window.XueyaPlatform?.available;
+  const online=()=>typeof window!=='undefined'&&window.XingtuPlatform?.available;
   const serverCurrent=()=>serverData&&serverOwner===getAccountId();
   const operation=()=> 'course-'+(globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2));
   async function api(path,data){
-    const response=await window.XueyaPlatform.spaceFetch('/api/learning/space/courses'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
+    const response=await window.XingtuPlatform.spaceFetch('/api/learning/space/courses'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
     const value=await response.json();if(!value.ok)throw new Error(value.error||'COURSE_NOT_SAVED');return value;
   }
 
@@ -653,7 +653,7 @@
   ];
 
   function getAccountId() {
-    return (typeof window !== 'undefined' && window.XueyaAccountId) || 'local';
+    return (typeof window !== 'undefined' && window.XingtuAccountId) || 'local';
   }
   function getCustomStorageKey() {
     return getAccountId() === 'local' ? STORAGE_KEY : STORAGE_KEY + ':' + getAccountId();
@@ -714,7 +714,7 @@
       localStorage.setItem(getProgressStorageKey(), JSON.stringify(all));
 
       // Synchronize with active study plan and any event listeners
-      window.dispatchEvent(new CustomEvent('xueya:course-completed', {
+      window.dispatchEvent(new CustomEvent('xingtu:course-completed', {
         detail: { courseId, episodeId: epId, completed: Boolean(completed), updatedAt: new Date().toISOString() }
       }));
     } catch {}
@@ -751,7 +751,7 @@
       if (!panel) return;
       const list = panel.querySelector('.cv-comment-list');
       const error = panel.querySelector('[role="alert"]');
-      const key = 'xueya-video-comments-v1:' + JSON.stringify([getAccountId(), activeCourseId, activeEpisodeId]);
+      const key = 'xingtu-video-comments-v1:' + JSON.stringify([getAccountId(), activeCourseId, activeEpisodeId]);
       try {
         let comments = JSON.parse(localStorage.getItem(key) || '[]');
         if (edit) {
@@ -873,7 +873,7 @@
           return urls;
         });
         const answer = message.text
-          ? (window.XueyaRich?.render ? window.XueyaRich.render(message.text, { allowedUrls }) : `<p>${escapeHTML(message.text)}</p>`)
+          ? (window.XingtuRich?.render ? window.XingtuRich.render(message.text, { allowedUrls }) : `<p>${escapeHTML(message.text)}</p>`)
           : '';
         const pending = message.pending
           ? `<div class="cs-inclass-pending" role="status"><span class="cs-inclass-typing" aria-hidden="true"><i></i><i></i><i></i></span><span>${escapeHTML(message.progress || '正在回答…')}</span></div>`
@@ -952,7 +952,7 @@
       if (!course || !episode || !clean) return;
       const thread = getInClassThread(course.id, episode.id);
       if (thread.pending) { toast?.('正在回答中，请稍候'); return; }
-      const inlineAsk = window.XueyaAskInline;
+      const inlineAsk = window.XingtuAskInline;
       const history = thread.messages
         .filter(message => !message.pending && message.text)
         .slice(-8)
@@ -1109,7 +1109,7 @@
                 aria-label="播放 ${escapeHTML(course.title)}${duration ? `，总时长 ${duration}` : ''}">
           <span class="cv-cover" style="background: ${escapeHTML(course.coverGradient || '#334155')}">
             <span class="material-symbols-outlined" aria-hidden="true">smart_display</span>
-            ${course.cover && globalThis.XueyaRich?.safeURL?.(course.cover) ? `<img src="${globalThis.XueyaRich.safeURL(course.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-cover-img>` : ''}
+            ${course.cover && globalThis.XingtuRich?.safeURL?.(course.cover) ? `<img src="${globalThis.XingtuRich.safeURL(course.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-cover-img>` : ''}
             ${duration ? `<span class="cv-duration">${duration}</span>` : ''}
           </span>
           <span class="cv-title" title="${escapeHTML(course.title)}">${escapeHTML(course.title)}</span>
@@ -1162,7 +1162,7 @@
             </label>
             <div class="cv-categories">
               <div class="cv-cat-tabs" role="tablist" aria-label="课程分类">
-                <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs><filter id="xueya-cv-gooey" x="-25%" y="-60%" width="150%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="4.6" result="blur"></feGaussianBlur><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix><feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite></filter></defs></svg>
+                <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs><filter id="xingtu-cv-gooey" x="-25%" y="-60%" width="150%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="4.6" result="blur"></feGaussianBlur><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix><feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite></filter></defs></svg>
                 <span class="cv-cat-gooey" aria-hidden="true"><span class="gooey-blob is-lead"></span><span class="gooey-blob is-trail"></span></span>
                 ${categories.map(cat => `
                   <button type="button" class="cv-cat-tab${categoryFilter === cat.id ? ' is-active' : ''}" role="tab" aria-selected="${categoryFilter === cat.id}" data-course-category="${cat.id}">
@@ -1294,7 +1294,7 @@
             </div>
 
             <div class="cv-player-actions">
-              ${course.sourceUrl && globalThis.XueyaRich?.safeURL?.(course.sourceUrl) ? `<a href="${globalThis.XueyaRich.safeURL(course.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="cv-player-action">
+              ${course.sourceUrl && globalThis.XingtuRich?.safeURL?.(course.sourceUrl) ? `<a href="${globalThis.XingtuRich.safeURL(course.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="cv-player-action">
                 <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>原站课程页
               </a>` : ''}
               ${bilibiliUrl ? `<a href="${bilibiliUrl}" target="_blank" rel="noopener noreferrer" class="cv-player-action cv-open-episode">
@@ -1309,7 +1309,7 @@
               <div class="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden">
                 ${source === 'bilibili' ? `
                   <iframe id="csBilibiliPlayer" class="w-full h-full border-0" title="${escapeHTML(currentEp?.title || course.title)}" src="https://player.bilibili.com/player.html?bvid=${encodeURIComponent(bvid)}&p=${encodeURIComponent(bpage)}&danmaku=0&autoplay=${playOnOpen ? 1 : 0}" allow="autoplay; fullscreen" allowfullscreen sandbox="allow-same-origin allow-forms allow-scripts"></iframe>
-                ` : videoSrc && (/^(?:blob:|\/)/i.test(videoSrc) || globalThis.XueyaRich?.safeURL?.(videoSrc)) ? `
+                ` : videoSrc && (/^(?:blob:|\/)/i.test(videoSrc) || globalThis.XingtuRich?.safeURL?.(videoSrc)) ? `
                   <video id="csVideoPlayer" class="w-full h-full object-contain" controls playsinline ${playOnOpen ? 'autoplay' : ''} preload="metadata" src="${escapeHTML(videoSrc)}">
                     <p>您的浏览器不支持 HTML5 视频播放。</p>
                   </video>
@@ -1486,7 +1486,7 @@
         activeCourse = all.find(c => c.id === activeCourseId);
       }
       const privateControl=activeCourse&&!activeCourse.platform&&online()?`<button type="button" class="button button-small button-outline" data-delete-private-course="${escapeHTML(activeCourse.id)}">删除本人私人课程</button>`:'';
-      let contextBanner='';try{const ctx=JSON.parse(sessionStorage.getItem((window.XueyaDataKey||((k)=>k))('xueya-video-context'))||'null');if(ctx&&activeCourse?.id===ctx.courseId&&ctx.returnHash?.startsWith('#space/'))contextBanner=`<p class="panel">关联学习位置：${escapeHTML(ctx.label)} · 已核验课程入口，尚未定位到该学习位置的具体分集。<a href="${escapeHTML(ctx.returnHash)}" data-video-learning-return>返回原学习位置</a></p>`;}catch{}
+      let contextBanner='';try{const ctx=JSON.parse(sessionStorage.getItem((window.XingtuDataKey||((k)=>k))('xingtu-video-context'))||'null');if(ctx&&activeCourse?.id===ctx.courseId&&ctx.returnHash?.startsWith('#space/'))contextBanner=`<p class="panel">关联学习位置：${escapeHTML(ctx.label)} · 已核验课程入口，尚未定位到该学习位置的具体分集。<a href="${escapeHTML(ctx.returnHash)}" data-video-learning-return>返回原学习位置</a></p>`;}catch{}
       return contextBanner+privateControl+(activeCourse ? heading + renderPlayer(activeCourse) : renderCatalog()) + renderAddModal();
     }
 
@@ -1512,7 +1512,7 @@
       }
       container.addEventListener('click',async event=>{
         if(!embedded&&typeof location!=='undefined'&&!location.hash.startsWith('#space/courses'))return;
-        if(event.target.closest('[data-video-learning-return]')){try{const ctx=JSON.parse(sessionStorage.getItem((window.XueyaDataKey||((k)=>k))('xueya-video-context')));sessionStorage.setItem((window.XueyaDataKey||((k)=>k))('xueya-material-return-tab'),ctx.returnTab||'corpus');}catch{}return;}
+        if(event.target.closest('[data-video-learning-return]')){try{const ctx=JSON.parse(sessionStorage.getItem((window.XingtuDataKey||((k)=>k))('xingtu-video-context')));sessionStorage.setItem((window.XingtuDataKey||((k)=>k))('xingtu-material-return-tab'),ctx.returnTab||'corpus');}catch{}return;}
         const importButton=event.target.closest('[data-import-local-courses]');
         const deleteButton=event.target.closest('[data-delete-private-course]');
         if(!importButton&&!deleteButton)return;

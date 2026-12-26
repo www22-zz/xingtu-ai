@@ -8,10 +8,10 @@ import httpx
 from fastapi.testclient import TestClient
 
 from backend.agent.practice_analysis import build_snapshot, validate_report
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.practice_bank import bank
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.practice_bank import bank
+from backend.xingtu.provider import DeepSeekProvider
 
 
 NOW = datetime(2026, 10, 27, 4, tzinfo=timezone.utc)
@@ -110,7 +110,7 @@ def setup(tmp_path):
     app = create_app(Config(data_dir=tmp_path / 'data', api_key='controlled', api_slots=1), provider=provider)
     with TestClient(app, base_url='http://127.0.0.1') as client:
         token = client.get('/api/platform/bootstrap').json()['token']
-        client.headers['X-Xueya-Token'] = token
+        client.headers['X-Xingtu-Token'] = token
         yield app, client, provider
 
 
@@ -185,7 +185,7 @@ def test_ambiguous_paid_job_never_auto_retries(setup):
 
 def test_token_and_cross_account_history_protected(setup):
     _, client, _ = setup
-    response = client.get('/api/practice/analysis', headers={'X-Xueya-Token': 'wrong'})
+    response = client.get('/api/practice/analysis', headers={'X-Xingtu-Token': 'wrong'})
     assert response.status_code == 403
 
 
@@ -205,7 +205,7 @@ def test_single_api_slot_uses_host_ledger_and_nonreasoning_transport(tmp_path):
     provider = DeepSeekProvider(config, transport=httpx.MockTransport(upstream))
     app = create_app(config, provider=provider)
     with TestClient(app, base_url='http://127.0.0.1') as client:
-        client.headers['X-Xueya-Token'] = client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token'] = client.get('/api/platform/bootstrap').json()['token']
         seed(client)
         job = client.post('/api/practice/analysis', json={'idempotencyKey': 'ledger'}).json()['job']
         assert wait(client, job)['status'] == 'succeeded'
@@ -220,13 +220,13 @@ def test_history_survives_service_restart(tmp_path):
     config = Config(data_dir=tmp_path / 'restart-data', api_key='controlled')
     first_provider = ControlledProvider()
     with TestClient(create_app(config, provider=first_provider), base_url='http://127.0.0.1') as client:
-        client.headers['X-Xueya-Token'] = client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token'] = client.get('/api/platform/bootstrap').json()['token']
         seed(client)
         job = client.post('/api/practice/analysis', json={'idempotencyKey': 'persist'}).json()['job']
         report_id = wait(client, job)['result']['reportId']
     second_provider = ControlledProvider()
     with TestClient(create_app(config, provider=second_provider), base_url='http://127.0.0.1') as client:
-        client.headers['X-Xueya-Token'] = client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token'] = client.get('/api/platform/bootstrap').json()['token']
         report = client.get('/api/practice/analysis/reports/' + report_id).json()['report']
         assert report['snapshot']['stats']['attempts'] == 1
         assert len(client.get('/api/practice/analysis').json()['reports']) == 1
@@ -237,7 +237,7 @@ def test_active_job_guard_and_changed_idempotency_request(tmp_path):
     provider = ControlledProvider()
     app = create_app(Config(data_dir=tmp_path / 'data', api_key='controlled'), provider=provider, start_jobs=False)
     with TestClient(app, base_url='http://127.0.0.1') as client:
-        client.headers['X-Xueya-Token'] = client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token'] = client.get('/api/platform/bootstrap').json()['token']
         seed(client)
         body = {'idempotencyKey': 'pending-key'}
         job = client.post('/api/practice/analysis', json=body).json()['job']

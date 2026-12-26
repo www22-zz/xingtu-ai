@@ -7,12 +7,12 @@ from types import SimpleNamespace
 import pytest
 
 from backend.agent.answer_policy import finalize_answer
-from backend.xueya.agent import Agent, build_messages
-from backend.xueya.config import Config
-from backend.xueya.evidence_review import EvidenceReviewer
-from backend.xueya.rag_search import definition_subject, lexical, preserve_definitions, compress
-from backend.xueya.rag_service import RagService
-from backend.xueya.fast_qa import ordinary_question
+from backend.xingtu.agent import Agent, build_messages
+from backend.xingtu.config import Config
+from backend.xingtu.evidence_review import EvidenceReviewer
+from backend.xingtu.rag_search import definition_subject, lexical, preserve_definitions, compress
+from backend.xingtu.rag_service import RagService
+from backend.xingtu.fast_qa import ordinary_question
 from backend.agent.evidence import quote_spans, validate_claims, citation_aliases
 from backend.agent.tool_adapter import ReadOnlyTools
 from scripts.eval_stack_queue import chapter_sources, coverage
@@ -73,7 +73,7 @@ def test_corrected_queue_code_keeps_its_empty_check_and_body_in_one_chunk():
 
 
 async def test_planning_uses_the_same_remote_material_timeout(platform, monkeypatch):
-    from backend.xueya.learning_integration import stream_readonly_agent
+    from backend.xingtu.learning_integration import stream_readonly_agent
     captured = {}
     class Reached(Exception):
         pass
@@ -82,7 +82,7 @@ async def test_planning_uses_the_same_remote_material_timeout(platform, monkeypa
         captured.update(kwargs)
         raise Reached
         yield
-    monkeypatch.setattr('backend.xueya.mcp_core.open_session', session)
+    monkeypatch.setattr('backend.xingtu.mcp_core.open_session', session)
     agent = Agent(SimpleNamespace(config=Config(tool_timeout=.01)), platform)
     agent.rag = SimpleNamespace(embedding=SimpleNamespace(settings=SimpleNamespace(timeout=45)))
     stream = stream_readonly_agent(agent, {'question': '解释判空代码', 'mode': 'ask'}, {'library': []}, platform.scope(), True)
@@ -107,7 +107,7 @@ def test_simple_separate_positions_question_does_not_require_a_planner():
     ('请出一道关于栈的题', 'quiz'), ('生成队列练习题', 'quiz'), ('帮我出个题', 'quiz'),
 ])
 def test_question_about_a_problem_is_not_an_exercise_request(question, expected):
-    from backend.xueya.learning import route_task
+    from backend.xingtu.learning import route_task
     from backend.agent.tasks import route_task as domain_route
     assert route_task(question) == domain_route(question) == expected
 

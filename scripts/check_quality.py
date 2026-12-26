@@ -13,10 +13,10 @@ import subprocess
 import tempfile
 import time
 
-from backend.xueya.platform import Platform
-from backend.xueya.rag_eval import finish
-from backend.xueya.rag_search import lexical, compress, rewrite_query, conflicts
-from backend.xueya.rag_service import RagService
+from backend.xingtu.platform import Platform
+from backend.xingtu.rag_eval import finish
+from backend.xingtu.rag_search import lexical, compress, rewrite_query, conflicts
+from backend.xingtu.rag_service import RagService
 from scripts.build_quality_materials import ROOT, build
 
 
@@ -55,7 +55,7 @@ async def evaluate(dataset, output, split='test', budget=2000, repeats=3):
     cases = [c for c in value['cases'] if split == 'all' or c['split'] == split]
     assert cases, 'No cases selected'
     results = {'fixed-lexical': [], 'structured-lexical': []}
-    with tempfile.TemporaryDirectory(prefix='xueya-f-eval-') as folder:
+    with tempfile.TemporaryDirectory(prefix='xingtu-f-eval-') as folder:
         p = Platform(Path(folder)); rag = RagService(p)
         try:
             scope, ids, canonical, baseline = p.scope(), {}, {}, []

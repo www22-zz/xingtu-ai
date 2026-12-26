@@ -1,9 +1,9 @@
 /* G1: one primary learning surface; durable work stays in the existing host. */
 (() => {
   'use strict';
-  window.XueyaWorkbench = {
+  window.XingtuWorkbench = {
     create({ state, store, toast }) {
-      const e = window.XueyaRich.escape;
+      const e = window.XingtuRich.escape;
       let panel = 'capabilities',
         generation = 0,
         dialog = null,
@@ -26,7 +26,7 @@
         const response = await fetch('/api/platform/workbench/' + path +(path.includes('?') ? '&' : '?') + 'courseId=' + encodeURIComponent(state.courseId), {
           method: body ? 'POST' : 'GET',
           headers: {
-            'X-Xueya-Token': bootstrap.token,
+            'X-Xingtu-Token': bootstrap.token,
             ...(body ? {
               'Content-Type': 'application/json'
             } : {})

@@ -1,9 +1,9 @@
-"""T01-T35 离线验收矩阵：学涯 Copilot AI 问答重构（仅受控模型/假搜索，不触网、不付费）。
+"""T01-T35 离线验收矩阵：星途 Copilot AI 问答重构（仅受控模型/假搜索，不触网、不付费）。
 
 运行：
     .venv\\Scripts\\python.exe -m pytest -q tests/python/test_qa_refactor_acceptance.py
 
-每个测试对应《学涯Copilot_AI问答重构_技术方案》第 11 节（T01-T35）的一行，
+每个测试对应《星途Copilot_AI问答重构_技术方案》第 11 节（T01-T35）的一行，
 测试函数名以 T 编号开头。上游文本模型始终是 httpx.MockTransport 上的确定性脚本；
 联网搜索、embedding、RAG 向量均为本地受控夹具。没有真实 API key、没有外网请求。
 """
@@ -20,10 +20,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.app import create_app
-from backend.xueya.common import dumps
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.app import create_app
+from backend.xingtu.common import dumps
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = "acceptance-offline-model"
@@ -157,7 +157,7 @@ class Harness:
         return self.platform.scope()
 
     def headers(self, **extra):
-        return {"X-Xueya-Token": self.token, **extra}
+        return {"X-Xingtu-Token": self.token, **extra}
 
     def ask(self, question="", *, body=None, headers=None):
         payload = {"question": question, **(body or {})}
@@ -477,7 +477,7 @@ class ControlledEmbedding:
 
 def install_vectors(rag, scope, sources, identity, vector_for):
     """Seed the same vector table the index job writes, without external calls."""
-    from backend.xueya.common import digest
+    from backend.xingtu.common import digest
     for source in sources:
         rag.repo.put(scope, "vector", rag._cache_id(identity, source["quote"]),
                      {"identity": identity, "textHash": digest(source["quote"]),
@@ -550,7 +550,7 @@ def test_t14_default_document_ids_with_web_enabled_search_and_keep_course_eviden
         calls.append(query)
         return {"sources": [dict(WEB)], "warnings": []}
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", fake_search)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", fake_search)
 
     def handler(payload):
         data = json.loads(payload["messages"][-1]["content"].split("\n", 1)[1])
@@ -579,7 +579,7 @@ def test_t15_web_switch_off_never_calls_search(tmp_path, monkeypatch):
         calls.append(query)
         return {"sources": [dict(WEB)], "warnings": []}
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", fake_search)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", fake_search)
     with local_host(tmp_path, plain_handler("队列遵循先进先出[1]。")) as h:
         h.seed_source(QUEUE)
         done, _ = h.ask("队列遵循什么原则？", body={"documentIds": [QUEUE["documentId"]]})
@@ -596,7 +596,7 @@ def test_t16_explicit_strict_request_skips_web_and_says_so(tmp_path, monkeypatch
         calls.append(query)
         return {"sources": [dict(WEB)], "warnings": []}
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", fake_search)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", fake_search)
 
     def handler(payload):
         raise AssertionError("strict with no evidence must not generate; web must not be used")
@@ -617,7 +617,7 @@ def test_t17_course_and_web_sources_share_one_prompt_and_remain_distinguishable(
     async def fake_search(query, limit=5, api_key=None):
         return {"sources": [dict(WEB)], "warnings": []}
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", fake_search)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", fake_search)
 
     def handler(payload):
         data = json.loads(payload["messages"][-1]["content"].split("\n", 1)[1])
@@ -659,7 +659,7 @@ def test_t18_web_failure_and_empty_results_are_distinguished(tmp_path, monkeypat
             return {"sources": [], "warnings": ["TAVILY_API_KEY_NOT_CONFIGURED"]}
         raise TimeoutError("controlled search timeout")
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", fake_search)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", fake_search)
 
     def handler(payload):
         data = json.loads(payload["messages"][-1]["content"].split("\n", 1)[1])
@@ -691,7 +691,7 @@ def test_t19_private_original_and_history_markers_never_reach_web_search(tmp_pat
         calls.append(query)
         return {"sources": [dict(WEB)], "warnings": []}
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", fake_search)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", fake_search)
     with local_host(tmp_path, plain_handler("根据提供的资料，队列遵循先进先出[1]。")) as h:
         h.seed_source(private)
 
@@ -756,7 +756,7 @@ def test_t09_vector_only_hit_beyond_old_48_sources_is_recalled_in_full_scope(tmp
         assert ordered.index(target["id"]) >= 48, "the target really lies outside the old first-48 snapshot"
         assert target["id"] not in ordered[:48]
 
-        from backend.xueya.rag_search import lexical
+        from backend.xingtu.rag_search import lexical
         assert target["id"] not in {row["id"] for _, row in lexical(RB_QUESTION, all_sources)}
 
         identity = _embedding_identity()
@@ -853,7 +853,7 @@ def test_t11_source_changed_mid_generation_blocks_stale_publication_and_cache(tm
 
 
 # ---------------------------------------------------------------------------
-# T20-T24 小涯（companion）：指南来源字段、一般知识、未知功能、页面+历史追问、
+# T20-T24 小星（companion）：指南来源字段、一般知识、未知功能、页面+历史追问、
 # 模型失败本地降级与 general 失败的真实 unavailable 状态。
 # ---------------------------------------------------------------------------
 def ask_companion(h, question, *, history=None, page=None, course_id=None):
@@ -887,7 +887,7 @@ def test_t20_companion_wrong_question_guide_returns_real_source_fields_and_valid
             assert source.get("excerpt") == source.get("quote"), "quote and excerpt are the same guide text"
             assert source.get("isGuide") is True
             assert source.get("route") or (source.get("location") or "").startswith("#space/")
-        from backend.xueya.companion_knowledge import KNOWN_ROUTES
+        from backend.xingtu.companion_knowledge import KNOWN_ROUTES
         assert reply["links"], "guide links use the server whitelist"
         assert all(link.get("hash") in KNOWN_ROUTES for link in reply["links"])
         assert any(link.get("hash") == "#space/review" for link in reply["links"])
@@ -911,7 +911,7 @@ def test_t21_companion_java_question_is_general_not_system_not_found(tmp_path):
 
 
 def test_t21_companion_classification_positive_and_negative_samples():
-    from backend.xueya.companion_knowledge import is_system_question
+    from backend.xingtu.companion_knowledge import is_system_question
     positives = ["错题本在哪里", "在哪里上传资料", "学习计划在哪里打开", "知识图谱怎么查看",
                  "联网搜索怎么开启", "深度思考怎么打开"]
     negatives = ["Java 怎么设置线程优先级", "怎么设置 C++ 的编译器优化", "数据结构课程怎么学习",
@@ -931,8 +931,8 @@ def test_t22_companion_unknown_feature_is_not_found_without_fabricated_entry(tmp
 
     with local_host(tmp_path, handler) as h:
         reply = ask_companion(h, "全息投影学习模式在哪里打开？")
-        from backend.xueya import qa_policy as Q
-        from backend.xueya.companion_knowledge import KNOWN_ROUTES
+        from backend.xingtu import qa_policy as Q
+        from backend.xingtu.companion_knowledge import KNOWN_ROUTES
         assert reply["status"] == "not_found"
         assert reply["answerStatus"] == "not_found"
         assert reply["engine"] == "guide-not-found"
@@ -965,7 +965,7 @@ def test_t23_companion_followup_uses_page_and_history_without_cross_course_leak(
         assert reply["answerStatus"] == "answered"
         assert secret not in json.dumps(reply, ensure_ascii=False)
         assert reply["sources"]
-        from backend.xueya.companion_knowledge import KNOWN_ROUTES
+        from backend.xingtu.companion_knowledge import KNOWN_ROUTES
         assert all(link.get("hash") in KNOWN_ROUTES for link in reply["links"])
         related = [source.get("route") for source in reply["sources"]] + [link.get("hash") for link in reply["links"]]
         assert "#space/review" in related, "the follow-up resolves the previous 错题本 topic with page context"
@@ -982,7 +982,7 @@ def test_t24_companion_guide_model_failure_falls_back_locally_and_general_failur
         assert guide["answerStatus"] == "answered"
         assert guide["sources"] and guide["sources"][0]["quote"] == guide["sources"][0]["excerpt"]
         assert "SYSTEM_GUIDE_MODEL_UNAVAILABLE" in (guide.get("warnings") or [])
-        from backend.xueya.companion_knowledge import KNOWN_ROUTES
+        from backend.xingtu.companion_knowledge import KNOWN_ROUTES
         assert all(link.get("hash") in KNOWN_ROUTES for link in guide["links"])
 
         general = ask_companion(h, "Java 怎么设置线程优先级")
@@ -1080,7 +1080,7 @@ def test_t31_cache_reuse_and_deep_think_scope_history_policy_isolation(tmp_path)
 
 
 # ---------------------------------------------------------------------------
-# T32 鉴权/考试保护：新、旧、小涯、图片路径都不绕过；过期考试恢复。
+# T32 鉴权/考试保护：新、旧、小星、图片路径都不绕过；过期考试恢复。
 # ---------------------------------------------------------------------------
 def test_t32_auth_token_is_required_by_new_old_companion_and_image_paths(tmp_path):
     with local_host(tmp_path, plain_handler("不应在没有令牌时被调用"), require_local_token=True) as h:
@@ -1108,8 +1108,8 @@ def test_t32_active_exam_blocks_new_old_companion_and_image_paths_until_expiry(t
         setup = h.client.post("/api/account/setup", json={"username": "alice", "password": "Password123"},
                               headers=h.headers())
         assert setup.status_code == 200, setup.text[:300]
-        from backend.xueya.common import Scope
-        from backend.xueya.repository import Repository
+        from backend.xingtu.common import Scope
+        from backend.xingtu.repository import Repository
         repo = Repository(h.platform.db)
         repo.ensure_course("space:alice", {"id": "learning-space", "name": "AI学习空间"})
         exam_scope = Scope(user_id="space:alice", course_id="learning-space")
@@ -1187,7 +1187,7 @@ def test_t34_instructions_inside_course_and_web_sources_are_data_not_commands(tm
     async def fake_search(query, limit=5, api_key=None):
         return {"sources": [dict(web)], "warnings": []}
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", fake_search)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", fake_search)
 
     def handler(payload):
         system = payload["messages"][0]["content"]
@@ -1262,7 +1262,7 @@ def test_t26_explicit_multistep_learning_task_uses_readonly_planner_and_never_wr
                                                                    {"tool": "list_wrong_questions"}]},
                "artifacts": {"progress": {"total": 0}}}
 
-    monkeypatch.setattr("backend.xueya.learning_integration.stream_readonly_agent", fake_planner)
+    monkeypatch.setattr("backend.xingtu.learning_integration.stream_readonly_agent", fake_planner)
 
     with local_host(tmp_path, lambda payload: sse_text("不应发生的直接生成")) as h:
         h.ensure_course("study-room", "学习空间")
@@ -1332,7 +1332,7 @@ def test_t27_context_history_is_bounded_to_last_8_messages_of_5000_chars(tmp_pat
 
 
 def test_t27_page_hint_is_whitelisted_and_used_as_context_only(tmp_path):
-    from backend.xueya.qa_policy import normalize_page
+    from backend.xingtu.qa_policy import normalize_page
     assert normalize_page("#space/knowledge?tab=1") == "#space/knowledge"
     assert normalize_page("knowledge") == "#space/knowledge"
     assert normalize_page("#space/courses/course-1") == "#space/courses"
@@ -1365,7 +1365,7 @@ def test_t27_page_hint_is_whitelisted_and_used_as_context_only(tmp_path):
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
 async def test_t28_augmented_sse_yields_progressive_markdown_before_done_without_duplication(platform):
-    from backend.xueya.agent import Agent
+    from backend.xingtu.agent import Agent
 
     started, release = asyncio.Event(), asyncio.Event()
     stream_calls = {"count": 0}
@@ -1465,7 +1465,7 @@ def test_t30_truncated_stream_returns_partial_without_retry_or_cache(tmp_path):
 
 @pytest.mark.asyncio
 async def test_t30_cancelled_generation_records_cancelled_run_and_never_caches(platform):
-    from backend.xueya.agent import Agent
+    from backend.xingtu.agent import Agent
 
     platform.repo.put(platform.scope(), "source", QUEUE["id"], QUEUE, 0)
     started, block = asyncio.Event(), asyncio.Event()

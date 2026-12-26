@@ -7,9 +7,9 @@ from uuid import uuid4
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
 
 
 def seed(client, course="course-default", sid="original", text="光合作用发生在叶绿体。"):
@@ -119,7 +119,7 @@ def test_template_configuration_drift_is_not_sent(tmp_path):
     from dataclasses import replace
     app = create_app(Config(data_dir=tmp_path/'drift'), start_jobs=False)
     with TestClient(app, base_url='http://127.0.0.1') as c:
-        c.platform, c.platform_headers = app.state.platform, {'X-Xueya-Token': c.get('/api/platform/bootstrap').json()['token']}
+        c.platform, c.platform_headers = app.state.platform, {'X-Xingtu-Token': c.get('/api/platform/bootstrap').json()['token']}
         seed(c)
         run = run_template(c)[0]
         app.state.config = replace(app.state.config, api_key='controlled-config-change')
@@ -145,7 +145,7 @@ def test_controlled_model_quality_and_paid_unknown_are_separate(tmp_path, invali
     config = Config(data_dir=tmp_path/"controlled", api_key="controlled-only")
     app = create_app(config, provider=DeepSeekProvider(config, transport=httpx.MockTransport(upstream)))
     with TestClient(app, base_url="http://127.0.0.1") as c:
-        c.platform, c.platform_headers = app.state.platform, {"X-Xueya-Token": c.get("/api/platform/bootstrap").json()["token"]}
+        c.platform, c.platform_headers = app.state.platform, {"X-Xingtu-Token": c.get("/api/platform/bootstrap").json()["token"]}
         seed(c)
         assert call(c, "run", {"templateId": "builtin-guide", "operationId": "denied"}).status_code == 400
         run = run_template(c, allowApi=True)[0]

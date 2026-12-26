@@ -1,9 +1,9 @@
 """The one-time practice cleanup deletes the old learning data and nothing else (PRD 14)."""
 import json
-from backend.xueya.common import dumps, utc_now
-from backend.xueya.database import Database
-from backend.xueya.repository import Repository
-from backend.xueya.practice_cleanup import MARKER, cleanup
+from backend.xingtu.common import dumps, utc_now
+from backend.xingtu.database import Database
+from backend.xingtu.repository import Repository
+from backend.xingtu.practice_cleanup import MARKER, cleanup
 
 
 def seed(db, repo):
@@ -81,8 +81,8 @@ def test_cleanup_is_one_time_only(tmp_path):
 
 
 def test_supplemental_purge_removes_retired_revisions_but_keeps_new_bank_and_chat(tmp_path):
-    from backend.xueya.practice_cleanup import purge_retired_learning
-    from backend.xueya.common import Scope
+    from backend.xingtu.practice_cleanup import purge_retired_learning
+    from backend.xingtu.common import Scope
     db = Database(tmp_path / 'workspace.sqlite')
     try:
         repo = Repository(db)
@@ -103,7 +103,7 @@ def test_supplemental_purge_removes_retired_revisions_but_keeps_new_bank_and_cha
 
 
 def test_residue_cleanup_removes_jobs_checkpoints_and_raw_backups_only(tmp_path):
-    from backend.xueya.practice_cleanup import purge_retired_residue
+    from backend.xingtu.practice_cleanup import purge_retired_residue
     db = Database(tmp_path / 'residue.sqlite')
     try:
         repo = Repository(db)
@@ -112,7 +112,7 @@ def test_residue_cleanup_removes_jobs_checkpoints_and_raw_backups_only(tmp_path)
                 'messages': [{'role': 'user', 'text': 'keep conversation'}],
                 'cards': [{'text': 'REMOVE_NOTE'}], 'bank': [{'id': 'REMOVE_QUESTION'}]}
         envelope = {'workspace': {'version': 3, 'courses': [{'data': keep}]},
-                    'raw': {'xueya-copilot-state-v1': dumps(keep)}}
+                    'raw': {'xingtu-copilot-state-v1': dumps(keep)}}
         db.execute('INSERT INTO imports VALUES(?,?,?,?,?)', (user, 'old', dumps(envelope), 1, utc_now()))
         for name, kind in [('retired', 'learning-chapter'), ('keep-parse', 'parse-document')]:
             db.execute('INSERT INTO jobs(id,user_id,course_id,type,input,resource,status,max_attempts,idempotency_key,available_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',

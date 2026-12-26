@@ -42,7 +42,7 @@
   }
   let instance;
   function create({ask, getCourseId = () => 'course-default', getBusy = () => false, navigate = hash => { location.hash = hash; }, openSource = () => {}} = {}) {
-    const key = (window.XueyaDataKey || (k => k))('study-companion-v1');
+    const key = (window.XingtuDataKey || (k => k))('study-companion-v1');
     let preferences = {}, course = String(getCourseId()), messages = [], busy = false, controller, timer, speechTimer, destroyed = false;
     let blinkTimer, blinkEndTimer, typingTimer, sleepTimer, hoverTimer, eyeFrame = null, pointerTarget = null;
     let todayPlan = null, todayStage = null, todayDate = '', tab = 'chat', opened = false, lastDrag = false, messageSeq = 0;
@@ -50,7 +50,7 @@
     let paintScheduled = false, paintFrame = null, paintRow = null, paintArticle = null, paintArticleId = '';
     const newMessageId = () => typeof globalThis.crypto?.randomUUID === 'function' ? globalThis.crypto.randomUUID() : 'companion-' + (++messageSeq) + '-' + Date.now().toString(36);
     const ensureMessageId = row => { if (!row || typeof row !== 'object') return null; if (!row.id) row.id = newMessageId(); return row.id; };
-    try { const saved = JSON.parse((window.XueyaWorkspaceStorage||localStorage).getItem(key) || '{}'); preferences = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}; } catch {}
+    try { const saved = JSON.parse((window.XingtuWorkspaceStorage||localStorage).getItem(key) || '{}'); preferences = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}; } catch {}
     const root = document.createElement('aside');
     root.className = 'study-companion'; root.dataset.state = 'idle'; root.setAttribute('aria-label', '小星学习伙伴');
     root.innerHTML = `<div class="companion-dock" data-companion-dock>
@@ -106,7 +106,7 @@
     <section class="companion-panel" data-companion-panel role="dialog" aria-modal="false" aria-labelledby="companionTitle" hidden>
       <header class="companion-header"><div><span class="companion-status-dot"></span><strong id="companionTitle">小星</strong><small data-companion-status>你的学习伙伴</small></div><button type="button" data-companion-close aria-label="收起小星对话">×</button></header>
       <nav class="companion-tabs" data-companion-tabs aria-label="学习伙伴功能">
-        <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs><filter id="xueya-companion-gooey" x="-25%" y="-60%" width="150%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="4.2" result="blur"></feGaussianBlur><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix><feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite></filter></defs></svg>
+        <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs><filter id="xingtu-companion-gooey" x="-25%" y="-60%" width="150%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="4.2" result="blur"></feGaussianBlur><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"></feColorMatrix><feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite></filter></defs></svg>
         <span class="companion-tabs-gooey" aria-hidden="true"><span class="gooey-blob is-lead"></span><span class="gooey-blob is-trail"></span></span>
         <button type="button" data-companion-tab="chat" aria-pressed="true">聊一聊</button><button type="button" data-companion-tab="today" aria-pressed="false">今日学习</button>
       </nav>
@@ -128,7 +128,7 @@
     const list = find('[data-companion-messages]'), scrollLatest = find('[data-companion-scroll-bottom]');
     root.addEventListener('click', event => event.stopPropagation());
     function updateScrollButton() { if (scrollLatest && scroll) scrollLatest.hidden = !scroll.getState().canJumpToLatest; }
-    const scroll = window.XueyaChatScroll?.create({
+    const scroll = window.XingtuChatScroll?.create({
       getContainer: () => find('[data-companion-messages]'),
       itemSelector: '[data-message-id]',
       topOffset: 8,
@@ -136,9 +136,9 @@
     }) || null;
     if (scrollLatest) scrollLatest.onclick = () => { scroll?.jumpToLatest(); updateScrollButton(); };
     function historyKey() { return key + ':chat:' + course; }
-    function loadMessages() { try { const rows = JSON.parse((window.XueyaWorkspaceStorage||localStorage).getItem(historyKey()) || '[]'); messages = Array.isArray(rows) ? rows.filter(row => row && ['user','assistant'].includes(row.role) && typeof row.text === 'string').map(row => { const value = {...row, sources:Array.isArray(row.sources) ? row.sources : [], links:safeCompanionLinks(row.links)}; ensureMessageId(value); return value; }) : []; } catch { messages = []; } }
-    function saveMessages() { try { (window.XueyaWorkspaceStorage||localStorage).setItem(historyKey(), JSON.stringify(messages.filter(row => !row.pending))); } catch { say('本机空间不足，本次对话暂未保存。'); } }
-    function savePreferences() { try { (window.XueyaWorkspaceStorage||localStorage).setItem(key, JSON.stringify(preferences)); } catch {} }
+    function loadMessages() { try { const rows = JSON.parse((window.XingtuWorkspaceStorage||localStorage).getItem(historyKey()) || '[]'); messages = Array.isArray(rows) ? rows.filter(row => row && ['user','assistant'].includes(row.role) && typeof row.text === 'string').map(row => { const value = {...row, sources:Array.isArray(row.sources) ? row.sources : [], links:safeCompanionLinks(row.links)}; ensureMessageId(value); return value; }) : []; } catch { messages = []; } }
+    function saveMessages() { try { (window.XingtuWorkspaceStorage||localStorage).setItem(historyKey(), JSON.stringify(messages.filter(row => !row.pending))); } catch { say('本机空间不足，本次对话暂未保存。'); } }
+    function savePreferences() { try { (window.XingtuWorkspaceStorage||localStorage).setItem(key, JSON.stringify(preferences)); } catch {} }
     function setState(value) {
       clearTimeout(timer);
       root.dataset.state = value;
@@ -363,8 +363,8 @@
     }
     function companionBody(row) {
       const displayText = row.role === 'assistant' && row.text ? humanizeCompanionText(row.text) : row.text;
-      if (row.role === 'assistant' && displayText && globalThis.XueyaRich && typeof globalThis.XueyaRich.render === 'function') {
-        try { return `<div class="companion-rich rich-content">${globalThis.XueyaRich.render(displayText, {allowedUrls: []})}</div>`; } catch { /* fall back to escaped text */ }
+      if (row.role === 'assistant' && displayText && globalThis.XingtuRich && typeof globalThis.XingtuRich.render === 'function') {
+        try { return `<div class="companion-rich rich-content">${globalThis.XingtuRich.render(displayText, {allowedUrls: []})}</div>`; } catch { /* fall back to escaped text */ }
       }
       return `<div class="companion-plain">${escape(displayText || '正在想一想…')}</div>`;
     }
@@ -517,7 +517,7 @@
 
       let last = null;
       try {
-        const lastKey = (window.XueyaDataKey || (k => k))('course-center-last');
+        const lastKey = (window.XingtuDataKey || (k => k))('course-center-last');
         const raw = JSON.parse(localStorage.getItem(lastKey) || 'null');
         if (raw && raw.course) last = raw;
       } catch {}
@@ -525,9 +525,9 @@
       let weakTop = [];
       let wrongCount = 0;
       let apiFailed = false;
-      if (window.XueyaPlatform && window.XueyaPlatform.available) {
+      if (window.XingtuPlatform && window.XingtuPlatform.available) {
         try {
-          const response = await window.XueyaPlatform.spaceFetch('/api/learning/space/catalog/learning-loop/review?overview=1');
+          const response = await window.XingtuPlatform.spaceFetch('/api/learning/space/catalog/learning-loop/review?overview=1');
           const review = await response.json();
           if (destroyed) return;
           if (!response.ok || !review || review.ok !== true) throw Error('READ_FAILED');
@@ -690,5 +690,5 @@
     placeDock(); schedulePlacement(); loadMessages(); drawMessages(); controls(); scheduleBlink(); scheduleSleep();
     return {sync, destroy() { destroyed = true; cancelStreamingPaint(); controller?.abort(); clearTimeout(timer); clearTimeout(speechTimer); clearTimeout(blinkTimer); clearTimeout(blinkEndTimer); clearTimeout(typingTimer); clearTimeout(sleepTimer); clearTimeout(hoverTimer); clearTimeout(tabGooeyTimer); if(eyeFrame!==null)cancelAnimationFrame(eyeFrame); scroll?.destroy(); if(placeFrame!==null)cancelAnimationFrame(placeFrame); composerObserver?.disconnect(); window.removeEventListener('resize', schedulePlacement); window.removeEventListener('scroll', schedulePlacement, true); window.removeEventListener('pointermove', moveDrag); window.removeEventListener('pointerup', endDrag); window.removeEventListener('pointercancel', endDrag); window.removeEventListener('pointermove', moveRestore); window.removeEventListener('pointerup', endRestore); window.removeEventListener('pointercancel', endRestore); document.removeEventListener?.('visibilitychange', onVisibility); robot.removeEventListener?.('pointerenter', triggerHoverJump); robot.removeEventListener?.('focus', triggerHoverJump); root.remove(); }};
   }
-  window.XueyaStudyCompanion = {mount(options) { instance?.destroy(); instance = create(options); return instance; }, sync() { instance?.sync(); }, destroy() { instance?.destroy(); instance = null; }};
+  window.XingtuStudyCompanion = {mount(options) { instance?.destroy(); instance = create(options); return instance; }, sync() { instance?.sync(); }, destroy() { instance?.destroy(); instance = null; }};
 })();

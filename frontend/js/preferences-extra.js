@@ -7,7 +7,7 @@
   const tabs = dialog.querySelector(".settings-layout > nav");
   const content = dialog.querySelector(".settings-content");
   if (!tabs || !content) return;
-  const STORAGE_READER = "xueya-reader-defaults";
+  const STORAGE_READER = "xingtu-reader-defaults";
   const READER_DEFAULTS = { font: 16, line: 1.8, measure: 37, spacing: 0 };
   const READER_LIMITS = { font: [14, 22, 0], line: [1.5, 2.2, 1], measure: [30, 40, 0], spacing: [-0.02, 0.1, 2] };
   let reader = Object.assign({}, READER_DEFAULTS);
@@ -16,6 +16,7 @@
     ["general", "外观"],
     ["reading", "阅读"],
     ["interaction", "交互"],
+    ["models", "模型配置"],
     ["account", "账号"],
     ["services", "服务"],
   ].map(([key, label]) => {
@@ -48,7 +49,7 @@
     try { return JSON.parse(localStorage.getItem(key) || "null") || null; } catch (error) { return null; }
   }
   function readerScopedKey() {
-    try { return window.XueyaDataKey ? window.XueyaDataKey("course-reader-settings") : "course-reader-settings"; } catch (error) { return "course-reader-settings"; }
+    try { return window.XingtuDataKey ? window.XingtuDataKey("course-reader-settings") : "course-reader-settings"; } catch (error) { return "course-reader-settings"; }
   }
   function writeJson(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) { /* optional persistence */ }
@@ -121,11 +122,12 @@
       '</div>' +
       '<p class="pref-note">点击反馈只在学习空间和书本页出现，首页不会被打扰。偏好保存在这台设备上。</p>' +
     '</section>';
+  const modelsHtml = '<section data-settings-panel="models" hidden><div id="modelSettingsPanel"></div></section>';
   const generalPanel = content.querySelector('[data-settings-panel="general"]');
-  if (generalPanel) generalPanel.insertAdjacentHTML("afterend", readingHtml + interactionHtml);
-  else content.insertAdjacentHTML("afterbegin", readingHtml + interactionHtml);
+  if (generalPanel) generalPanel.insertAdjacentHTML("afterend", readingHtml + interactionHtml + modelsHtml);
+  else content.insertAdjacentHTML("afterbegin", readingHtml + interactionHtml + modelsHtml);
   function isAuthenticated() {
-    try { return !!(window.XueyaAccount && typeof window.XueyaAccount.isAuthenticated === "function" && window.XueyaAccount.isAuthenticated()); } catch (error) { return false; }
+    try { return !!(window.XingtuAccount && typeof window.XingtuAccount.isAuthenticated === "function" && window.XingtuAccount.isAuthenticated()); } catch (error) { return false; }
   }
   function syncAccountTabs() {
     const visible = isAuthenticated();
@@ -138,6 +140,9 @@
     const name = target.getAttribute("data-settings-tab");
     dialog.querySelectorAll("[data-settings-panel]").forEach((panel) => { panel.hidden = panel.getAttribute("data-settings-panel") !== name; });
     tabs.querySelectorAll("[data-settings-tab]").forEach((tab) => { if (tab === target) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current"); });
+    if (name === "models" && window.XingtuModels && typeof window.XingtuModels.mountPanel === "function") {
+      void window.XingtuModels.mountPanel();
+    }
   }
   function paintReader() {
     const previewText = dialog.querySelector("[data-reader-preview-text]");
@@ -158,7 +163,7 @@
     });
   }
   function syncComfort() {
-    const motion = window.XueyaMotionPrefs;
+    const motion = window.XingtuMotionPrefs;
     const choice = motion ? motion.getChoice() : "full";
     const system = motion ? motion.systemReduced() === true : false;
     const effective = motion ? motion.isReduced() === true : false;
@@ -170,7 +175,7 @@
     const systemNote = dialog.querySelector("[data-motion-system]");
     if (systemNote) systemNote.hidden = !system;
     const clickSwitch = dialog.querySelector("[data-clickfx-switch]");
-    const clickEnabled = !!(window.XueyaClickFx && window.XueyaClickFx.userEnabled !== false);
+    const clickEnabled = !!(window.XingtuClickFx && window.XingtuClickFx.userEnabled !== false);
     if (clickSwitch) {
       clickSwitch.setAttribute("aria-checked", clickEnabled ? "true" : "false");
       clickSwitch.disabled = effective;
@@ -187,9 +192,9 @@
     if (active && active.hidden) activateTab("general");
   }
   function refreshAccount() {
-    if (window.XueyaAccount && typeof window.XueyaAccount.refresh === "function") {
+    if (window.XingtuAccount && typeof window.XingtuAccount.refresh === "function") {
       try {
-        const pending = window.XueyaAccount.refresh();
+        const pending = window.XingtuAccount.refresh();
         if (pending && typeof pending.catch === "function") pending.catch(function () {});
       } catch (error) { /* account refresh is best effort */ }
     }
@@ -203,10 +208,11 @@
     if (!dialog.open) dialog.showModal();
     activateTab(key);
     refreshContents();
-    if (window.XueyaThemes && typeof window.XueyaThemes.sync === "function") window.XueyaThemes.sync();
+    if (window.XingtuThemes && typeof window.XingtuThemes.sync === "function") window.XingtuThemes.sync();
   }
   dialog.addEventListener("click", (event) => {
     if (event.target.closest('[data-settings-tab="account"]')) refreshAccount();
+    if (event.target.closest('[data-settings-tab="models"]')) window.XingtuModels?.mountPanel?.();
     const readerButton = event.target.closest("[data-reader-pref]");
     if (readerButton) {
       const key = readerButton.getAttribute("data-reader-pref");
@@ -215,21 +221,21 @@
         const next = saveReader(Object.assign({}, reader, { [key]: value }));
         reader = next;
         paintReader();
-        try { window.dispatchEvent(new CustomEvent("xueya:reader-settings", { detail: next })); } catch (error) { /* ignore */ }
+        try { window.dispatchEvent(new CustomEvent("xingtu:reader-settings", { detail: next })); } catch (error) { /* ignore */ }
       }
       return;
     }
     const clickSwitch = event.target.closest("[data-clickfx-switch]");
     if (clickSwitch && !clickSwitch.disabled) {
       const nextEnabled = clickSwitch.getAttribute("aria-checked") !== "true";
-      if (window.XueyaClickFx && typeof window.XueyaClickFx.setEnabled === "function") window.XueyaClickFx.setEnabled(nextEnabled);
+      if (window.XingtuClickFx && typeof window.XingtuClickFx.setEnabled === "function") window.XingtuClickFx.setEnabled(nextEnabled);
       syncComfort();
       return;
     }
     const motionSwitch = event.target.closest("[data-motion-switch]");
     if (motionSwitch && !motionSwitch.disabled) {
-      const nextChoice = window.XueyaMotionPrefs && window.XueyaMotionPrefs.getChoice() === "reduce" ? "full" : "reduce";
-      if (window.XueyaMotionPrefs) window.XueyaMotionPrefs.setChoice(nextChoice);
+      const nextChoice = window.XingtuMotionPrefs && window.XingtuMotionPrefs.getChoice() === "reduce" ? "full" : "reduce";
+      if (window.XingtuMotionPrefs) window.XingtuMotionPrefs.setChoice(nextChoice);
       syncComfort();
     }
   });
@@ -237,14 +243,14 @@
     if (!dialog.open) return;
     refreshAccount();
     refreshContents();
-    if (window.XueyaThemes && typeof window.XueyaThemes.sync === "function") window.XueyaThemes.sync();
+    if (window.XingtuThemes && typeof window.XingtuThemes.sync === "function") window.XingtuThemes.sync();
   });
-  window.addEventListener("xueya:accountstatus", () => {
+  window.addEventListener("xingtu:accountstatus", () => {
     syncAccountTabs();
     const active = tabs.querySelector('[data-settings-tab][aria-current="page"]');
     if (active && active.hidden) activateTab("general");
   });
-  window.addEventListener("xueya:motionchange", () => { syncComfort(); });
+  window.addEventListener("xingtu:motionchange", () => { syncComfort(); });
   document.addEventListener("click", (event) => {
     const opener = event.target && event.target.closest ? event.target.closest("[data-open-settings], [data-open-appearance]") : null;
     if (!opener) return;
@@ -261,8 +267,8 @@
     event.preventDefault();
     open("general");
   });
-  const api = window.XueyaPreferences || {};
+  const api = window.XingtuPreferences || {};
   api.open = open;
   api.refresh = refreshContents;
-  window.XueyaPreferences = api;
+  window.XingtuPreferences = api;
 })();

@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from backend.xueya.graph_node_details import attach_details
-from backend.xueya.markdown_outline import markdown_outline
-from backend.xueya.rag import extract_chunks
+from backend.xingtu.graph_node_details import attach_details
+from backend.xingtu.markdown_outline import markdown_outline
+from backend.xingtu.rag import extract_chunks
 
 
 @pytest.mark.parametrize(('label', 'stars'), [

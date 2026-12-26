@@ -3,7 +3,7 @@
   'use strict';
   const labels={queued:'正在思考中',running:'正在思考中',paused:'已暂停',unknown:'上次请求结果待确认',failed:'执行未完成',partial:'本轮准备未完成',awaiting_user:'等待你补充',awaiting_confirmation:'等待你确认',completed:'本轮已完成',cancelled:'已取消'};
   const causes={'knowledge-gap':'知识理解有缺口',misread:'审题有误',calculation:'计算有误',method:'方法不合适',notation:'符号理解有误','input-error':'输入或点击失误',uncertain:'还不确定'};
-  const e=value=>root.XueyaRich?.escape?root.XueyaRich.escape(value):String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const e=value=>root.XingtuRich?.escape?root.XingtuRich.escape(value):String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const button=(label,index,action)=>`<button type="button" class="subtle-button" data-agent-index="${index}" data-agent-action="${action}">${label}</button>`;
   function plan(value){
     if(!value?.days)return '';
@@ -28,13 +28,13 @@
     if(['paused','failed'].includes(run.status))controls+=button('继续',index,'resume');
     if(run.status==='unknown')controls+=form('unknown','<p>上次请求可能已经计费。继续会发起新的规划请求，原请求不会重放。</p><label><input type="checkbox" name="acknowledge" required> 我理解并确认继续</label>','确认后继续');
     if(!['running','completed','cancelled'].includes(run.status))controls+=button('取消本轮',index,'cancel');
-    const traceHtml=root.XueyaMCPTrace?.render?root.XueyaMCPTrace.render({toolCalls:run.toolCalls,agent:run.state,cancelled:run.status==='cancelled',failed:run.status==='failed'}):'';
+    const traceHtml=root.XingtuMCPTrace?.render?root.XingtuMCPTrace.render({toolCalls:run.toolCalls,agent:run.state,cancelled:run.status==='cancelled',failed:run.status==='failed'}):'';
     return `<section class="agent-run panel" aria-label="持续学习任务"><strong>${e(labels[run.status]||run.status)}</strong>${traceHtml}${run.result?.answer?`<details><summary>查看资料核对结果</summary><p>${e(run.result.answer)}</p></details>`:''}${interaction.title?`<h3>${e(interaction.title)}</h3>`:''}${body}<div class="message-actions">${controls}</div></section>`;
   }
   function create({state,persist,render,toast}){
     const polling=new Map(),busy=new Set();let mounted=false;
-    const request=(path,courseId,body)=>root.XueyaPlatform.learningRequest('agent-runs'+path,{courseId,method:body===undefined?'GET':'POST',body});
-    function update(message,run){run.toolCalls=root.XueyaMCPTrace?.collect(message.agentRun?.toolCalls,run.state);message.agentRun=run;persist();if(state.messages.includes(message))render();if(['queued','running'].includes(run.status))watch(message);}
+    const request=(path,courseId,body)=>root.XingtuPlatform.learningRequest('agent-runs'+path,{courseId,method:body===undefined?'GET':'POST',body});
+    function update(message,run){run.toolCalls=root.XingtuMCPTrace?.collect(message.agentRun?.toolCalls,run.state);message.agentRun=run;persist();if(state.messages.includes(message))render();if(['queued','running'].includes(run.status))watch(message);}
     function watch(message){
       const run=message.agentRun,key=run.id;if(polling.has(key))return;
       polling.set(key,setTimeout(async()=>{polling.delete(key);if(!state.messages.includes(message))return;try{const value=await request('/'+encodeURIComponent(key),run.courseId);if(value.revision!==message.agentRun.revision)update(message,value);else if(['queued','running'].includes(value.status))watch(message);}catch{toast('学习任务仍保存在本机服务，可稍后更新状态。');}},1000));
@@ -68,8 +68,8 @@
       document.addEventListener('click',event=>{const b=event.target.closest('[data-agent-action]');if(b)void action(Number(b.dataset.agentIndex),b.dataset.agentAction);});
       document.addEventListener('submit',event=>{const form=event.target.closest('[data-agent-form]');if(form){event.preventDefault();void action(Number(form.dataset.agentIndex),form.dataset.agentForm,form);}});
       for(const message of state.messages)if(['queued','running'].includes(message.agentRun?.status))watch(message);
-      if(root.XueyaPlatform?.available)request('/features',state.courseId).then(features=>{state.agentFeatures=features;if(!state.pending)render();}).catch(()=>{});
+      if(root.XingtuPlatform?.available)request('/features',state.courseId).then(features=>{state.agentFeatures=features;if(!state.pending)render();}).catch(()=>{});
     }};
   }
-  root.XueyaAgentRuns={create,markup};
+  root.XingtuAgentRuns={create,markup};
 })(globalThis);

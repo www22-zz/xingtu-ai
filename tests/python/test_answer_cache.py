@@ -4,10 +4,10 @@ import json
 import httpx
 from fastapi.testclient import TestClient
 
-from backend.xueya.app import create_app
-from backend.xueya.common import dumps
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.app import create_app
+from backend.xingtu.common import dumps
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
 
 SOURCE = {'id': 'cache-source', 'documentId': 'cache-doc', 'title': '队列', 'location': '第1页',
           'version': '1', 'quote': '队列遵循先进先出。队尾入队，队首出队。', 'keywords': ['队列']}

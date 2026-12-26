@@ -14,18 +14,18 @@ function storage() {
 
 async function openPage({ localStorage, sessionStorage, owner = 'alice', navigation = 'navigate', fetch, workspaceStorage = null, pathname = '/' }) {
   const events = new Map();
-  const window = { XueyaDataOwner: owner, addEventListener: (event, callback) => {
+  const window = { XingtuDataOwner: owner, addEventListener: (event, callback) => {
     if (!events.has(event)) events.set(event, []);
     events.get(event).push(callback);
   } };
-  if (workspaceStorage) window.XueyaWorkspaceStorage = workspaceStorage;
+  if (workspaceStorage) window.XingtuWorkspaceStorage = workspaceStorage;
   const context = { window, location: { protocol: 'http:', pathname }, localStorage, sessionStorage,
     fetch, Response, Blob, AbortSignal, TextEncoder, URLSearchParams, crypto: webcrypto, setTimeout, clearTimeout,
     performance: { getEntriesByType: () => [{ type: navigation }] } };
   vm.runInNewContext(script, context);
-  await window.XueyaPlatform.initialize();
-  assert.equal(window.XueyaPlatform.available, true);
-  return { platform: window.XueyaPlatform, left: () => (events.get('pagehide') || []).forEach(fn => fn()),
+  await window.XingtuPlatform.initialize();
+  assert.equal(window.XingtuPlatform.available, true);
+  return { platform: window.XingtuPlatform, left: () => (events.get('pagehide') || []).forEach(fn => fn()),
     leave: () => (events.get('pagehide') || []).forEach(fn => fn()),
     emit: name => (events.get(name) || []).forEach(fn => fn()) };
 }
@@ -92,7 +92,7 @@ test('same-account book navigation reuses data, other accounts and explicit relo
   assert.equal((await read(reloaded)).count, 5);
   reloaded.platform.clearLearningCache();
   reloaded.leave();
-  assert.equal(options.sessionStorage.getItem('xueya-learning-session-cache-v2'), null);
+  assert.equal(options.sessionStorage.getItem('xingtu-learning-session-cache-v2'), null);
 });
 
 test('background warmup runs once, shares reads with pages, and progresses from modules to chapters and sources', async () => {
@@ -185,7 +185,7 @@ test('shared cache invalidates content/nodes on materials changes, courses separ
   await page.platform.spaceFetch(prefix + 'favorites', { method: 'POST', body: JSON.stringify({ nodeId: 'left' }) });
   assert.equal((await read(content)).count, 1, 'favorites must not clear content');
   assert.equal((await read(courses)).count, 1, 'favorites must not clear video courses');
-  page.emit('xueya:materials-changed');
+  page.emit('xingtu:materials-changed');
   assert.equal((await read(content)).count, 2, 'material mutation invalidates source content');
   assert.equal((await read(courses)).count, 1, 'material mutation leaves video courses cached');
   await page.platform.spaceFetch('/api/learning/space/courses/progress', { method: 'POST', body: '{}' });
@@ -196,7 +196,7 @@ test('shared cache invalidates content/nodes on materials changes, courses separ
   assert.equal((await read(plan)).count, 3, 'plan mutation invalidates plan/active');
   const progress = prefix + 'mastery';
   assert.equal((await read(progress)).count, 1);
-  page.emit('xueya:practice-changed');
+  page.emit('xingtu:practice-changed');
   assert.equal((await read(progress)).count, 2, 'practice mutation invalidates learning-loop progress reads');
 });
 
@@ -221,8 +221,8 @@ test('an empty IDB-backed local workspace hydrates from bootstrap without enabli
   };
   const localStorage = storage();
   const page = await openPage({ localStorage, sessionStorage: storage(), fetch, workspaceStorage: large });
-  assert.match(large.getItem('xueya-copilot-workspace-v3'), /服务端历史消息/);
-  assert.equal(localStorage.getItem('xueya-platform-sync-v1'), null, 'hydration must not enable full workspace sync');
+  assert.match(large.getItem('xingtu-copilot-workspace-v3'), /服务端历史消息/);
+  assert.equal(localStorage.getItem('xingtu-platform-sync-v1'), null, 'hydration must not enable full workspace sync');
   assert.equal(page.platform.available, true);
 });
 
@@ -234,6 +234,6 @@ test('a book tab never writes a conflicting localStorage workspace copy', async 
     throw new Error('unexpected network ' + path);
   };
   await openPage({ localStorage, sessionStorage: storage(), fetch, pathname: '/book.html' });
-  assert.equal(localStorage.getItem('xueya-copilot-workspace-v3'), null);
-  assert.equal(localStorage.getItem('xueya-platform-sync-v1'), null);
+  assert.equal(localStorage.getItem('xingtu-copilot-workspace-v3'), null);
+  assert.equal(localStorage.getItem('xingtu-platform-sync-v1'), null);
 });

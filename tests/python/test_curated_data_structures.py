@@ -12,10 +12,10 @@ from fastapi.testclient import TestClient
 
 from backend.agent.data_structure_bank import build, validate_package, PACKAGE_FILE, TEXTBOOK_HASH, textbook_pages, ROOT
 from backend.agent.data_structure_code import EXERCISES
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.curated_practice import CuratedPractice
-from backend.xueya.common import AppError
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.curated_practice import CuratedPractice
+from backend.xingtu.common import AppError
 
 
 def test_real_curriculum_has_100_each_and_balanced_knowledge_units():
@@ -105,7 +105,7 @@ def test_selection_publishes_200_preserves_progress_and_is_idempotent(tmp_path):
         service.install(scope)
         assert host.repo.read(scope,'artifact','practice-curated-selection')['version'] == original
         assert host.repo.read(scope,'note','private-note')['value']['text'] == 'preserve me'
-        headers = {'X-Xueya-Token':client.get('/api/platform/bootstrap').json()['token']}
+        headers = {'X-Xingtu-Token':client.get('/api/platform/bootstrap').json()['token']}
         catalog = client.get('/api/practice/bank?courseId=course-default',headers=headers).json()
         assert len(catalog['questions']) == 200
         assert len(catalog['generations'][0]['units']) == 10

@@ -25,7 +25,7 @@ class PlatformHandler:
             require(not request.headers.get('origin') or request.headers['origin'] == 'http://'+host, 'ORIGIN_FORBIDDEN')
             if path == 'bootstrap' and request.method == 'GET':
                 return {'ok': True, 'token': self.token, 'schemaVersion': '1.0', 'workspace': repository.get_workspace(user), 'courses': repository.courses(user), 'jobs': platform.jobs.list(user), 'resources': platform.resources.stats()}
-            require(secrets.compare_digest(request.headers.get('x-xueya-token', ''), self.token), 'AUTH_REQUIRED')
+            require(secrets.compare_digest(request.headers.get('x-xingtu-token', ''), self.token), 'AUTH_REQUIRED')
             value = {}
             if request.method in ('POST', 'PUT'):
                 binary = path in ('documents/upload', 'documents/import-original')

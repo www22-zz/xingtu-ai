@@ -124,7 +124,7 @@ body:not(.in-space) .study-companion,body:has(dialog[open]) .study-companion { d
 .companion-header > button { width:28px; height:28px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--buddy-muted); font-size:22px; }
 .companion-header > button:hover { background:#8c8eff16; }
 .companion-tabs { position:relative; display:flex; gap:5px; margin:0 14px 10px; padding:4px; border:1px solid var(--buddy-line); border-radius:12px; isolation:isolate; overflow:hidden; background:color-mix(in srgb,var(--buddy-ink) 3%,transparent); }
-.companion-tabs-gooey { position:absolute; inset:0; z-index:0; pointer-events:none; opacity:.26; filter:url(#xueya-companion-gooey); }
+.companion-tabs-gooey { position:absolute; inset:0; z-index:0; pointer-events:none; opacity:.26; filter:url(#xingtu-companion-gooey); }
 .companion-tabs-gooey .gooey-blob { position:absolute; top:0; left:0; width:0; height:0; border-radius:8px; background:var(--buddy-accent); transform:translate3d(0,0,0); transform-origin:center center; will-change:transform,width; }
 .companion-tabs-gooey .gooey-blob.is-lead { transition:transform .34s cubic-bezier(.32,1.34,.56,1),width .34s cubic-bezier(.32,1.34,.56,1),height .34s cubic-bezier(.32,1.34,.56,1); }
 .companion-tabs-gooey .gooey-blob.is-trail { transition:transform .52s cubic-bezier(.22,1,.36,1) .045s,width .52s cubic-bezier(.22,1,.36,1) .045s,height .52s cubic-bezier(.22,1,.36,1) .045s; }

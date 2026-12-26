@@ -1,10 +1,10 @@
 /* G4 attaches to the existing course/session; searches never imply model generation. */
 (() => {
   'use strict';
-  window.XueyaSearchWorkspace = {
+  window.XingtuSearchWorkspace = {
     create({ state, toast }) {
-      const e = window.XueyaRich.escape,
-        rich = window.XueyaRich.render,
+      const e = window.XingtuRich.escape,
+        rich = window.XingtuRich.render,
         uid = () => crypto.randomUUID();
       let data = null,
         course = null,
@@ -19,7 +19,7 @@
         context = null,
         timer = null,
         detail = '';
-      const api = (path, body) => window.XueyaPlatform.learningRequest('search/' + path, {
+      const api = (path, body) => window.XingtuPlatform.learningRequest('search/' + path, {
         courseId: course,
         method: body ? 'POST' : 'GET',
         body,
@@ -169,7 +169,7 @@
             const parent = await api('result?id=' + encodeURIComponent(id));
             if (parent.content.stale) throw Error('原文已变化，请重新核对后转换。');
             dialog().close();
-            document.dispatchEvent(new CustomEvent('xueya:content-convert', {
+            document.dispatchEvent(new CustomEvent('xingtu:content-convert', {
               detail: {
                 courseId: course,
                 parent

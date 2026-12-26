@@ -4,7 +4,7 @@
   const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const restoring=new Set();
   async function api(path,body,signal){
-    const response=await root.XueyaPlatform.spaceFetch('/api/learning/space/'+path,{
+    const response=await root.XingtuPlatform.spaceFetch('/api/learning/space/'+path,{
       ...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),signal});
     const value=await response.json();if(!value.ok)throw Error(value.error);return value;
   }
@@ -42,7 +42,7 @@
     </section>`;
   }
   function recover(state,persist,render){
-    if(state.pending||!root.XueyaPlatform?.available)return;
+    if(state.pending||!root.XingtuPlatform?.available)return;
     for(const message of state.messages){
       const ref=message.artifacts?.studyPlanning;
       if(!ref?.jobId||ref.status!=='queued'||restoring.has(ref.jobId))continue;
@@ -55,6 +55,6 @@
       }).catch(()=>{}).finally(()=>restoring.delete(ref.jobId));
     }
   }
-  document.addEventListener('click',event=>{if(event.target.closest('[data-plan-defaults]'))root.XueyaAsk?.('按默认条件安排');});
-  root.XueyaStudyChat={handle,markup,recover};
+  document.addEventListener('click',event=>{if(event.target.closest('[data-plan-defaults]'))root.XingtuAsk?.('按默认条件安排');});
+  root.XingtuStudyChat={handle,markup,recover};
 })(window);

@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
 
 
 @pytest.mark.parametrize('already_running', [True, False])
@@ -18,7 +18,7 @@ def test_launcher_opens_globe_in_both_start_paths(tmp_path, monkeypatch, already
     python.touch()
     lock = tmp_path/'requirements.lock'
     lock.write_bytes(b'')
-    (tmp_path/'.venv/xueya-launch-dependencies.txt').write_text(hashlib.sha256(b'').hexdigest())
+    (tmp_path/'.venv/xingtu-launch-dependencies.txt').write_text(hashlib.sha256(b'').hexdigest())
     directory = tmp_path/'data'
     directory.mkdir()
     identity = {'pid': 1234, 'port': 43210, 'instanceId': 'controlled'}
@@ -26,7 +26,7 @@ def test_launcher_opens_globe_in_both_start_paths(tmp_path, monkeypatch, already
     monkeypatch.setattr(launch.sys, 'executable', str(python))
     monkeypatch.setattr(launch.os, 'chdir', lambda path: None)
     monkeypatch.setattr(launch.subprocess, 'run', lambda *a, **k: SimpleNamespace(returncode=0))
-    import backend.xueya.config as config
+    import backend.xingtu.config as config
     monkeypatch.setattr(config, 'load_config', lambda: SimpleNamespace(data_dir=directory))
     monkeypatch.setattr(launch, 'ready', lambda *a: True)
     opened = []
@@ -52,7 +52,7 @@ def sse_text(text):
 
 
 def test_load_config_does_not_inherit_image_credentials_from_main_or_audio(tmp_path, monkeypatch):
-    import backend.xueya.config as config_module
+    import backend.xingtu.config as config_module
     monkeypatch.setattr(config_module, 'ROOT', tmp_path)  # never read the developer .env
     for key in ('IMAGE_BASE_URL', 'IMAGE_API_KEY', 'IMAGE_MODEL'):
         monkeypatch.delenv(key, raising=False)
@@ -73,7 +73,7 @@ def test_load_config_does_not_inherit_image_credentials_from_main_or_audio(tmp_p
 
 
 def test_image_provider_requires_independent_credentials_or_image_capable_main(tmp_path):
-    from backend.xueya.chat_attachments import image_provider_for
+    from backend.xingtu.chat_attachments import image_provider_for
     def app_for(config, provider):
         return SimpleNamespace(state=SimpleNamespace(platform=None, config=config, provider=provider))
     base = dict(root=tmp_path, api_key='test-main-key', base_url='https://main.invalid/v1')
@@ -123,7 +123,7 @@ def test_image_question_streams_augmented_markdown_and_records_image_ledger(tmp_
                     image_model='mimo-v2.6-flash')
     app = create_app(config, provider=DeepSeekProvider(config, transport=httpx.MockTransport(upstream)))
     with TestClient(app, base_url='http://127.0.0.1') as client:
-        headers = {'X-Xueya-Token': client.get('/api/platform/bootstrap').json()['token']}
+        headers = {'X-Xingtu-Token': client.get('/api/platform/bootstrap').json()['token']}
         source = None
         if with_materials:
             source = {'id': 's1', 'title': '三角形', 'quote': '三角形有三条边。', 'keywords': ['三角形']} if with_materials is True else {'id': 's1', 'title': '植物', 'quote': '叶绿体参与光合作用。', 'keywords': ['叶绿体']}
@@ -192,7 +192,7 @@ def test_main_and_audio_keys_do_not_enable_image_chat(tmp_path):
                     model='deepseek-v4.1-flash')
     app = create_app(config, provider=DeepSeekProvider(config, transport=httpx.MockTransport(upstream)))
     with TestClient(app, base_url='http://127.0.0.1') as client:
-        headers = {'X-Xueya-Token': client.get('/api/platform/bootstrap').json()['token']}
+        headers = {'X-Xingtu-Token': client.get('/api/platform/bootstrap').json()['token']}
         media = client.post('/api/learning/media/upload?name=figure.png', content=b'controlled-image', headers={**headers, 'Content-Type': 'image/png'}).json()['result']
         response = client.post('/api/learning/chat/respond', json={'question': '看图回答', 'media': [{'id': media['id'], 'version': media['version']}]}, headers=headers)
         assert response.status_code == 400 and response.json().get('error') == 'IMAGE_MODEL_NOT_CONFIGURED'

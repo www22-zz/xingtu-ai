@@ -6,13 +6,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.app import create_app
-from backend.xueya.config import Config, ROOT
-from backend.xueya.portable_corpus import load_corpus
-from backend.xueya.rag_api import ApiSettings
-from backend.xueya.rag_moark import QwenEmbeddingProvider
-from backend.xueya.common import Scope
-from backend.xueya.account_scope import account_owner
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config, ROOT
+from backend.xingtu.portable_corpus import load_corpus
+from backend.xingtu.rag_api import ApiSettings
+from backend.xingtu.rag_moark import QwenEmbeddingProvider
+from backend.xingtu.common import Scope
+from backend.xingtu.account_scope import account_owner
 from tests.python.test_private_library_boundary import login
 
 

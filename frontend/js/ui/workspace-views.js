@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaWorkspaceViews=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuWorkspaceViews=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 function createViews(ctx,base){
   const {state,L,e,icon,store,service,rich,getAttachments,getQueue}=ctx;
@@ -157,7 +157,7 @@ function createViews(ctx,base){
     const webActive=Boolean(state.webSearch&&!explicitLibraryScope&&!state.strictSources);
     const webTitle=explicitLibraryScope?'指定资料范围时仅检索所选资料':webActive?'联网搜索已开启（结合互联网与课程知识库）':'开启联网搜索（结合互联网与课程知识库）';
     const scopeTitle=state.strictSources?'仅资料已开启：只依据课程资料与系统指南回答，不联网、不补充外部知识':'选择资料范围（默认自动），也可按需开启仅在资料内提问';
-    const noteText=currentPending?'生成中 · 可继续输入排队追加或新建对话':(getAttachments().length&&!window.XueyaPlatform?.available?'启动本地服务后可发送附件':'');
+    const noteText=currentPending?'生成中 · 可继续输入排队追加或新建对话':(getAttachments().length&&!window.XingtuPlatform?.available?'启动本地服务后可发送附件':'');
     const voice=ctx.getVoiceState?.()||{phase:'idle'},recording=voice.phase==='recording',voiceBusy=['requesting','recording','transcribing'].includes(voice.phase),locked=currentPending||voiceBusy;
     const mic='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg>';
     const plusIcon='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
@@ -183,6 +183,7 @@ function createViews(ctx,base){
         `</div>`+
         `<div class="flex items-center gap-3">`+
           `<span class="composer-note text-xs text-on-surface-variant hidden sm:inline"${noteText?'':' hidden'}>${noteText}</span>`+
+          (globalThis.XingtuModels?.renderComposerButton?.(locked)||'')+
           (currentPending?`<button class="stop-button" type="button" data-stop-chat>停止生成</button><button class="send-button" type="submit" aria-label="排队追加问题" title="发送后将在当前回答完成后自动继续" ${voiceBusy?'disabled':''}>${sendArrow}</button>`:`<button class="send-button" type="submit" aria-label="发送问题" ${voiceBusy?'disabled':''}>${sendArrow}</button>`)+
         `</div>`+
       `</div>`+
@@ -190,7 +191,7 @@ function createViews(ctx,base){
     `</form>`;
   }
 
-  const XueyaDailyCheckin = {
+  const XingtuDailyCheckin = {
     getToday: function() {
       const d = new Date();
       const y = d.getFullYear();
@@ -207,7 +208,7 @@ function createViews(ctx,base){
       return `${y}-${m}-${day}`;
     },
     storageKey: function() {
-      return typeof globalThis.XueyaDataKey === 'function' ? globalThis.XueyaDataKey('xueya_daily_checkin') : 'xueya_daily_checkin';
+      return typeof globalThis.XingtuDataKey === 'function' ? globalThis.XingtuDataKey('xingtu_daily_checkin') : 'xingtu_daily_checkin';
     },
     load: function() {
       try {
@@ -315,11 +316,11 @@ function createViews(ctx,base){
       } catch(e) {}
     }
   };
-  globalThis.XueyaDailyCheckin = XueyaDailyCheckin;
+  globalThis.XingtuDailyCheckin = XingtuDailyCheckin;
 
   function renderCheckinWidget() {
-    const status = XueyaDailyCheckin.getStatus();
-    const week = XueyaDailyCheckin.getWeekDays(status.history);
+    const status = XingtuDailyCheckin.getStatus();
+    const week = XingtuDailyCheckin.getWeekDays(status.history);
     const weekHtml = week.map(day => {
       let statusClass = '';
       let iconMarkup = '';
@@ -449,8 +450,8 @@ function createViews(ctx,base){
   }
 
   function getInitialCourseSuggestions(state) {
-    if (globalThis.XueyaPromptRecs && typeof globalThis.XueyaPromptRecs.get === 'function') {
-      return globalThis.XueyaPromptRecs.get(state, { count: 4, sessionKey: state.sessionId });
+    if (globalThis.XingtuPromptRecs && typeof globalThis.XingtuPromptRecs.get === 'function') {
+      return globalThis.XingtuPromptRecs.get(state, { count: 4, sessionKey: state.sessionId });
     }
     return {
       label: '猜你想问 · 跨学科精选问题',
@@ -556,15 +557,15 @@ function createViews(ctx,base){
     return chips;
   }
 
-  globalThis.XueyaSidebarRecs = { deriveSidebarTopic, getSelectionQuestions };
+  globalThis.XingtuSidebarRecs = { deriveSidebarTopic, getSelectionQuestions };
 
   function renderSidebarAskMessage(msg) {
     if (msg.role === 'user') {
       return `<div class="sa-msg is-user"><div class="sa-bubble">${e(msg.text)}</div></div>`;
     }
     const thinking = Boolean(msg.pending);
-    const body = msg.text && globalThis.XueyaRich && typeof globalThis.XueyaRich.render === 'function'
-      ? globalThis.XueyaRich.render(msg.text, { allowedUrls: [] })
+    const body = msg.text && globalThis.XingtuRich && typeof globalThis.XingtuRich.render === 'function'
+      ? globalThis.XingtuRich.render(msg.text, { allowedUrls: [] })
       : e(msg.text || (thinking ? '正在思考…' : ''));
     return `<div class="sa-msg is-ai${msg.failed ? ' is-error' : ''}" data-sa-msg-id="${e(msg.id || '')}">` +
       `<div class="sa-ai-head"><span class="sa-ai-avatar" aria-hidden="true">${icon('spark')}</span><strong>星途 AI</strong></div>` +
@@ -640,7 +641,7 @@ function createViews(ctx,base){
     const thinkingText=m.reasoning||m.progress||'正在思考并核查课程依据…';
     const thinkingBlock=hasThinking?`<details class="thinking-box" ${isThinking?'open':''}><summary class="thinking-summary"><span class="thinking-spark">✳</span><span class="thinking-label">${e(thinkingLabel)}</span><span class="thinking-arrow">▾</span></summary><div class="thinking-content">${e(thinkingText)}</div></details>`:'';
     const renderedBody=m.text?rich.render(m.text,{allowedUrls:allowedSourceUrls(m.sources)}):(isThinking&&!hasThinking?'<p class="streaming-placeholder">正在组织回答…</p>':'');
-    const isReadingThis=Boolean(ctx.isSpeaking?.(m.text)||globalThis.XueyaTTS?.isPlaying?.(m.text));
+    const isReadingThis=Boolean(ctx.isSpeaking?.(m.text)||globalThis.XingtuTTS?.isPlaying?.(m.text));
     const myFeedback=state.feedback?.find(f=>f.messageId===(m.id||String(index)));
     const copySvg='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
     const ttsSvg=isReadingThis?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><rect x="15" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
@@ -663,10 +664,10 @@ function createViews(ctx,base){
     const noticeRows=messageNotices(m);
     const noticesBlock=noticeRows.length?`<div class="message-notices">${noticeRows.map(item=>`<p class="capability-note message-notice${item.code==='ANSWER_PARTIAL'?' message-partial-note':''}" role="status">${e(item.message)}</p>`).join('')}</div>`:'';
     const linksBlock=messageLinks(m);
-    const mcpTraceBlock=globalThis.XueyaMCPTrace?.render?globalThis.XueyaMCPTrace.render(m):'';
-    return `<article class="message ai-message ${isThinking?'loading-message':''}${INCOMPLETE_STATUS.includes(m.answerStatus)?' is-incomplete':''}" data-message-index="${index}" data-message-id="${e(m.id||index)}"${m.answerStatus?` data-answer-status="${e(m.answerStatus)}"`:''}><div class="message-avatar">${icon('spark')}</div><div class="message-body"><div class="message-meta"><strong>星途</strong><span ${isThinking?'hidden':''}>${metaText}</span></div>${thinkingBlock}${mcpTraceBlock}<div class="rich-content">${renderedBody}${isThinking&&m.text?'<span class="stream-cursor" aria-hidden="true"></span>':''}</div>${noticesBlock}${citations(m.sources)}${linksBlock}${globalThis.XueyaStudyChat?.markup(m)||''}${globalThis.XueyaStudyQuiz?.markup(m)||''}${globalThis.XueyaAgentRuns?.markup(m,index,interactive)||''}${actionButtons}${followupBlock}</div></article>`;
+    const mcpTraceBlock=globalThis.XingtuMCPTrace?.render?globalThis.XingtuMCPTrace.render(m):'';
+    return `<article class="message ai-message ${isThinking?'loading-message':''}${INCOMPLETE_STATUS.includes(m.answerStatus)?' is-incomplete':''}" data-message-index="${index}" data-message-id="${e(m.id||index)}"${m.answerStatus?` data-answer-status="${e(m.answerStatus)}"`:''}><div class="message-avatar">${icon('spark')}</div><div class="message-body"><div class="message-meta"><strong>星途</strong><span ${isThinking?'hidden':''}>${metaText}</span></div>${thinkingBlock}${mcpTraceBlock}<div class="rich-content">${renderedBody}${isThinking&&m.text?'<span class="stream-cursor" aria-hidden="true"></span>':''}</div>${noticesBlock}${citations(m.sources)}${linksBlock}${globalThis.XingtuStudyChat?.markup(m)||''}${globalThis.XingtuStudyQuiz?.markup(m)||''}${globalThis.XingtuAgentRuns?.markup(m,index,interactive)||''}${actionButtons}${followupBlock}</div></article>`;
   }
-  function explicitScope(){try{const v=JSON.parse(localStorage.getItem((window.XueyaDataKey||((key)=>key))('xueya-c-learning:'+state.courseId+':scope:'+state.sessionId)));return Array.isArray(v)?v:null;}catch{return null;}}
+  function explicitScope(){try{const v=JSON.parse(localStorage.getItem((window.XingtuDataKey||((key)=>key))('xingtu-c-learning:'+state.courseId+':scope:'+state.sessionId)));return Array.isArray(v)?v:null;}catch{return null;}}
   
   function renderSessionListContent(limit){
     const limitCount = Number.isInteger(limit) && limit > 0 ? limit : 0;
@@ -704,11 +705,11 @@ function createViews(ctx,base){
             `</div>`+
           `</details>`);
   }
-  globalThis.XueyaWorkspaceSessionList = renderSessionListContent;
+  globalThis.XingtuWorkspaceSessionList = renderSessionListContent;
 function chat(){
     const rec = getInitialCourseSuggestions(state);
-    if (!state.messages.length && globalThis.XueyaPromptRecs && typeof globalThis.XueyaPromptRecs.ensureLoaded === 'function') {
-      globalThis.XueyaPromptRecs.ensureLoaded(() => {
+    if (!state.messages.length && globalThis.XingtuPromptRecs && typeof globalThis.XingtuPromptRecs.ensureLoaded === 'function') {
+      globalThis.XingtuPromptRecs.ensureLoaded(() => {
         const grid = document.getElementById('starterSuggestionsGrid');
         if (!grid) return;
         const next = getInitialCourseSuggestions(state);
@@ -748,7 +749,7 @@ function chat(){
     `</div>`+sidebarAskPanel()+`</div>`;
   }
   function documentRows(query=''){
-    const list=state.documents.filter(d=>(!globalThis.XueyaPlatform?.available||!d.remote)&&((d.name+' '+(d.tags||[]).join(' ')+' '+(d.chapter||'')).toLowerCase().includes(query.toLowerCase())));
+    const list=state.documents.filter(d=>(!globalThis.XingtuPlatform?.available||!d.remote)&&((d.name+' '+(d.tags||[]).join(' ')+' '+(d.chapter||'')).toLowerCase().includes(query.toLowerCase())));
     return list.length?list.map(d=>`<article class="document-row ${d.superseded?'document-history':''}"><span class="document-icon">${icon('file')}</span><div class="document-copy"><strong>${e(d.name)}</strong><small>${e(d.meta||'')} · v${Number(d.version)||1}${d.superseded?' · 历史版本':''}</small><div class="document-tags">${(d.tags||[]).map(t=>`<span>${e(t)}</span>`).join('')}${d.chapter?`<span>${e(d.chapter)}</span>`:''}</div></div><span class="status-pill ${!d.chunks?.length&&!L.sources.some(s=>s.documentId===d.id)?'pending':''}">${e(d.status)}</span><div class="row-actions">${d.chunks?.length&&!d.superseded?button('生成题库',`data-generate-questions="${e(d.id)}"`):''}${button('原文',`data-document="${e(d.id)}" aria-label="查看 ${e(d.name)}"`)}${button('整理',`data-edit-document="${e(d.id)}"`)}${!L.documents.some(s=>s.id===d.id)?`${button('新版本',`data-version-document="${e(d.id)}"`)}${!d.chunks?.length?button('重选原件',`data-retry-document="${e(d.id)}"`):''}${button('移除',`data-remove-document="${e(d.id)}" aria-label="移除 ${e(d.name)}"`)}`:''}</div></article>`).join(''):'<div class="empty-state"><h2>这里还没有资料</h2><p>添加讲义或笔记，也可换个关键词搜索。</p></div>';
   }
   function queue(){return getQueue().length?`<section class="panel upload-progress" aria-label="资料处理进度"><h2>资料处理</h2>${getQueue().map(item=>`<div class="queue-item"><strong>${e(item.name)}</strong><span role="status">${e(item.status)}</span><progress max="100" value="${item.progress}" aria-label="${e(item.name)}处理进度"></progress>${item.failed?button('重试',`data-retry-upload="${e(item.id)}"`):''}</div>`).join('')}</section>`:'';}

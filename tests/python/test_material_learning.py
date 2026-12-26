@@ -1,8 +1,8 @@
 import asyncio
 import json
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
 
 
 class Model:
@@ -32,7 +32,7 @@ def test_upload_automatically_generates_persistent_material_questions(tmp_path,h
                           preserve_legacy_data=True,auto_import_demo=False),provider=model,start_jobs=False)
     with TestClient(app,base_url='http://127.0.0.1') as client:
         client.post('/api/account/register',json={'username':'alice','password':'Fixture123','confirmPassword':'Fixture123'})
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         response=client.post('/api/platform/library/text',json={'courseId':'course-default','title':'队列讲义',
              'text':'# 队列\n'+('队列具有先进先出性质，队头出队，队尾入队。\n'*60),'idempotencyKey':'upload-material'})
         assert response.status_code==200,response.text
@@ -83,7 +83,7 @@ def test_model_cannot_publish_long_material_verbatim_as_graph_description(tmp_pa
                           preserve_legacy_data=True,auto_import_demo=False),provider=model,start_jobs=False)
     with TestClient(app,base_url='http://127.0.0.1') as client:
         client.post('/api/account/register',json={'username':'alice','password':'Fixture123','confirmPassword':'Fixture123'})
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         client.post('/api/platform/library/text',json={'courseId':'course-default','title':'队列讲义',
              'text':'# 队列\n'+('队列具有先进先出性质，队头出队，队尾入队。\n'*60),'idempotencyKey':'leaky-upload'})
         async def complete():

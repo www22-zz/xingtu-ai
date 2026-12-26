@@ -1,5 +1,5 @@
 /* Shared task rules: online and offline learning use the same calculations. */
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../learning.js'));else root.XueyaTasks=factory(root.XueyaLearning);})(typeof globalThis!=='undefined'?globalThis:this,function(L){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../learning.js'));else root.XingtuTasks=factory(root.XingtuLearning);})(typeof globalThis!=='undefined'?globalThis:this,function(L){
   'use strict';
 
   function conversationReply(question,mode='ask'){

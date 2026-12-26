@@ -5,9 +5,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from backend.xueya.common import AppError
-from backend.xueya.study_resources import external_link, question_catalog
-from backend.xueya.study_space_service import StudySpaceService
+from backend.xingtu.common import AppError
+from backend.xingtu.study_resources import external_link, question_catalog
+from backend.xingtu.study_space_service import StudySpaceService
 
 
 def plan(service, start_date='2026-11-02'):

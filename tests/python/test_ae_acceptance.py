@@ -5,9 +5,9 @@ import time
 from contextlib import aclosing
 from types import SimpleNamespace
 
-from backend.xueya.agent import Agent
-from backend.xueya.common import AppError, utc_now
-from backend.xueya.mcp_core import open_session, platform_registry
+from backend.xingtu.agent import Agent
+from backend.xingtu.common import AppError, utc_now
+from backend.xingtu.mcp_core import open_session, platform_registry
 
 
 def wait_job(client, headers, job):
@@ -53,7 +53,7 @@ def test_main_agent_general_greeting_and_strict_course_refusal():
         calls = 0
         async def stream(self, messages, **kwargs):
             self.calls += 1
-            from backend.xueya import qa_policy as Q
+            from backend.xingtu import qa_policy as Q
             assert Q.BASE_SYSTEM_PROMPT in messages[0]['content']
             assert Q.MAIN_ROLE_PROMPT in messages[0]['content']
             assert Q.AUGMENTED_SOURCE_RULES in messages[0]['content']

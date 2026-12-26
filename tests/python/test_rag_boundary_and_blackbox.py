@@ -5,12 +5,12 @@ import io
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.common import Scope
-from backend.xueya.rag_http import install_rag
-from backend.xueya.rag_service import RagService
-from backend.xueya.rag_scope_adapter import (
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.common import Scope
+from backend.xingtu.rag_http import install_rag
+from backend.xingtu.rag_service import RagService
+from backend.xingtu.rag_scope_adapter import (
     ScopeAdapter,
     is_platform_document,
     is_platform_source,
@@ -108,7 +108,7 @@ def test_platform_blackbox_http_endpoints(tmp_path, http_root):
     app = install_rag(create_app(Config(root=http_root, data_dir=tmp_path / "http-data")))
     with TestClient(app, base_url="http://127.0.0.1") as client:
         token = client.get("/api/platform/bootstrap").json()["token"]
-        headers = {"X-Xueya-Token": token}
+        headers = {"X-Xingtu-Token": token}
 
         # 1. Upload a platform document
         rag = app.state.rag
@@ -148,7 +148,7 @@ def test_platform_blackbox_http_endpoints(tmp_path, http_root):
         assert 'Platform textbook text.' in read.json()['source']['quote']
         entities=client.get('/api/platform/entities?kind=source',headers=headers)
         assert 'Platform textbook text.' in entities.text
-        from backend.xueya.rag_scope_adapter import public_api_value
+        from backend.xingtu.rag_scope_adapter import public_api_value
         payload={'type':'done','answer':'这是AI整理的解释','sourceObjects':[{'id':source['id'],'quote':'Platform textbook text.'}],
                  'toolCalls':[{'data':{'source':{'id':source['id'],'quote':'Platform textbook text.'}}}]}
         projected=public_api_value(app.state.platform,payload)

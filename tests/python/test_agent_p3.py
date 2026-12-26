@@ -3,7 +3,7 @@ from test_agent_p2 import create, step, BASE
 
 
 def bank(p):
-    from backend.xueya.learning_integration import LearningRepository
+    from backend.xingtu.learning_integration import LearningRepository
     q = {'id': 'approved-queue', 'courseId': 'course-default', 'version': '1', 'type': 'single',
         'prompt': '队列的出队顺序是什么？', 'options': ['先进先出', '后进先出'], 'answer': 0,
         'topic': '队列', 'conceptIds': ['queue'], 'sourceId': SOURCE['id'], 'sourceVersion': '1',

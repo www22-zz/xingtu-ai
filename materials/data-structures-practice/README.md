@@ -14,7 +14,7 @@
 
 ## 题目和来源
 
-- 正式题库：[data_structures_practice.json](../../backend/xueya/data/data_structures_practice.json)。包含全部题干、选项、答案、解析、知识点、参考代码、样例和来源。
+- 正式题库：[data_structures_practice.json](../../backend/xingtu/data/data_structures_practice.json)。包含全部题干、选项、答案、解析、知识点、参考代码、样例和来源。
 - 新编文字内容：[data_structure_curriculum.py](../../backend/agent/data_structure_curriculum.py)；10道新编代码内容：[data_structure_code.py](../../backend/agent/data_structure_code.py)。题目为逐题编写内容，不是用题号替换同一模板凑数。
 - 选编题来自原有 `practice_bank.json`，通过 `origin.originalQuestionId` 和原题链接保留出处；原有官方题单和旧进度不删除。
 - 每道题的 `references` 保存实际教材PDF页及OCR摘录，标明是相关知识点背景，不能将其冒充该题原始出处或完整题解。安装时重新绑定当前本地教材的文档ID、原文片段ID和内容修订。

@@ -4,9 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend.xueya.common import AppError
-from backend.xueya.material_learning import MaterialLearning
-from backend.xueya.study_space_service import StudySpaceService
+from backend.xingtu.common import AppError
+from backend.xingtu.material_learning import MaterialLearning
+from backend.xingtu.study_space_service import StudySpaceService
 
 
 class CapturingModel:
@@ -50,8 +50,8 @@ def seed_material_questions(service):
 
 async def test_real_scale_material_plan_is_compact_and_preserves_phase_question_links(platform,monkeypatch):
     service=StudySpaceService(platform);scope=seed_material_questions(service)
-    monkeypatch.setattr('backend.xueya.study_resources.question_catalog',lambda:[])
-    monkeypatch.setattr('backend.xueya.course_records.platform_courses',lambda:[
+    monkeypatch.setattr('backend.xingtu.study_resources.question_catalog',lambda:[])
+    monkeypatch.setattr('backend.xingtu.course_records.platform_courses',lambda:[
         {'id':'ds-real','title':'数据结构课程','subject':'数据结构','verification':'verified-metadata',
          'episodes':[{'id':f'ds-{i}','title':f'第{i}讲'} for i in range(8)]},
         {'id':'os-not-selected','title':'操作系统','subject':'操作系统','episodes':[{'id':'os-1','title':'进程'}]}])
@@ -84,7 +84,7 @@ async def test_real_scale_material_plan_is_compact_and_preserves_phase_question_
 @pytest.mark.parametrize('tokens,limit',[(1024,4),(2048,9),(4096,20),(8192,20)])
 async def test_plan_output_budget_bounds_tasks_without_changing_other_model_json_defaults(platform,monkeypatch,tokens,limit):
     service=StudySpaceService(platform)
-    monkeypatch.setattr('backend.xueya.study_resources.question_catalog',lambda:[])
+    monkeypatch.setattr('backend.xingtu.study_resources.question_catalog',lambda:[])
     model=CapturingModel(tokens)
     await service.generate_model_plan('alice',model,conditions())
     assert model.calls[0][1]['maxTasks']==limit
@@ -101,7 +101,7 @@ async def test_bounded_catalog_sampling_includes_late_topics_and_discloses_parti
     resources=[{'questionId':f'long-q-{i}','subject':'数据结构','title':'标题'*100,'topic':f'topic-{i}',
                 'type':'question','version':1,'tags':[],'url':'#space/practice/ai/fake','category':'ai','matched':True} for i in range(300)]
     monkeypatch.setattr(service,'material_question_resources',lambda account:resources)
-    monkeypatch.setattr('backend.xueya.study_resources.question_catalog',lambda:[])
+    monkeypatch.setattr('backend.xingtu.study_resources.question_catalog',lambda:[])
     model=CapturingModel()
     await service.generate_model_plan('alice',model,conditions())
     payload=model.calls[0][1]
@@ -113,7 +113,7 @@ async def test_bounded_catalog_sampling_includes_late_topics_and_discloses_parti
 
 async def test_excess_tasks_are_rejected_instead_of_cutting_a_dependency_graph(platform,monkeypatch):
     service=StudySpaceService(platform)
-    monkeypatch.setattr('backend.xueya.study_resources.question_catalog',lambda:[])
+    monkeypatch.setattr('backend.xingtu.study_resources.question_catalog',lambda:[])
     with pytest.raises(AppError,match='AI_INVALID_RESPONSE'):
         await service.generate_model_plan('alice',CapturingModel(extra_tasks=True),conditions())
     assert not service.repo.all(service._scope('alice'),'plan')

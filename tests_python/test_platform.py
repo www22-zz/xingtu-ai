@@ -160,7 +160,7 @@ async def test_platform_http_auth_migration_actions_and_private_files(platform):
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://127.0.0.1:4173') as client:
         assert (await client.get('/api/platform/workspace')).status_code == 403
         bootstrap = (await client.get('/api/platform/bootstrap')).json()
-        headers = {'X-Xueya-Token': bootstrap['token']}
+        headers = {'X-Xingtu-Token': bootstrap['token']}
         assert (await client.get('/api/platform/bootstrap', headers={'Origin': 'http://evil.example'})).status_code == 403
         saved = (await client.put('/api/platform/workspace', headers=headers, json={'workspace': workspace(), 'expectedVersion': 0})).json()
         assert saved['workspace']['version'] == 1
@@ -173,4 +173,4 @@ async def test_platform_http_auth_migration_actions_and_private_files(platform):
         assert (await client.post('/api/platform/actions/confirm', headers=headers, json={'actionId': preview['actionId'], 'digest': preview['digest']})).json()['ok']
         assert (await client.post('/api/platform/tools/call', headers=headers, json={'name': 'apply_action', 'arguments': {'actionId': preview['actionId']}})).json()['ok']
         assert len((await client.get('/api/platform/audit', headers=headers)).json()['audits']) == 1
-        assert (await client.get('/.xueya-data/workspace.sqlite')).status_code == 404
+        assert (await client.get('/.xingtu-data/workspace.sqlite')).status_code == 404

@@ -6,11 +6,11 @@ import pytest
 
 from backend.core import DomainError
 from backend.platform.resources import Resources as PlatformResources
-from backend.xueya.common import AppError
-from backend.xueya.config import Config
-from backend.xueya.platform import Platform
-from backend.xueya.provider import DeepSeekProvider
-from backend.xueya.resources import Resources
+from backend.xingtu.common import AppError
+from backend.xingtu.config import Config
+from backend.xingtu.platform import Platform
+from backend.xingtu.provider import DeepSeekProvider
+from backend.xingtu.resources import Resources
 
 
 @pytest.fixture

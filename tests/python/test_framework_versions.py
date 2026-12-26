@@ -3,10 +3,10 @@ import asyncio
 import json
 import pytest
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.common import AppError
-from backend.xueya.config import Config
-from backend.xueya.study_space_service import StudySpaceService
+from backend.xingtu.app import create_app
+from backend.xingtu.common import AppError
+from backend.xingtu.config import Config
+from backend.xingtu.study_space_service import StudySpaceService
 
 
 class Model:

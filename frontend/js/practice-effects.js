@@ -547,5 +547,5 @@ function mount(panel, enter) {
     clear();
   };
 }
-window.XueyaPracticeEffects = { mount };
+window.XingtuPracticeEffects = { mount };
 })();

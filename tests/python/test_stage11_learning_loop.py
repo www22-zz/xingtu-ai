@@ -22,16 +22,16 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.account_scope import account_owner
-from backend.xueya.app import create_app
-from backend.xueya.catalog import CatalogRepository, apply_schema
-from backend.xueya.catalog_exam import CatalogExamService
-from backend.xueya.common import AppError, Scope, dumps, utc_now
-from backend.xueya.config import Config
-from backend.xueya.database import Database
-from backend.xueya.learning_loop import CORRECTION_NOTE, LearningLoopService, install_learning_loop
-from backend.xueya.practice_state import PracticeState
-from backend.xueya.repository import Repository
+from backend.xingtu.account_scope import account_owner
+from backend.xingtu.app import create_app
+from backend.xingtu.catalog import CatalogRepository, apply_schema
+from backend.xingtu.catalog_exam import CatalogExamService
+from backend.xingtu.common import AppError, Scope, dumps, utc_now
+from backend.xingtu.config import Config
+from backend.xingtu.database import Database
+from backend.xingtu.learning_loop import CORRECTION_NOTE, LearningLoopService, install_learning_loop
+from backend.xingtu.practice_state import PracticeState
+from backend.xingtu.repository import Repository
 
 OPTIONS = ['A. 选项甲', 'B. 选项乙', 'C. 选项丙', 'D. 选项丁']
 API = '/api/learning/space/catalog/learning-loop'
@@ -533,7 +533,7 @@ def _accounts(db):
 
 def _login(client, username, password):
     assert client.post('/api/account/login', json={'username': username, 'password': password}).status_code == 200
-    return {'X-Xueya-Token': client.get('/api/platform/bootstrap').json()['token']}
+    return {'X-Xingtu-Token': client.get('/api/platform/bootstrap').json()['token']}
 
 
 def test_http_install_auth_isolation_links_and_retry(tmp_path):
@@ -543,7 +543,7 @@ def test_http_install_auth_isolation_links_and_retry(tmp_path):
     with TestClient(app, base_url='http://127.0.0.1') as client:
         bootstrap = client.get('/api/platform/bootstrap').json()['token']
         assert client.post('/api/account/setup', json={'username': 'alice', 'password': 'Password123'},
-                           headers={'X-Xueya-Token': bootstrap}).status_code == 200
+                           headers={'X-Xingtu-Token': bootstrap}).status_code == 200
         assert client.post('/api/account/register', json={'username': 'bob', 'password': 'Password123',
                                                          'confirmPassword': 'Password123'}).status_code == 200
         db = app.state.platform.db

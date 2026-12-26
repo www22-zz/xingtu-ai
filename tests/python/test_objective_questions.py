@@ -1,7 +1,7 @@
 import pytest
-from backend.xueya.objective_questions import grade, validate
-from backend.xueya.common import AppError
-from backend.xueya.study_space_service import StudySpaceService
+from backend.xingtu.objective_questions import grade, validate
+from backend.xingtu.common import AppError
+from backend.xingtu.study_space_service import StudySpaceService
 
 
 @pytest.mark.parametrize('question,answer,correct', [

@@ -1,22 +1,22 @@
 {
  "adapter": "openai-text-v1",
  "builder": "scripts/build_system_guide_vectors.py",
- "builtAt": "2026-12-26T07:02:16.701683+00:00",
+ "builtAt": "2026-12-26T07:28:22.654978+00:00",
  "chunkCount": 140,
- "contentHash": "23da3e5097a86dc55dee571d1ad8fb1e2640c8f4f0ecfd19227922e750cbac3a",
+ "contentHash": "ac114043d149209372b80c222e221268ab81063fd34ce0a056ffdf9d6012e0fa",
  "dimension": 4096,
  "documentCount": 17,
  "documents": [
   {
    "chunkCount": 7,
    "path": "00-系统总览.md",
-   "sha256": "781e628cc4670304fcc4be32b7e81dabff71a8bacb86cd65121667df78d24cba",
+   "sha256": "111e123dd760fb3fd83d277274919b8490dd6e1259095f5132ccf68a3f6f74cf",
    "title": "系统总览"
   },
   {
    "chunkCount": 7,
    "path": "01-功能总览.md",
-   "sha256": "a587b68b1292cc64f2a25c0ea904ecc2bff61e056c0c5f90f425c676e7ea2b90",
+   "sha256": "a3539bc93018e5b1dbf0763e90d732f151955abd217c83753a6ab4ab52606b73",
    "title": "功能总览"
   },
   {
@@ -28,85 +28,85 @@
   {
    "chunkCount": 7,
    "path": "03-课程学习中心.md",
-   "sha256": "4fd27871164ec5e6647b6c705e099941c340c404ac178c9e99a3c2efeaf423c4",
+   "sha256": "ec05406fcb769083282df3ca94d0bd5cbbe25676a6504e4469c5fa0050f57747",
    "title": "课程学习中心（视频课程）"
   },
   {
    "chunkCount": 7,
    "path": "04-课程资料学习.md",
-   "sha256": "5fdadd455c76501a1cc4d53c2a2b2f179788532b1bfa7767fbee1ae93963f3eb",
+   "sha256": "62c3be7452e903f764fd7e228079c0716633757d13a8099012f39f52b7a1b735",
    "title": "课程资料学习"
   },
   {
    "chunkCount": 9,
    "path": "05-算法学习与Hot100.md",
-   "sha256": "567266da66c293c1bc0b05ed8f143d72a09bab52c5dd6e6fd1e3bfa2c5162999",
+   "sha256": "d4387d391c8058560c1a3d1c40831f152a94d2658ce3dde180a1c9f4a1acdf12",
    "title": "算法学习与 Hot100"
   },
   {
    "chunkCount": 7,
    "path": "06-408考研学习.md",
-   "sha256": "e8324b89c8cfe7e41fd7109f840ceb6ba70e1e66ba8c76c6ed22fac70b031de4",
+   "sha256": "b332c3618575a4d04d9e22479fb7d9b3fdec64b737892579c05d02757b0b49cf",
    "title": "408 考研学习"
   },
   {
    "chunkCount": 8,
    "path": "07-练习与错题本.md",
-   "sha256": "2a50592ad95ea7fbd2fedc021e53fa1bf1e9c058bf74a26246f53bcb6ae558ff",
+   "sha256": "0a6e083105d9f1d2c28a32e69a6764b7bdaa378f9e27fa015979eca4dbf05ce0",
    "title": "练习与错题本"
   },
   {
    "chunkCount": 8,
    "path": "08-个人资料库.md",
-   "sha256": "620f00b90afc742afbc3de0ca4fe18c0fd620cf39bca73eb9cf86773db503277",
+   "sha256": "4af4f1cc6583bb5585a2f64df315f88227e6331b13bd9339fa41696b8dc36260",
    "title": "个人资料库"
   },
   {
    "chunkCount": 8,
    "path": "09-AI助手与主问答.md",
-   "sha256": "2e203754db86891179145ed1e637681afe9bd455646c18f2a5fce4599f67e783",
+   "sha256": "c1946e31e3723ba484a770627c65cb7c1eac8f1a5ecf212fc4dc3d1affb91001",
    "title": "AI 助手与主问答"
   },
   {
    "chunkCount": 8,
    "path": "10-学习计划与学情分析.md",
-   "sha256": "327302382c0f6dabaf80a4ed5cabf947068ee435e1a5490d5cc09477868327ee",
+   "sha256": "287459ac042781e8f59a93d76294f4d1eeb24f5657f59e43b0f7a012f406a12b",
    "title": "学习计划与学情分析"
   },
   {
    "chunkCount": 7,
    "path": "11-知识框架与学习路线.md",
-   "sha256": "c5e011b6355a872eb2f7e23544891733525aef56e035a59a68586a50600fe82a",
+   "sha256": "b08725e53aa5a7ad63c2780a6e806dcae25ce8be9b097a843abac0438a5d0894",
    "title": "知识框架与学习路线"
   },
   {
    "chunkCount": 7,
    "path": "12-账号设置与数据.md",
-   "sha256": "51833c171d7a5c1e02eda597dfe4aac2cbcd417fa131bb766c833567a48260b4",
+   "sha256": "7c41fb5515b5e872c694c32920d9583e54c2bf0c0738fdba90c5b1aae5127d6c",
    "title": "账号、设置与数据"
   },
   {
    "chunkCount": 9,
-   "path": "13-桌宠小涯系统助手.md",
-   "sha256": "bdf67bba3642fc393621fbab077042b38d38275b969197dbf41ba1e22262ef0e",
-   "title": "桌宠小涯系统助手"
+   "path": "13-桌宠小星系统助手.md",
+   "sha256": "862cdaa8f0350a93b999d2bb60b82ca8e94507fbeeec8057107c5d990bb20542",
+   "title": "桌宠小星系统助手"
   },
   {
    "chunkCount": 12,
    "path": "14-常见问题FAQ.md",
-   "sha256": "696796c9f97dbef3afa90bc302e1e72a2e69f29b140d1d423fbb6c9942844257",
+   "sha256": "a6c4b91270901252a69fac590cf35e8387e4e7d87a050075f67b5b076086234e",
    "title": "常见问题 FAQ"
   },
   {
    "chunkCount": 8,
    "path": "15-功能位置索引.md",
-   "sha256": "d13d4830d598fc5d0277fd1a3732a4c9b60fa391c7cf7d03755fd502a9de02a2",
+   "sha256": "89285a68329760d0e72449b2154729623470b2662d1f0e72e68c5607ca0593df",
    "title": "功能位置索引"
   },
   {
    "chunkCount": 12,
    "path": "16-功能限制与未实现.md",
-   "sha256": "67db5a89b03785f6b7f51b3121e212ba0059f3d59f5a592ad75248bc47b4a1b3",
+   "sha256": "d61ae26b973d0fec383ba957fed364e0f85d93fddb44efa53373706563127a84",
    "title": "功能限制与未实现"
   }
  ],
@@ -126,6 +126,6 @@
  "reusedChunks": 0,
  "schema": "system-guide-vectors-v1",
  "vectorFile": "vectors.json",
- "vectorsBytes": 12575940,
- "vectorsSha256": "74f4e96620be5aeb16adc34a3af24a3c996d1414ebf1699b934a6cdc077ddf5c"
+ "vectorsBytes": 12575858,
+ "vectorsSha256": "e4c1b8e4586825b3275e113aaaa12a2ae3a7d68f31e19dbf7dcb9c003ae85633"
 }

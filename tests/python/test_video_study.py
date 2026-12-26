@@ -7,10 +7,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.provider import DeepSeekProvider
-from backend.xueya.video_study import GO_URL, MAX_VIDEO_BYTES, MODEL, media_tools
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.provider import DeepSeekProvider
+from backend.xingtu.video_study import GO_URL, MAX_VIDEO_BYTES, MODEL, media_tools
 
 
 def wait(read, terminal):
@@ -76,7 +76,7 @@ def test_video_study_persists_audio_and_visual_evidence_and_indexes_result(tmp_p
 
     app = create_app(config, provider=DeepSeekProvider(config, transport=httpx.MockTransport(fake_provider)))
     with TestClient(app, base_url='http://127.0.0.1') as client:
-        headers = {'X-Xueya-Token': client.get('/api/platform/bootstrap').json()['token']}
+        headers = {'X-Xingtu-Token': client.get('/api/platform/bootstrap').json()['token']}
         assert client.post('/api/account/setup', headers=headers, json={
             'username': 'video-test', 'password': 'local-video-test-password'}).status_code == 200
         prefix = '/api/learning/media-workspace/'

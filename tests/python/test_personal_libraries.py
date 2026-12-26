@@ -3,10 +3,10 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.database import Database
-from backend.xueya.repository import Repository
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.database import Database
+from backend.xingtu.repository import Repository
 
 from test_knowledge_base import catalog, post, upload, wait
 from test_material_learning import Model
@@ -71,7 +71,7 @@ def test_clean_personal_upload_is_ready_and_heading_only_stays_pending(tmp_path,
         response = client.post('/api/account/register', json={
             'username': 'library-owner', 'password': 'Fixture123', 'confirmPassword': 'Fixture123'})
         assert response.status_code == 200, response.text
-        client.platform_headers = {'X-Xueya-Token': client.get('/api/platform/bootstrap').json()['token']}
+        client.platform_headers = {'X-Xingtu-Token': client.get('/api/platform/bootstrap').json()['token']}
         p = app.state.platform
         owner = p.db.one("SELECT user_id FROM courses WHERE user_id!=?", (p.user_id,))['user_id']
         library_id = create_library(client)['id']
@@ -127,7 +127,7 @@ def test_legacy_document_rename_preserves_citation_and_library_delete_preserves_
 
 def test_v3_migration_preserves_existing_source_rows(tmp_path):
     file = tmp_path / 'workspace.sqlite'
-    sql = Path(__file__).resolve().parents[2] / 'backend' / 'xueya' / 'sql'
+    sql = Path(__file__).resolve().parents[2] / 'backend' / 'xingtu' / 'sql'
     conn = sqlite3.connect(file)
     try:
         for version in range(1, 4):

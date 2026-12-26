@@ -2,7 +2,7 @@
 
 The XMind client itself is not available in this environment, so the workbook is
 validated structurally (ZIP entries + JSON/XML payloads) as documented in
-``backend/xueya/learning_map.py``. No model/provider is configured or called.
+``backend/xingtu/learning_map.py``. No model/provider is configured or called.
 """
 from __future__ import annotations
 
@@ -18,12 +18,12 @@ import xml.etree.ElementTree as ET
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya import learning_map
-from backend.xueya.app import create_app
-from backend.xueya.common import AppError
-from backend.xueya.config import Config
-from backend.xueya.platform import Platform
-from backend.xueya.study_space_service import StudySpaceService
+from backend.xingtu import learning_map
+from backend.xingtu.app import create_app
+from backend.xingtu.common import AppError
+from backend.xingtu.config import Config
+from backend.xingtu.platform import Platform
+from backend.xingtu.study_space_service import StudySpaceService
 
 
 # ---------------------------------------------------------------------------
@@ -447,7 +447,7 @@ def client(http_root):
     app = create_app(Config(root=http_root, data_dir=data_dir))
     with TestClient(app, base_url="http://127.0.0.1") as test_client:
         test_client.platform = app.state.platform
-        test_client.token_headers = {"X-Xueya-Token": test_client.get("/api/platform/bootstrap").json()["token"]}
+        test_client.token_headers = {"X-Xingtu-Token": test_client.get("/api/platform/bootstrap").json()["token"]}
         yield test_client
     shutil.rmtree(data_dir, ignore_errors=True)
 

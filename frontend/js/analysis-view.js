@@ -29,7 +29,7 @@
       const c=sources.counts;
       return `<section class="panel"><h3>多来源事实</h3><p>学习对话 ${c.conversations} 份 / 用户提问 ${c.userQuestions} 条；课程完成确认 ${c.courseConfirmations} 次 / 撤销 ${c.courseUndone} 次；计划操作 ${c.planOperations} 次。关联操作分列，不相加为学习次数。</p><p>小测原始作答 ${c.quizAttempts} 次：客观判分 ${c.objective} 次（正确 ${c.objectiveCorrect} 次），AI 参考评阅 ${c.aiReference} 次，人工修正 ${c.humanCorrection} 次，待评阅/未确定 ${c.ungraded} 次，争议 ${c.disputed} 次。复核不增加作答次数。</p>${snapshot.scheduleWindow?`<p>周期补报范围 ${escape(date(snapshot.scheduleWindow.from))} — ${escape(date(snapshot.scheduleWindow.through))}；快照包含此前累计背景。</p>`:''}<details><summary>核对本次依据${sources.truncated?'（有明确截取）':''}</summary>${sources.evidence.map(row=>`<article><strong>${escape(row.title)}</strong><small>${escape(row.type)} · ${escape(row.at?date(row.at):row.id)}</small>${row.url?`<a href="${escape(row.url)}">打开同一作答</a>`:''}${row.excerpts?row.excerpts.map(m=>`<p>${escape(m.text)}</p>`).join(''):''}${row.answerExcerpt?`<p>原答案：${escape(row.answerExcerpt)}</p>`:''}${row.evaluation?.result?.feedback?`<p>评阅：${escape(row.evaluation.result.feedback)}</p>`:''}<p>${escape(row.courseId||row.planId||row.sessionId||'')} ${escape(row.episodeId||row.action||'')}</p></article>`).join('')}</details></section>`;
     }
-    const pendingKey='xueya-analysis-submission:'+accountId;
+    const pendingKey='xingtu-analysis-submission:'+accountId;
     try{pending=JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch{}
     function remember(value){pending=value;try{if(value)sessionStorage.setItem(pendingKey,JSON.stringify(value));else sessionStorage.removeItem(pendingKey);}catch{}}
     const errorText=error=>errors[error.code||error.message]||'连接暂时中断。恢复连接后可重新加载，已提交的任务会继续保留。';
@@ -240,13 +240,13 @@
       if(activeTab==='plan'){
         if(node.querySelector('#planSubmodule'))return;
         node.innerHTML = tabsBar + '<div id="planSubmodule"></div>';
-        if(!planUI && window.XueyaPlan) planUI = window.XueyaPlan.create({toast:window.toast, navigate});
+        if(!planUI && window.XingtuPlan) planUI = window.XingtuPlan.create({toast:window.toast, navigate});
         planUI?.mount(node.querySelector('#planSubmodule'));
         return;
       }
       if(activeTab==='framework'){
         node.innerHTML = tabsBar + '<div id="frameworkSubmodule"></div>';
-        if(!frameworkUI && window.XueyaFramework) frameworkUI = window.XueyaFramework.create({toast:window.toast, navigate});
+        if(!frameworkUI && window.XingtuFramework) frameworkUI = window.XingtuFramework.create({toast:window.toast, navigate});
         frameworkUI?.mount(node.querySelector('#frameworkSubmodule'));
         return;
       }
@@ -416,5 +416,5 @@
       }
     };
   }
-  root.XueyaAnalysis={create};
+  root.XingtuAnalysis={create};
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -98,7 +98,7 @@ const outputDirectory=path.join(root,'test-results/browser');
     assert.equal(await page.locator('#chatInput').inputValue(),'请慢一点解释拓扑排序');
     let cancellationTimer;
     try{assert.equal(await Promise.race([modelCancelled,new Promise((resolve,reject)=>{cancellationTimer=setTimeout(()=>reject(new Error('Stop button did not cancel server model')),1500);})]),true);}finally{clearTimeout(cancellationTimer);}
-    assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('xueya-copilot-state-v2')).messages.at(-1))).text.includes('尚未校验'),false);
+    assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('xingtu-copilot-state-v2')).messages.at(-1))).text.includes('尚未校验'),false);
     await page.locator('#chatInput').fill('拓扑排序如何选择顶点？');
     await page.getByRole('button',{name:'发送问题',exact:true}).click();
     await page.getByRole('button',{name:'发送问题',exact:true}).waitFor();
@@ -152,7 +152,7 @@ const outputDirectory=path.join(root,'test-results/browser');
     assert.match(await page.locator('.ai-message').last().innerText(),/尚未修改/);
     await page.locator('.ai-message .workflow-details summary').last().click();
     assert.match(await page.locator('.ai-message .workflow-details').last().innerText(),/本地学习记录/);
-    const offlineState=await page.evaluate(()=>JSON.parse(localStorage.getItem('xueya-copilot-state-v2')));
+    const offlineState=await page.evaluate(()=>JSON.parse(localStorage.getItem('xingtu-copilot-state-v2')));
     assert.equal(offlineState.messages.at(-1).artifacts.progress.total,offlineState.records.length);
     assert.deepEqual(offlineState.plan,savedPlan);
     await page.unroute('**/api/agent/stream');

@@ -3,11 +3,11 @@ import json
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.common import AppError, Scope
-from backend.xueya.config import Config
-from backend.xueya.platform import Platform
-from backend.xueya.provider import DeepSeekProvider
+from backend.xingtu.app import create_app
+from backend.xingtu.common import AppError, Scope
+from backend.xingtu.config import Config
+from backend.xingtu.platform import Platform
+from backend.xingtu.provider import DeepSeekProvider
 from test_material_learning import Model
 
 
@@ -61,7 +61,7 @@ def test_unreachable_host_refuses_batch_before_any_jobs_or_model_calls(tmp_path,
                            preserve_legacy_data=True,auto_import_demo=False),provider=model,start_jobs=False)
     with TestClient(app,base_url='http://127.0.0.1') as client:
         client.post('/api/account/register',json={'username':'probeowner','password':'Fixture123','confirmPassword':'Fixture123'})
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         client.post('/api/platform/library/text',json={'courseId':'course-default','title':'synthetic',
                     'text':'队列先进先出。'*100,'idempotencyKey':'probe-test'})
         async def drain():
@@ -98,7 +98,7 @@ def test_plan_preflight_refuses_offline_submission_without_jobs_or_inference(tmp
         value={'goal':'学习队列','daysCount':7,'dailyMinutes':30,'operationId':'offline-plan'}
         assert client.post('/api/learning/space/plan/generate',json=value).status_code!=200
         assert model.probes==0
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         invalid=client.post('/api/learning/space/plan/generate',json={**value,'dailyMinutes':True})
         assert invalid.json()['error']=='INVALID_DAILY_MINUTES' and model.probes==0
         result=client.post('/api/learning/space/plan/generate',json=value)
@@ -123,7 +123,7 @@ def test_existing_plan_receipt_is_recovered_offline_without_new_probe(tmp_path,h
                          preserve_legacy_data=True,auto_import_demo=False),provider=model,start_jobs=False)
     with TestClient(app,base_url='http://127.0.0.1') as client:
         client.post('/api/account/register',json={'username':'planner','password':'Fixture123','confirmPassword':'Fixture123'})
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         value={'goal':'学习队列','daysCount':7,'dailyMinutes':30,'operationId':'lost-receipt'}
         first=client.post('/api/learning/space/plan/generate',json=value).json()['job']
         assert model.probes==1
@@ -151,7 +151,7 @@ def test_plan_connection_drop_keeps_unknown_ledger_and_explains_old_jobs(tmp_pat
     with TestClient(app,base_url='http://127.0.0.1') as client:
         app.state.provider=DeepSeekProvider(config,app.state.platform,httpx.MockTransport(receive))
         client.post('/api/account/register',json={'username':'planner','password':'Fixture123','confirmPassword':'Fixture123'})
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         assert client.get('/api/learning/space/plan/connectivity').json()['connected'] is True
         response=client.post('/api/learning/space/plan/generate',json={
             'goal':'理解队列','daysCount':7,'dailyMinutes':30,'operationId':'dropped-plan'})

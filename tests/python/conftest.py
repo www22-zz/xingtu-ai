@@ -10,9 +10,9 @@ import time
 import pytest
 import uvicorn
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.platform import Platform
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.platform import Platform
 
 
 @pytest.fixture
@@ -42,7 +42,7 @@ def client(tmp_path, http_root):
     app = create_app(Config(root=http_root, data_dir=tmp_path / "http-data"))
     with TestClient(app, base_url="http://127.0.0.1") as c:
         c.platform = app.state.platform
-        c.platform_headers = {"X-Xueya-Token": c.get("/api/platform/bootstrap").json()["token"]}
+        c.platform_headers = {"X-Xingtu-Token": c.get("/api/platform/bootstrap").json()["token"]}
         yield c
 
 

@@ -7,11 +7,11 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.config import Config
-from backend.xueya.app import create_app
-from backend.xueya.platform import Platform
-from backend.xueya.provider import DeepSeekProvider
-from backend.xueya.qa_latency import ResponseTiming, current_timing
+from backend.xingtu.config import Config
+from backend.xingtu.app import create_app
+from backend.xingtu.platform import Platform
+from backend.xingtu.provider import DeepSeekProvider
+from backend.xingtu.qa_latency import ResponseTiming, current_timing
 
 LEGACY_KEYS = {"route", "totalMs", "firstContentMs", "firstModelTokenMs", "modelMs", "modelCalls", "phasesMs"}
 

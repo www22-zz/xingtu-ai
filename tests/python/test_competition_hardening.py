@@ -7,19 +7,19 @@ import pathlib
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.agent import Agent
-from backend.xueya.app import create_app
-from backend.xueya.companion_api import _general_reply
-from backend.xueya.config import load_config
-from backend.xueya.judge_compiled import _check_unsafe_cpp_source
-from backend.xueya.mcp_http import HttpTransport
-from backend.xueya.platform import Platform
-from backend.xueya.provider import DeepSeekProvider
-from backend.xueya.rag_service import RagService
+from backend.xingtu.agent import Agent
+from backend.xingtu.app import create_app
+from backend.xingtu.companion_api import _general_reply
+from backend.xingtu.config import load_config
+from backend.xingtu.judge_compiled import _check_unsafe_cpp_source
+from backend.xingtu.mcp_http import HttpTransport
+from backend.xingtu.platform import Platform
+from backend.xingtu.provider import DeepSeekProvider
+from backend.xingtu.rag_service import RagService
 
 
 def _isolated_config(monkeypatch, tmp_path):
-    monkeypatch.setenv("XUEYA_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("XINGTU_DATA_DIR", str(tmp_path))
     return load_config()
 
 
@@ -28,8 +28,8 @@ def test_audio_config_does_not_fallback_to_deepseek_key(monkeypatch, tmp_path):
     monkeypatch.setenv("DEEPSEEK_BASE_URL", "https://deepseek.example/v1")
     monkeypatch.setenv("AUDIO_API_KEY", "")
     monkeypatch.setenv("AUDIO_BASE_URL", "")
-    monkeypatch.setenv("XUEYA_AUDIO_API_KEY", "")
-    monkeypatch.setenv("XUEYA_AUDIO_BASE_URL", "")
+    monkeypatch.setenv("XINGTU_AUDIO_API_KEY", "")
+    monkeypatch.setenv("XINGTU_AUDIO_BASE_URL", "")
     cfg = _isolated_config(monkeypatch, tmp_path)
     assert cfg.audio_api_key == ""
     assert cfg.audio_base_url == ""
@@ -53,7 +53,7 @@ def test_activity_heatmap_safe_on_unmigrated_db(monkeypatch, tmp_path):
     cfg = _isolated_config(monkeypatch, tmp_path)
     app = create_app(cfg, start_jobs=False)
     with TestClient(app, base_url="http://127.0.0.1:4173") as client:
-        headers = {"Origin": "http://127.0.0.1:4173", "x-xueya-token": app.state.token}
+        headers = {"Origin": "http://127.0.0.1:4173", "x-xingtu-token": app.state.token}
         resp = client.get("/api/learning/space/catalog/activity?days=14", headers=headers)
         assert resp.status_code == 200
         res = resp.json()
@@ -66,7 +66,7 @@ def test_account_per_user_lockout_and_targeted_password_change(monkeypatch, tmp_
     cfg = _isolated_config(monkeypatch, tmp_path)
     app = create_app(cfg, start_jobs=False)
     with TestClient(app, base_url="http://127.0.0.1:4173") as c_alice, TestClient(app, base_url="http://127.0.0.1:4173") as c_bob:
-        headers = {"Origin": "http://127.0.0.1:4173", "x-xueya-token": app.state.token}
+        headers = {"Origin": "http://127.0.0.1:4173", "x-xingtu-token": app.state.token}
         r1 = c_alice.post("/api/account/register", headers=headers, json={"username": "alice", "password": "Alice1234", "confirmPassword": "Alice1234"})
         assert r1.status_code == 200
         r2 = c_bob.post("/api/account/register", headers=headers, json={"username": "bob", "password": "Bob123456", "confirmPassword": "Bob123456"})
@@ -144,7 +144,7 @@ async def test_prompt_injection_fixture_treated_as_untrusted_data(monkeypatch, t
             yield {"type": "content", "text": "课程术语 DEMO 指演示样例。[1]"}
             yield {"type": "done", "finishReason": "stop", "usage": {"input": 10, "output": 10}}
 
-    from backend.xueya.rag_eval import finish
+    from backend.xingtu.rag_eval import finish
 
     p = Platform(tmp_path)
     try:

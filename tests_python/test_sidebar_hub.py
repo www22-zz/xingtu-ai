@@ -25,7 +25,7 @@ def test_sidebar_hub_assets_and_contract():
     assert index.count('data-open-settings') >= 3
     assert 'data-manage-courses' in index
 
-    assert 'window.XueyaSidebarHub?.create' in app
+    assert 'window.XingtuSidebarHub?.create' in app
     assert "state.view==='overview'?4:undefined" in app
     assert "sidebarHub?.sync(state.view)" in app
 

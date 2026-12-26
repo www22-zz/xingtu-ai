@@ -127,11 +127,11 @@ def isolate():
     os.environ['VIDEO_API_KEY'] = ''
     os.environ['VIDEO_BASE_URL'] = ''
     # Never load separately provisioned team embedding credentials under guard.
-    os.environ['XUEYA_SHARED_EMBEDDING'] = '0'
-    os.environ['XUEYA_AUTO_IMPORT_DEMO'] = '0'
-    os.environ['XUEYA_AUTO_IMPORT_STACK'] = '0'
-    os.environ['XUEYA_AUTO_IMPORT_CORPUS'] = '0'
-    os.environ['XUEYA_PRESERVE_LEGACY_DATA'] = '1'
+    os.environ['XINGTU_SHARED_EMBEDDING'] = '0'
+    os.environ['XINGTU_AUTO_IMPORT_DEMO'] = '0'
+    os.environ['XINGTU_AUTO_IMPORT_STACK'] = '0'
+    os.environ['XINGTU_AUTO_IMPORT_CORPUS'] = '0'
+    os.environ['XINGTU_PRESERVE_LEGACY_DATA'] = '1'
     if not _INSTALLED:
         _block_external_http()
         _block_external_sockets()

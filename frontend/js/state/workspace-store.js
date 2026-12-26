@@ -1,15 +1,15 @@
 /* UI-owned browser workspace. No server database or learning algorithm lives here. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaWorkspaceStore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuWorkspaceStore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const BASE_KEY='xueya-copilot-workspace-v3',BASE_LEGACY='xueya-copilot-state-v2';
+const BASE_KEY='xingtu-copilot-workspace-v3',BASE_LEGACY='xingtu-copilot-state-v2';
 const fields=['documents','documentCount','messages','sessions','sessionId','courseId','libraryTags','mediaResults','feedback','webSearch','deepThink','strictSources'];
 const clone=value=>JSON.parse(JSON.stringify(value));
-function createStore({storage,learning:L,accountId=globalThis.XueyaDataOwner||'',id=()=>globalThis.crypto.randomUUID(),now=()=>new Date().toISOString()}={}){
+function createStore({storage,learning:L,accountId=globalThis.XingtuDataOwner||'',id=()=>globalThis.crypto.randomUUID(),now=()=>new Date().toISOString()}={}){
   const scoped=key=>accountId?key+':'+accountId:key;
   const KEY=scoped(BASE_KEY),LEGACY=scoped(BASE_LEGACY);
   let error='';
   function read(key){try{const value=JSON.parse(storage.getItem(key)||'null');return value&&typeof value==='object'&&!Array.isArray(value)?value:null;}catch{return null;}}
-  const workspace=read(KEY),legacy=read(LEGACY),old=read(scoped('xueya-copilot-state-v1'));
+  const workspace=read(KEY),legacy=read(LEGACY),old=read(scoped('xingtu-copilot-state-v1'));
   // Erase retired payloads in raw compatibility keys and historical restore copies,
   // preserving documents and conversations rather than deleting entire workspaces.
   function scrub(value){
@@ -20,11 +20,11 @@ function createStore({storage,learning:L,accountId=globalThis.XueyaDataOwner||''
     for(const k of ['data','workspace','previous'])if(out[k]&&typeof out[k]==='object')out[k]=scrub(out[k]);
     return out;
   }
-  const legacyKeys=[scoped('xueya-copilot-state-v1'),LEGACY,KEY,scoped('xueya-platform-pending-v1')];
-  for(let i=0;i<(storage.length||0);i++){const k=storage.key(i);if(!accountId&&k?.startsWith('xueya-platform-before-restore-'))legacyKeys.push(k);}
+  const legacyKeys=[scoped('xingtu-copilot-state-v1'),LEGACY,KEY,scoped('xingtu-platform-pending-v1')];
+  for(let i=0;i<(storage.length||0);i++){const k=storage.key(i);if(!accountId&&k?.startsWith('xingtu-platform-before-restore-'))legacyKeys.push(k);}
   // Keep the original private payload before the current UI hides retired fields.
   // This archive is never fed back into the active learning modules.
-  const archiveKey=scoped('xueya-retained-learning-v1'),retainedArchive=read(archiveKey)||{version:1,keys:{}};
+  const archiveKey=scoped('xingtu-retained-learning-v1'),retainedArchive=read(archiveKey)||{version:1,keys:{}};
   retainedArchive.keys=retainedArchive.keys||{};
   for(const k of legacyKeys){const v=read(k);if(v){const clean=scrub(v);if(JSON.stringify(clean)!==JSON.stringify(v)&&!retainedArchive.keys[k]){
     retainedArchive.keys[k]=v;
@@ -66,7 +66,7 @@ function createStore({storage,learning:L,accountId=globalThis.XueyaDataOwner||''
     // Keep the legacy mirror only for plain-localStorage fallback/tests.  With the
     // IndexedDB facade the full payload lives once in IDB and v3 is authoritative.
     if(!storage.large){try{storage.setItem(LEGACY,JSON.stringify(snapshot()));}catch{/* A compatibility mirror must not invalidate the durable v3 save. */}}
-    if(typeof globalThis.dispatchEvent==='function')globalThis.dispatchEvent(new Event('xueya:workspace-save'));
+    if(typeof globalThis.dispatchEvent==='function')globalThis.dispatchEvent(new Event('xingtu:workspace-save'));
     return true;
   }
   function switchCourse(courseId){

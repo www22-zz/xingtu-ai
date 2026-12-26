@@ -1,7 +1,7 @@
 import json
 import pytest
-from backend.xueya.common import AppError,dumps
-from backend.xueya.study_space_service import StudySpaceService
+from backend.xingtu.common import AppError,dumps
+from backend.xingtu.study_space_service import StudySpaceService
 
 
 def pending(service):

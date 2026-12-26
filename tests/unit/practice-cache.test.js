@@ -6,7 +6,7 @@ test('cache-first practice initialization renders the cached bank before revalid
   const cache=new Map(),storage={getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)};
   const cachedQuestions=Array.from({length:100},(_,i)=>({id:'h'+i,category:'hot100',bankSource:'algorithm'}))
     .concat(Array.from({length:300},(_,i)=>({id:'e'+i,category:'exam408',bankSource:'exam408'})));
-  cache.set('xueya-practice-bank:u1:workspace-v1',JSON.stringify({version:'cached-v1',questions:cachedQuestions}));
+  cache.set('xingtu-practice-bank:u1:workspace-v1',JSON.stringify({version:'cached-v1',questions:cachedQuestions}));
   const requests=[];
   const service=createPracticeClient({accountId:'u1',workspaceMode:true,storage,request:async(path)=>{
     requests.push(path);

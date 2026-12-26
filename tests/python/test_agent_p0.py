@@ -11,16 +11,16 @@ from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient
 
 from backend.agent.answer_policy import finalize_answer
-from backend.xueya.agent import Agent, LEARNING_READ_TOOLS
-from backend.xueya.app import create_app
-from backend.xueya.common import AppError, dumps
-from backend.xueya.config import Config
-from backend.xueya.execution_budget import BudgetMiddleware, budget_scope, current_budget
-from backend.xueya.gateway import ToolGateway
-from backend.xueya.mcp_core import Registry, open_session, obj
-from backend.xueya.provider import DeepSeekProvider
-from backend.xueya.rag_api import EmbeddingProvider, ApiSettings
-from backend.xueya.rag_api import borrowed_api_permit
+from backend.xingtu.agent import Agent, LEARNING_READ_TOOLS
+from backend.xingtu.app import create_app
+from backend.xingtu.common import AppError, dumps
+from backend.xingtu.config import Config
+from backend.xingtu.execution_budget import BudgetMiddleware, budget_scope, current_budget
+from backend.xingtu.gateway import ToolGateway
+from backend.xingtu.mcp_core import Registry, open_session, obj
+from backend.xingtu.provider import DeepSeekProvider
+from backend.xingtu.rag_api import EmbeddingProvider, ApiSettings
+from backend.xingtu.rag_api import borrowed_api_permit
 
 SOURCE = {'id': 'p0-source', 'title': '队列', 'quote': '队列遵循先进先出。', 'keywords': ['队列']}
 FORGED = '没有任何证据的收费操作结论'

@@ -3,8 +3,8 @@
 'use strict';
 if(location.protocol==='file:')return;
 let bootstrap,token='',etag=0,enabled=false,conflict=false,restoring=false,timer,context,chain=Promise.resolve();
-let KEY='xueya-copilot-workspace-v3',MARK='xueya-platform-sync-v1',PENDING='xueya-platform-pending-v1';
-const LEARNING_CACHE='xueya-learning-session-cache-v2';
+let KEY='xingtu-copilot-workspace-v3',MARK='xingtu-platform-sync-v1',PENDING='xingtu-platform-pending-v1';
+const LEARNING_CACHE='xingtu-learning-session-cache-v2';
 const catalogPrefix='/api/learning/space/catalog/';
 const learningReads=new Map(),pendingLearningReads=new Map();
 const learningRevisions={progress:'',outline:'',node:'',content:'',courses:'',plan:''};
@@ -42,7 +42,7 @@ function learningReadKind(path){
   if(/^(?:courses(?:\/[^/]+(?:\/(?:questions|programming))?)?|sources\/[^/]+|exam-index|exam-frequency|exam\/questions|past-papers\/\d{4}|exams\/ai\/templates)$/.test(endpoint))return 'content';
   return '';
 }
-function currentLearningOwner(){return String(window.XueyaDataOwner||window.XueyaAccountId||'local');}
+function currentLearningOwner(){return String(window.XingtuDataOwner||window.XingtuAccountId||'local');}
 function readLearningRevision(kind,path){
   const key=LEARNING_CACHE+':'+learningScope+':'+kind;
   let revision=learningRevisions[kind];
@@ -64,11 +64,11 @@ function closeLearningChannel(){
 }
 function clearLearningCache(){ensuredCourses.clear();pendingEnsureCourses.clear();
   clearReadEntries();closeLearningChannel();learningScope='';learningOwner='';
-  try{sessionStorage.removeItem(LEARNING_CACHE);sessionStorage.removeItem('xueya-learning-session-cache-v1');}catch{}
+  try{sessionStorage.removeItem(LEARNING_CACHE);sessionStorage.removeItem('xingtu-learning-session-cache-v1');}catch{}
 }
 function openLearningChannel(){
   if(learningChannel||!learningScope||typeof BroadcastChannel!=='function')return;
-  learningChannel=new BroadcastChannel('xueya-learning-'+learningScope);
+  learningChannel=new BroadcastChannel('xingtu-learning-'+learningScope);
   learningChannel.onmessage=event=>{
     const message=event.data;
     if(!message||learningOwner!==currentLearningOwner())return;
@@ -99,7 +99,7 @@ async function initializeLearningCache(){
     openLearningChannel();
     const saved=JSON.parse(sessionStorage.getItem(LEARNING_CACHE)||'null');
     sessionStorage.removeItem(LEARNING_CACHE);
-    sessionStorage.removeItem('xueya-learning-session-cache-v1');
+    sessionStorage.removeItem('xingtu-learning-session-cache-v1');
     if(performance.getEntriesByType('navigation')[0]?.type==='reload'||saved?.scope!==learningScope)return;
     for(const [path,entry] of saved.entries||[]){
       if(learningReadKind(path)===entry.kind&&entry.revision===readLearningRevision(entry.kind,path))rememberLearningRead(path,entry);
@@ -154,8 +154,8 @@ function invalidateLearningMutation(path,body){
   else if(path.startsWith('/api/learning/space/courses/')){invalidateLearningKind('courses');invalidateLearningKind('plan');}
   else if(path.startsWith(catalogPrefix)||path==='/api/learning/space/quiz/fixed-attempt')invalidateLearningKind('progress');
 }
-window.addEventListener('xueya:materials-changed',()=>{invalidateLearningKind('content');invalidateLearningKind('node');});
-window.addEventListener('xueya:practice-changed',()=>{invalidateLearningKind('progress');});
+window.addEventListener('xingtu:materials-changed',()=>{invalidateLearningKind('content');invalidateLearningKind('node');});
+window.addEventListener('xingtu:practice-changed',()=>{invalidateLearningKind('progress');});
 function learningResponse(entry){return new Response(entry.body,{status:200,headers:{'Content-Type':'application/json; charset=utf-8'}});}
 async function cachedLearningRead(path,kind,load,force=false){
   const revision=readLearningRevision(kind,path),generation=learningGeneration,owner=learningOwner;
@@ -215,7 +215,7 @@ function preloadLearningPages(){
   }
   async function batch(paths){
     return runPool(paths,async path=>{
-      const response=await window.XueyaPlatform.spaceFetch(path,{priority:'low'});
+      const response=await window.XingtuPlatform.spaceFetch(path,{priority:'low'});
       const data=await response.json();
       return data?.ok?data:null;
     });
@@ -232,7 +232,7 @@ function preloadLearningPages(){
     if(missing.length&&active()){
       const query=new URLSearchParams();
       missing.forEach(node=>query.append('id',node.id));
-      const grouped=window.XueyaPlatform.spaceFetch(catalog('nodes?'+query),{priority:'low'}).then(response=>response.json()).catch(()=>null);
+      const grouped=window.XingtuPlatform.spaceFetch(catalog('nodes?'+query),{priority:'low'}).then(response=>response.json()).catch(()=>null);
       let fallback=Promise.resolve();
       for(const node of missing){
         let pending=grouped.then(async result=>{
@@ -242,7 +242,7 @@ function preloadLearningPages(){
             const one=fallback.then(async()=>{
               await waitForForegroundChat();
               if(!active())return null;
-              const response=await window.XueyaPlatform.spaceFetch(node.path,{priority:'low',cache:'no-store'});
+              const response=await window.XingtuPlatform.spaceFetch(node.path,{priority:'low',cache:'no-store'});
               return response.json();
             });
             fallback=one.catch(()=>{});data=await one;
@@ -279,8 +279,8 @@ function preloadLearningPages(){
     if(!active())return;
     // Priority: common knowledge materials and their first read payloads before the
     // course graph/tree pass.  This is cache-fill only and never blocks paint.
-    if(window.XueyaKnowledgeUI&&typeof window.XueyaKnowledgeUI.prefetch==='function'){
-      try{await waitForForegroundChat();if(active())await window.XueyaKnowledgeUI.prefetch({waitForIdle:waitForForegroundChat});}catch{}
+    if(window.XingtuKnowledgeUI&&typeof window.XingtuKnowledgeUI.prefetch==='function'){
+      try{await waitForForegroundChat();if(active())await window.XingtuKnowledgeUI.prefetch({waitForIdle:waitForForegroundChat});}catch{}
     }
     const courses=(roots.get(catalog('courses'))?.courses||[]).filter(course=>course.id);
     const years=(roots.get(catalog('past-papers'))?.papers||[]).map(paper=>String(paper.year)).filter(year=>/^\d{4}$/.test(year));
@@ -308,15 +308,15 @@ function preloadLearningPages(){
   return preloadTask;
 }
 async function request(path,{method='GET',body,signal,headers={}}={}){
-  const response=await fetch('/api/platform'+path,{method,headers:{...(token?{'X-Xueya-Token':token}:{}),...(body!==undefined&&!((body instanceof Blob))?{'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:body instanceof Blob?body:JSON.stringify(body),signal});
+  const response=await fetch('/api/platform'+path,{method,headers:{...(token?{'X-Xingtu-Token':token}:{}),...(body!==undefined&&!((body instanceof Blob))?{'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:body instanceof Blob?body:JSON.stringify(body),signal});
   if(path.startsWith('/documents/original')){if(!response.ok)throw new Error('原件下载失败');return{blob:await response.blob()};}
   const data=await response.json();if(!response.ok||!data.ok){const error=new Error(data.error||'本地服务暂不可用');error.code=data.error;throw error;}return data;
 }
 function workspace(){const value=JSON.parse(context.store.exportData());delete value.exportedAt;return value;}
 function mark(){localStorage.setItem(MARK,JSON.stringify({enabled,version:etag}));}
 function status(text){const el=document.getElementById('platformStatus');if(el)el.textContent=text;}
-function workspaceStorage(){return window.XueyaWorkspaceStorage||localStorage;}
-function changed(){if(window.XueyaWorkspaceStorage?.large)return;if(restoring||!enabled||conflict||!context)return;try{workspaceStorage().setItem(PENDING,JSON.stringify(workspace()));}catch{context.toast('本地服务同步队列未保存，请导出备份。');return;}clearTimeout(timer);timer=setTimeout(()=>void flush().catch(()=>{}),400);}
+function workspaceStorage(){return window.XingtuWorkspaceStorage||localStorage;}
+function changed(){if(window.XingtuWorkspaceStorage?.large)return;if(restoring||!enabled||conflict||!context)return;try{workspaceStorage().setItem(PENDING,JSON.stringify(workspace()));}catch{context.toast('本地服务同步队列未保存，请导出备份。');return;}clearTimeout(timer);timer=setTimeout(()=>void flush().catch(()=>{}),400);}
 function flush(){clearTimeout(timer);chain=chain.catch(()=>{}).then(async()=>{if(!enabled||conflict)return;const pending=workspaceStorage().getItem(PENDING);if(!pending)return;try{const saved=await request('/workspace',{method:'PUT',body:{workspace:JSON.parse(pending),expectedVersion:etag}});etag=saved.workspace.version;mark();if(workspaceStorage().getItem(PENDING)===pending)workspaceStorage().removeItem(PENDING);status('已保存到本地服务');}catch(error){conflict=error.code==='VERSION_CONFLICT';status(conflict?'发现数据版本冲突，请先备份并选择恢复版本':'尚未同步，浏览器副本仍保留');throw error;}});return chain;}
 async function ensureCourse(courseId){const course=context?.store.courses.find(c=>c.id===courseId);if(!course)return;const sig=course.name+'\u0000'+(course.archived?1:0);if(ensuredCourses.get(course.id)===sig)return;const key=course.id+'|'+sig;let pending=pendingEnsureCourses.get(key);if(!pending){pending=request('/courses',{method:'POST',body:{id:course.id,name:course.name,archived:!!course.archived}}).then(()=>{ensuredCourses.set(course.id,sig);}).finally(()=>pendingEnsureCourses.delete(key));pendingEnsureCourses.set(key,pending);}await pending;}
 const adapter={
@@ -347,7 +347,7 @@ function download(name,value){const url=URL.createObjectURL(new Blob([JSON.strin
 async function adopt(){
   const response=await request('/workspace');if(!response.workspace)throw new Error('本地服务暂无学习数据');
   restoring=true;clearTimeout(timer);
-  try{const ws=workspaceStorage(),old=ws.getItem(KEY);if(old)ws.setItem('xueya-platform-before-restore-'+Date.now(),old);ws.setItem(KEY,JSON.stringify(response.workspace.data));ws.removeItem(PENDING);enabled=true;etag=response.workspace.version;mark();await ws.flush?.();location.reload();}
+  try{const ws=workspaceStorage(),old=ws.getItem(KEY);if(old)ws.setItem('xingtu-platform-before-restore-'+Date.now(),old);ws.setItem(KEY,JSON.stringify(response.workspace.data));ws.removeItem(PENDING);enabled=true;etag=response.workspace.version;mark();await ws.flush?.();location.reload();}
   catch(error){restoring=false;throw error;}
 }
 function attach(ctx){
@@ -359,24 +359,24 @@ function attach(ctx){
   const safe=fn=>async()=>{try{$('platformError').textContent='';await fn();}catch(error){$('platformError').textContent=error.message;}};
   button.onclick=safe(async()=>{dialog.showModal();status(enabled?conflict?'同步冲突；请先导出浏览器备份':'自动同步已启用，修改会保留浏览器和本地服务副本':'目前保存在浏览器。迁移会保留原数据和备份，不会清空浏览器。');const jobs=(await request('/jobs')).jobs;$('platformJobs').replaceChildren();for(const job of jobs){const row=document.createElement('div');row.textContent=job.type+' · '+job.status+' · '+(job.error||'');for(const [label,endpoint] of ['queued','running','cancelling'].includes(job.status)?[['取消','cancel']]:['failed','cancelled'].includes(job.status)?[['重试','retry']]:[]){const b=document.createElement('button');b.textContent=label;b.type='button';b.className='subtle-button';b.onclick=safe(async()=>{await request('/jobs/'+endpoint,{method:'POST',body:{id:job.id}});row.textContent+=' · 已提交'+label;});row.append(b);}$('platformJobs').append(row);}});
   $('platformClose').onclick=()=>dialog.close();
-  $('platformBackup').onclick=()=>download('xueya-browser-backup.json',{workspace:workspace(),raw:raw()});
-  function raw(){const ws=workspaceStorage();return Object.fromEntries([(window.XueyaDataKey||((k)=>k))('xueya-copilot-state-v1'),(window.XueyaDataKey||((k)=>k))('xueya-copilot-state-v2'),KEY,PENDING].map(key=>[key,ws.getItem(key)]));}
+  $('platformBackup').onclick=()=>download('xingtu-browser-backup.json',{workspace:workspace(),raw:raw()});
+  function raw(){const ws=workspaceStorage();return Object.fromEntries([(window.XingtuDataKey||((k)=>k))('xingtu-copilot-state-v1'),(window.XingtuDataKey||((k)=>k))('xingtu-copilot-state-v2'),KEY,PENDING].map(key=>[key,ws.getItem(key)]));}
   $('platformPreview').onclick=safe(async()=>{preview=(await request('/migration/preview',{method:'POST',body:{workspace:workspace(),raw:raw()}})).preview;$('platformPreviewText').textContent=JSON.stringify(preview.counts,null,2)+(preview.expectedVersion?'\n本地服务已有数据；确认将以当前浏览器完整版本替换，原服务版本会保留备份。':'\n将建立本地服务副本。');$('platformApply').hidden=false;});
   $('platformApply').onclick=safe(async()=>{const result=await request('/migration/apply',{method:'POST',body:{id:preview.id,hash:preview.hash}});etag=result.version;enabled=true;conflict=false;mark();workspaceStorage().removeItem(PENDING);$('platformApply').hidden=true;
-    let originals=0,missing=0;const cache=globalThis.XueyaFileCache.createCache();
+    let originals=0,missing=0;const cache=globalThis.XingtuFileCache.createCache();
     for(const course of ctx.store.courses)for(const document of course.data.documents||[]){if(document.remote)continue;try{const file=await cache.get(document.id);if(!file){missing++;continue;}await request('/documents/import-original?'+new URLSearchParams({courseId:course.id,documentId:document.id}),{method:'POST',body:file});originals++;}catch{missing++;}}
     status('迁移完成，自动同步已启用。原件迁移'+originals+'份'+(missing?'，'+missing+'份原件不在当前缓存中，请保留文件或重新上传。':''));});
-  $('platformRestore').onclick=safe(async()=>{download('xueya-before-restore.json',{workspace:workspace(),raw:raw()});await adopt();});
-  window.addEventListener('xueya:workspace-save',changed);if(enabled&&workspaceStorage().getItem(PENDING))void flush().catch(()=>{});
+  $('platformRestore').onclick=safe(async()=>{download('xingtu-before-restore.json',{workspace:workspace(),raw:raw()});await adopt();});
+  window.addEventListener('xingtu:workspace-save',changed);if(enabled&&workspaceStorage().getItem(PENDING))void flush().catch(()=>{});
 }
-window.XueyaPlatform={
+window.XingtuPlatform={
   async spaceFetch(path,options={}){
     if(!bootstrap)throw Object.assign(new Error('服务未连接，请刷新页面重试。'),{code:'SERVICE_UNAVAILABLE'});
     if(!path.startsWith('/api/learning/space/'))throw new Error('无效的学习空间接口');
     if(learningOwner&&learningOwner!==currentLearningOwner())clearLearningCache();
     const method=(options.method||'GET').toUpperCase();
     const load=async()=>{
-      const response=await fetch(path,{...options,headers:{...options.headers,'X-Xueya-Token':token}});
+      const response=await fetch(path,{...options,headers:{...options.headers,'X-Xingtu-Token':token}});
       if(!response.ok){let data;try{data=await response.clone().json();}catch{}if(response.status===401||data?.error==='ACCOUNT_CHANGED')clearLearningCache();throw Object.assign(new Error(data?.error||'学习操作未完成'),{code:data?.error});}
       return response;
     };
@@ -392,13 +392,13 @@ window.XueyaPlatform={
     if(!bootstrap)throw Object.assign(new Error('请先启动本地服务，再刷新页面使用学习功能。'),{code:'SERVICE_UNAVAILABLE'});
     await ensureCourse(courseId);
     const separator=path.includes('?')?'&':'?';
-    const response=await fetch('/api/learning/'+path+separator+new URLSearchParams({courseId}),{method,signal,headers:{'X-Xueya-Token':token,...(body!==undefined&&!(body instanceof Blob)?{'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:body instanceof Blob?body:JSON.stringify(body)});
+    const response=await fetch('/api/learning/'+path+separator+new URLSearchParams({courseId}),{method,signal,headers:{'X-Xingtu-Token':token,...(body!==undefined&&!(body instanceof Blob)?{'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:body instanceof Blob?body:JSON.stringify(body)});
     let result;try{result=await response.json();}catch{throw Object.assign(new Error('当前服务尚未启用课程学习接口，请使用最新版后端启动后刷新。'),{code:'SERVICE_UNAVAILABLE'});}if(!response.ok||!result.ok)throw Object.assign(new Error(result.error||'学习操作未完成'),{code:result.error});return result.result;
   },
   get available(){return Boolean(bootstrap);},
   get personalLibraryScope(){return bootstrap?.libraryScopeVersion===1;},
   get token(){return token;},
   get isRestoring(){return restoring;},
-  async initialize(){try{const scoped=window.XueyaDataKey||((key)=>key);KEY=scoped('xueya-copilot-workspace-v3');MARK=scoped('xueya-platform-sync-v1');PENDING=scoped('xueya-platform-pending-v1');bootstrap=await request('/bootstrap',{signal:AbortSignal.timeout(60000)});token=bootstrap.token;await initializeLearningCache();if(window.XueyaWorkspaceReady)try{await window.XueyaWorkspaceReady;}catch{}try{globalThis.__XUEYA_LOCAL_TOKEN__=token;}catch{}ensuredCourses.clear();for(const course of bootstrap.courses||[])if(course&&typeof course.id==='string')ensuredCourses.set(course.id,String(course.name||'')+'\u0000'+(course.archived?1:0));let marker;try{marker=JSON.parse(localStorage.getItem(MARK));}catch{}const bookPage=location.pathname.endsWith('/book.html');enabled=(Boolean(window.XueyaDataOwner)||!!marker?.enabled)&&!window.XueyaWorkspaceStorage?.large&&!bookPage;etag=marker?.version||0;if(!bookPage&&bootstrap.workspace&&!workspaceStorage().getItem(PENDING)){const localMissing=workspaceStorage().getItem(KEY)==null;if(enabled||localMissing){workspaceStorage().setItem(KEY,JSON.stringify(bootstrap.workspace.data));etag=bootstrap.workspace.version;if(enabled)mark();}}if(!window.XueyaWorkspaceBackend)window.XueyaWorkspaceBackend=adapter;}catch{bootstrap=null;clearLearningCache();}},attach,flush
+  async initialize(){try{const scoped=window.XingtuDataKey||((key)=>key);KEY=scoped('xingtu-copilot-workspace-v3');MARK=scoped('xingtu-platform-sync-v1');PENDING=scoped('xingtu-platform-pending-v1');bootstrap=await request('/bootstrap',{signal:AbortSignal.timeout(60000)});token=bootstrap.token;await initializeLearningCache();if(window.XingtuWorkspaceReady)try{await window.XingtuWorkspaceReady;}catch{}try{globalThis.__XINGTU_LOCAL_TOKEN__=token;}catch{}ensuredCourses.clear();for(const course of bootstrap.courses||[])if(course&&typeof course.id==='string')ensuredCourses.set(course.id,String(course.name||'')+'\u0000'+(course.archived?1:0));let marker;try{marker=JSON.parse(localStorage.getItem(MARK));}catch{}const bookPage=location.pathname.endsWith('/book.html');enabled=(Boolean(window.XingtuDataOwner)||!!marker?.enabled)&&!window.XingtuWorkspaceStorage?.large&&!bookPage;etag=marker?.version||0;if(!bookPage&&bootstrap.workspace&&!workspaceStorage().getItem(PENDING)){const localMissing=workspaceStorage().getItem(KEY)==null;if(enabled||localMissing){workspaceStorage().setItem(KEY,JSON.stringify(bootstrap.workspace.data));etag=bootstrap.workspace.version;if(enabled)mark();}}if(!window.XingtuWorkspaceBackend)window.XingtuWorkspaceBackend=adapter;}catch{bootstrap=null;clearLearningCache();}},attach,flush
 };
 })();

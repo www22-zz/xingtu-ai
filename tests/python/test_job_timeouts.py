@@ -1,8 +1,8 @@
 import asyncio
 from types import SimpleNamespace
 import pytest
-from backend.xueya.common import AppError
-from backend.xueya.platform import Platform
+from backend.xingtu.common import AppError
+from backend.xingtu.platform import Platform
 
 
 @pytest.mark.parametrize('override,global_limit,expected',[(None,1,'unknown'),(.4,1,'succeeded'),(.4,.025,'unknown')])

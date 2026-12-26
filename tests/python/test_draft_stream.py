@@ -9,7 +9,7 @@ import asyncio
 import json
 from types import SimpleNamespace
 
-from backend.xueya.agent import Agent, start_early_review
+from backend.xingtu.agent import Agent, start_early_review
 
 SOURCE = {'id': 'queue-1', 'documentId': 'doc-1', 'title': '队列', 'location': '第1页',
           'version': '3', 'quote': '队列遵循先进先出。队尾入队，队首出队。', 'keywords': ['队列']}
@@ -113,5 +113,5 @@ def test_early_review_ignores_unparseable_claims():
 
 
 async def _task_or_none(claims):
-    from backend.xueya.agent import start_early_review
+    from backend.xingtu.agent import start_early_review
     return start_early_review(object(), claims, [SOURCE])

@@ -26,18 +26,19 @@ function viewsFor(state){const ctx={state,L,e:rich.escape,icon:()=>'',store:{},s
 function messageHtml(message,overrides={}){return viewsFor({...stateFor([message]),...overrides}).renders.chat();}
 
 function workspaceFor(state,{toast=()=>{},render=()=>{},persist=()=>true}={}){
-  const saved=[globalThis.XueyaWorkspaceService,globalThis.XueyaFileCache,globalThis.XueyaRich];
-  globalThis.XueyaRich=rich;
-  globalThis.XueyaWorkspaceService={createService:()=>({capabilities:{}})};
-  globalThis.XueyaFileCache={createCache:()=>({})};
+  const saved=[globalThis.XingtuWorkspaceService,globalThis.XingtuFileCache,globalThis.XingtuRich];
+  globalThis.XingtuRich=rich;
+  globalThis.XingtuWorkspaceService={createService:()=>({capabilities:{}})};
+  globalThis.XingtuFileCache={createCache:()=>({})};
   const {createWorkspace}=require('../../frontend/js/workspace-controller.js');
   const workspace=createWorkspace({state,L,e:rich.escape,icon:()=>'',persist,toast,render,sourceById:()=>null,allSources:()=>[],libraryService:{}});
-  return{workspace,restore(){globalThis.XueyaWorkspaceService=saved[0];globalThis.XueyaFileCache=saved[1];globalThis.XueyaRich=saved[2];}};
+  return{workspace,restore(){globalThis.XingtuWorkspaceService=saved[0];globalThis.XingtuFileCache=saved[1];globalThis.XingtuRich=saved[2];}};
 }
 
 test('chat contracts validate sourcePolicy, scopeKind and page while dropping unvalidated values',()=>{
-  const request=C.normalizeChatRequest({question:' 队列 ',sourcePolicy:'strict',scopeKind:'explicit',page:'#space/knowledge',webSearch:true,deepThink:true,fastMode:true});
-  assert.equal(request.sourcePolicy,'strict');assert.equal(request.scopeKind,'explicit');assert.equal(request.page,'#space/knowledge');assert.equal(request.webSearch,true);assert.equal(request.deepThink,true);assert.equal(request.fastMode,true);
+  const request=C.normalizeChatRequest({question:' 队列 ',sourcePolicy:'strict',scopeKind:'explicit',page:'#space/knowledge',modelId:'preset:kimi',webSearch:true,deepThink:true,fastMode:true});
+  assert.equal(request.sourcePolicy,'strict');assert.equal(request.scopeKind,'explicit');assert.equal(request.page,'#space/knowledge');assert.equal(request.modelId,'preset:kimi');assert.equal(request.webSearch,true);assert.equal(request.deepThink,true);assert.equal(request.fastMode,true);
+  assert.equal('modelId' in C.normalizeChatRequest({question:'队列',modelId:'bad model id!'}),false);
   assert.equal(C.normalizeChatRequest({question:'队列',sourcePolicy:'augmented'}).sourcePolicy,'augmented');
   assert.equal(C.normalizeChatRequest({question:'队列',page:'ask'}).page,'ask');
   const invalid=C.normalizeChatRequest({question:'队列',sourcePolicy:'full',scopeKind:'all',page:'javascript:alert(1)',webSearch:'yes',deepThink:1});
@@ -199,7 +200,7 @@ test('workspace persists webSearch/deepThink/strictSources with false defaults a
 
 test('controller toggles strict sources and clears removed document ids from state and localStorage scopes',()=>{
   const state={...stateFor(),selectedDocuments:['doc-1','doc-2'],sessions:[{id:'session-1',scopeDocumentIds:['doc-1','doc-2']},{id:'session-2',scopeDocumentIds:['doc-1']}],sessionId:'session-1',courseId:'course-default'};
-  const storageMap=new Map([['xueya-c-learning:course-default:scope:session-1',JSON.stringify(['doc-1','doc-2'])],['xueya-c-learning:course-default:scope:session-2',JSON.stringify(['doc-1'])]]);
+  const storageMap=new Map([['xingtu-c-learning:course-default:scope:session-1',JSON.stringify(['doc-1','doc-2'])],['xingtu-c-learning:course-default:scope:session-2',JSON.stringify(['doc-1'])]]);
   const previousStorage=globalThis.localStorage;
   globalThis.localStorage={getItem:key=>storageMap.has(key)?storageMap.get(key):null,setItem:(key,value)=>storageMap.set(key,value),removeItem:key=>storageMap.delete(key),key:index=>[...storageMap.keys()][index]??null,get length(){return storageMap.size;}};
   const toasts=[],saved=[];let renders=0;
@@ -220,8 +221,8 @@ test('controller toggles strict sources and clears removed document ids from sta
     assert.deepEqual(state.selectedDocuments,['doc-2']);
     assert.deepEqual(state.sessions[0].scopeDocumentIds,['doc-2']);
     assert.deepEqual(state.sessions[1].scopeDocumentIds,[]);
-    assert.deepEqual(JSON.parse(storageMap.get('xueya-c-learning:course-default:scope:session-1')),['doc-2']);
-    assert.deepEqual(JSON.parse(storageMap.get('xueya-c-learning:course-default:scope:session-2')),[]);
+    assert.deepEqual(JSON.parse(storageMap.get('xingtu-c-learning:course-default:scope:session-1')),['doc-2']);
+    assert.deepEqual(JSON.parse(storageMap.get('xingtu-c-learning:course-default:scope:session-2')),[]);
   }finally{restore();globalThis.localStorage=previousStorage;}
 });
 
@@ -244,9 +245,9 @@ test('followupIndex is read before history construction and only cleared after t
   assert.match(askNowBody,/sourcePolicy:state\.strictSources\?'strict':'augmented'/);
   assert.match(askNowBody,/scopeKind/);assert.match(askNowBody,/'explicit'/);assert.match(askNowBody,/'default'/);assert.match(askNowBody,/'none'/);
   assert.match(askNowBody,/localStorage\.getItem/);
-  const inlineEnd=app.indexOf('window.XueyaAskInline');const inlineBody=app.slice(app.indexOf('async function askInline'),inlineEnd);
+  const inlineEnd=app.indexOf('window.XingtuAskInline');const inlineBody=app.slice(app.indexOf('async function askInline'),inlineEnd);
   assert.match(inlineBody,/page:location\.hash/);assert.match(inlineBody,/sourcePolicy:state\.strictSources\?'strict':'augmented'/);
-  const companionStart=app.indexOf('async function askCompanion'),companionEnd=app.indexOf('window.XueyaAskCompanion');
+  const companionStart=app.indexOf('async function askCompanion'),companionEnd=app.indexOf('window.XingtuAskCompanion');
   assert.match(app.slice(companionStart,companionEnd),/page:location\.hash/);
   // streamReveal/typewriter playback removal in askNow is owned by the app.js change.
   // Verify the authoritative helper contract here rather than pinning app.js internals
@@ -273,7 +274,7 @@ test('companion replies map unavailable/not_found, source excerpts and hash whit
   assert.match(companion,/companionSource\(/);assert.match(companion,/copy\.quote = typeof copy\.excerpt/);
 });
 
-test('XueyaRich safeHref and sanitizeTrustedHtml block dangerous URLs and event handlers',()=>{
+test('XingtuRich safeHref and sanitizeTrustedHtml block dangerous URLs and event handlers',()=>{
   assert.equal(rich.safeHref('https://example.com/a'),'https://example.com/a');
   assert.equal(rich.safeHref('#space/knowledge'),'/#space/knowledge'.slice(1));
   assert.equal(rich.safeHref('javascript:alert(1)'),'');

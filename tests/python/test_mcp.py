@@ -7,10 +7,10 @@ import httpx
 import pytest
 from mcp import Client
 from mcp.client.stdio import StdioServerParameters
-from backend.xueya.common import AppError, Scope, dumps
-from backend.xueya.gateway import ToolGateway
-from backend.xueya.mcp_core import Registry, create_server, open_session, platform_registry, obj, PAGE, lookup_reference, CONNECTIONS, STDIO_CONNECTIONS
-from backend.xueya.mcp_http import create_mcp_http_app, connect_http, HTTP_CONNECTIONS
+from backend.xingtu.common import AppError, Scope, dumps
+from backend.xingtu.gateway import ToolGateway
+from backend.xingtu.mcp_core import Registry, create_server, open_session, platform_registry, obj, PAGE, lookup_reference, CONNECTIONS, STDIO_CONNECTIONS
+from backend.xingtu.mcp_http import create_mcp_http_app, connect_http, HTTP_CONNECTIONS
 from conftest import live_server
 
 
@@ -230,7 +230,7 @@ def test_modern_http_cancellation_reaches_server_business(platform, monkeypatch)
         finally:
             aborted.set()
     registry.add("slow", obj(), slow)
-    monkeypatch.setattr("backend.xueya.mcp_http.platform_registry", lambda *a, **k: registry)
+    monkeypatch.setattr("backend.xingtu.mcp_http.platform_registry", lambda *a, **k: registry)
     allowed = ["127.0.0.1"]
     app = create_mcp_http_app(platform, authenticate=lambda req: platform.scope(), allowed_hosts=allowed)
     with live_server(app) as base:
@@ -248,7 +248,7 @@ def test_modern_http_cancellation_reaches_server_business(platform, monkeypatch)
 
 
 def test_reference_connector_opt_in_doi_only_and_bounded(platform, monkeypatch):
-    import backend.xueya.mcp_core as module
+    import backend.xingtu.mcp_core as module
     real_client, observed = httpx.AsyncClient, []
 
     async def response(request):

@@ -1,22 +1,22 @@
 """T3 联网搜索开关验收：默认关闭、仅显式开启才联网、课程资料默认参与检索。
 
 只读审计依据（2026-11-15 工作区，行号见各断言）：
-- backend/xueya/agent.py:42-56 normalize_request 把 webSearch 归一为 bool，缺省 False。
-- backend/xueya/agent.py:342-345 direct() 只有 request["webSearch"] 为真才 import/调用 search_tavily。
-- backend/xueya/agent.py:435-448 _web_search_stream() 是 UI 联网的唯一路径，显式 MCP 调用 search_web。
-- backend/xueya/agent.py:636-644 workflow() 只有 webSearch 为真才进入 _web_search_stream()。
-- backend/xueya/agent.py:764 联网回答不写答案缓存（关闭时也不相关）。
+- backend/xingtu/agent.py:42-56 normalize_request 把 webSearch 归一为 bool，缺省 False。
+- backend/xingtu/agent.py:342-345 direct() 只有 request["webSearch"] 为真才 import/调用 search_tavily。
+- backend/xingtu/agent.py:435-448 _web_search_stream() 是 UI 联网的唯一路径，显式 MCP 调用 search_web。
+- backend/xingtu/agent.py:636-644 workflow() 只有 webSearch 为真才进入 _web_search_stream()。
+- backend/xingtu/agent.py:764 联网回答不写答案缓存（关闭时也不相关）。
 - backend/agent/tool_adapter.py:6-15 READ_ONLY_TOOLS 不含 search_web。
-- backend/xueya/durable_agent.py:122-123 与 backend/xueya/learning_integration.py:129-133
+- backend/xingtu/durable_agent.py:122-123 与 backend/xingtu/learning_integration.py:129-133
   动态 agent 的工具白名单都是 READ_ONLY_TOOLS，因此不会自动联网。
-- backend/xueya/mcp_core.py:159-162,247-250 注册 search_web，仅显式 session.call 才会执行；
-  HTTP 的 /api/platform/tools* 是外部 MCP 客户端路径（backend/xueya/app.py:390-397），UI 问答不调用。
+- backend/xingtu/mcp_core.py:159-162,247-250 注册 search_web，仅显式 session.call 才会执行；
+  HTTP 的 /api/platform/tools* 是外部 MCP 客户端路径（backend/xingtu/app.py:390-397），UI 问答不调用。
 - backend/agent/general_chat.py 与 RAG fallback 不引用联网模块：关闭时不存在隐式联网。
 
 运行：
     .venv\\Scripts\\python.exe -m pytest -q tests/python/test_web_search_toggle.py
 浏览器实验室（隔离 server + Playwright，需显式开启，避免常规回归变慢）：
-    $env:XUEYA_RUN_BROWSER_LAB='1'; .venv\\Scripts\\python.exe -m pytest -q tests/python/test_web_search_toggle.py -k browser
+    $env:XINGTU_RUN_BROWSER_LAB='1'; .venv\\Scripts\\python.exe -m pytest -q tests/python/test_web_search_toggle.py -k browser
 """
 from __future__ import annotations
 
@@ -126,7 +126,7 @@ const {createChatService} = require('./frontend/js/services/chat-service.js');
 
 
 def test_normalize_request_defaults_web_search_off() -> None:
-    from backend.xueya.agent import normalize_request
+    from backend.xingtu.agent import normalize_request
 
     assert normalize_request({"question": "队列是什么？"})["webSearch"] is False
     assert normalize_request({"question": "队列是什么？", "webSearch": False})["webSearch"] is False
@@ -134,8 +134,8 @@ def test_normalize_request_defaults_web_search_off() -> None:
 
 
 async def test_workflow_without_flag_never_calls_tavily(monkeypatch) -> None:
-    from backend.xueya.agent import Agent
-    from backend.xueya.config import Config
+    from backend.xingtu.agent import Agent
+    from backend.xingtu.config import Config
 
     calls = []
 
@@ -143,7 +143,7 @@ async def test_workflow_without_flag_never_calls_tavily(monkeypatch) -> None:
         calls.append((query, limit))
         raise AssertionError("联网搜索不应在开关关闭时执行")
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", forbidden)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", forbidden)
 
     class Model:
         config = Config(api_key="controlled-only", agent_planning_enabled=False)
@@ -161,9 +161,9 @@ async def test_workflow_without_flag_never_calls_tavily(monkeypatch) -> None:
 
 
 async def test_direct_without_flag_never_calls_tavily(monkeypatch) -> None:
-    from backend.xueya.agent import Agent
-    from backend.xueya.common import AppError
-    from backend.xueya.config import Config
+    from backend.xingtu.agent import Agent
+    from backend.xingtu.common import AppError
+    from backend.xingtu.config import Config
 
     calls = []
 
@@ -171,7 +171,7 @@ async def test_direct_without_flag_never_calls_tavily(monkeypatch) -> None:
         calls.append((query, limit))
         raise AssertionError("联网搜索不应在开关关闭时执行")
 
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", forbidden)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", forbidden)
 
     class Model:
         config = Config(api_key="controlled-only")
@@ -187,14 +187,14 @@ def test_dynamic_agent_tool_whitelist_cannot_reach_web_search() -> None:
 
     assert "search_web" not in READ_ONLY_TOOLS
     assert "search_web" not in TOOL_DESCRIPTIONS
-    durable = read(ROOT / "backend/xueya/durable_agent.py")
+    durable = read(ROOT / "backend/xingtu/durable_agent.py")
     assert "registry.allowed_tools = READ_ONLY_TOOLS" in durable
-    integration = read(ROOT / "backend/xueya/learning_integration.py")
+    integration = read(ROOT / "backend/xingtu/learning_integration.py")
     assert "registry.allowed_tools = READ_ONLY_TOOLS" in integration
 
 
 def test_only_the_guarded_web_search_path_calls_the_mcp_tool() -> None:
-    from backend.xueya.agent import Agent
+    from backend.xingtu.agent import Agent
 
     direct = inspect.getsource(Agent.direct)
     assert 'if request.get("webSearch"):' in direct
@@ -217,17 +217,17 @@ def test_frontend_never_calls_the_external_mcp_tools_endpoint() -> None:
     frontend = "".join(path.read_text(encoding="utf-8") for path in (ROOT / "frontend/js").rglob("*.js"))
     assert "/tools/call" not in frontend
     assert "/api/platform/tools" not in frontend
-    routes = read(ROOT / "backend/xueya/app.py")
+    routes = read(ROOT / "backend/xingtu/app.py")
     assert 'if path == "/tools/call" and method == "POST":' in routes
     # 常规通用回答/RAG fallback 不引用联网模块，关闭时没有隐式联网。
-    for relative in ("backend/agent/general_chat.py", "backend/xueya/rag_fallback.py"):
+    for relative in ("backend/agent/general_chat.py",):
         source = read(ROOT / relative)
         assert "search_web" not in source and "tavily" not in source.lower(), relative
 
 
 @pytest.mark.skipif(
-    os.environ.get("XUEYA_RUN_BROWSER_LAB") != "1",
-    reason="浏览器实验室需显式开启：XUEYA_RUN_BROWSER_LAB=1（隔离 server + Playwright）",
+    os.environ.get("XINGTU_RUN_BROWSER_LAB") != "1",
+    reason="浏览器实验室需显式开启：XINGTU_RUN_BROWSER_LAB=1（隔离 server + Playwright）",
 )
 def test_browser_default_off_then_explicit_web_search_payload() -> None:
     from scripts.agent_lab import Server, browser_page
@@ -242,20 +242,20 @@ def test_browser_default_off_then_explicit_web_search_payload() -> None:
         "RAG_OCR_API_KEY": "",
         "RAG_RERANK_API_KEY": "",
         "OPENAI_API_KEY": "",
-        "XUEYA_SHARED_EMBEDDING": "0",
+        "XINGTU_SHARED_EMBEDDING": "0",
     }
     init_script = r"""
 (() => {
-  if (window.__xueyaLab) return;
+  if (window.__xingtuLab) return;
   const original = window.fetch;
-  window.__xueyaLab = {streams: []};
+  window.__xingtuLab = {streams: []};
   window.fetch = async function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     const isStream = url.indexOf('/api/agent/stream') !== -1 || url.indexOf('/api/ai/stream') !== -1;
     let record = null;
     if (isStream) {
       record = {url, body: init && typeof init.body === 'string' ? init.body : '', responseText: null, done: false, error: null};
-      window.__xueyaLab.streams.push(record);
+      window.__xingtuLab.streams.push(record);
     }
     const response = await original(input, init);
     if (record) {
@@ -304,10 +304,10 @@ def test_browser_default_off_then_explicit_web_search_payload() -> None:
                 page.fill("#chatInput", "请依据课程资料解释队列的先进先出。")
                 page.click("#chatForm .send-button")
                 page.wait_for_function(
-                    "window.__xueyaLab && window.__xueyaLab.streams.length >= 1 && window.__xueyaLab.streams[0].done === true",
+                    "window.__xingtuLab && window.__xingtuLab.streams.length >= 1 && window.__xingtuLab.streams[0].done === true",
                     timeout=120000,
                 )
-                first = page.evaluate("window.__xueyaLab.streams[0]")
+                first = page.evaluate("window.__xingtuLab.streams[0]")
                 first_body = json.loads(first["body"])
                 assert "webSearch" not in first_body, first_body
                 assert "sources" in first_body
@@ -335,10 +335,10 @@ def test_browser_default_off_then_explicit_web_search_payload() -> None:
                 page.fill("#chatInput", "联网搜索一下队列和栈的区别。")
                 page.click("#chatForm .send-button")
                 page.wait_for_function(
-                    "window.__xueyaLab && window.__xueyaLab.streams.length >= 2 && window.__xueyaLab.streams[1].done === true",
+                    "window.__xingtuLab && window.__xingtuLab.streams.length >= 2 && window.__xingtuLab.streams[1].done === true",
                     timeout=120000,
                 )
-                second = page.evaluate("window.__xueyaLab.streams[1]")
+                second = page.evaluate("window.__xingtuLab.streams[1]")
                 second_body = json.loads(second["body"])
                 assert second_body.get("webSearch") is True, second_body
                 second_response = (second["responseText"] or "").replace(" ", "")

@@ -5,17 +5,17 @@ from pathlib import Path
 import httpx
 import pytest
 
-from backend.xueya.common import Scope, digest
-from backend.xueya.config import Config
-from backend.xueya.platform import Platform
-from backend.xueya.rag_service import RagService
-from backend.xueya.rag_api import ApiSettings
-from backend.xueya.rag_moark import QwenEmbeddingProvider
-from backend.xueya.embedding_cache import EmbeddingQueryCache
-from backend.xueya.corpus_cache import EvidenceVersionGuard
-from backend.xueya.resources import Resources
-from backend.xueya.companion_stream import companion_stream_events
-from backend.xueya.common import AppError
+from backend.xingtu.common import Scope, digest
+from backend.xingtu.config import Config
+from backend.xingtu.platform import Platform
+from backend.xingtu.rag_service import RagService
+from backend.xingtu.rag_api import ApiSettings
+from backend.xingtu.rag_moark import QwenEmbeddingProvider
+from backend.xingtu.embedding_cache import EmbeddingQueryCache
+from backend.xingtu.corpus_cache import EvidenceVersionGuard
+from backend.xingtu.resources import Resources
+from backend.xingtu.companion_stream import companion_stream_events
+from backend.xingtu.common import AppError
 
 D = 16
 IDENTITY = {"provider": "https://api.moark.com/v1", "model": "Qwen3-VL-Embedding-8B", "revision": "1",
@@ -206,8 +206,8 @@ async def test_evidence_guard_detects_writes(tmp_path):
 
 
 async def test_companion_stream_true_delta_and_partial_error(tmp_path):
-    from backend.xueya import companion_api as C
-    from backend.xueya.common import Scope
+    from backend.xingtu import companion_api as C
+    from backend.xingtu.common import Scope
     class FakeProvider:
         config = Config(model="fake-model", max_output_tokens=128)
         def __init__(self, fail=False):
@@ -238,9 +238,9 @@ async def test_companion_stream_true_delta_and_partial_error(tmp_path):
 
 
 async def test_companion_stream_first_frame_before_generation_finishes(tmp_path):
-    from backend.xueya.companion_stream import companion_stream_events
-    from backend.xueya import companion_api as C
-    from backend.xueya.common import Scope
+    from backend.xingtu.companion_stream import companion_stream_events
+    from backend.xingtu import companion_api as C
+    from backend.xingtu.common import Scope
     gate = asyncio.Event()
     class GatedProvider:
         config = Config(model="fake-model", max_output_tokens=128)
@@ -301,8 +301,8 @@ async def test_warmup_is_bounded_deduplicated_no_embedding_and_lru_memory(tmp_pa
 
 async def test_aggregated_private_public_search_retains_both_snapshots(tmp_path):
     from array import array
-    from backend.xueya.rag_search import exact
-    from backend.xueya.rag_scope_adapter import ScopeAdapter
+    from backend.xingtu.rag_search import exact
+    from backend.xingtu.rag_scope_adapter import ScopeAdapter
 
     p, public = seed_corpus(tmp_path / "aggregate", ["队列 遵循 先进先出", "栈 遵循 后进先出"])
     private = Scope(user_id="account-test", course_id=public.course_id)

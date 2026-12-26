@@ -37,7 +37,7 @@ def main():
         identity = json.loads(pid_file.read_text(encoding='utf-8'))
         base = 'http://127.0.0.1:'+str(identity['port'])
         require(httpx.get(base+'/api/health', timeout=2).json().get('instanceId') == identity['instanceId'], 'SERVER_IDENTITY_MISMATCH')
-        require(httpx.post(base+'/api/platform/shutdown', headers={'X-Xueya-Stop': identity['stopToken']}, timeout=3).is_success, 'STOP_REJECTED')
+        require(httpx.post(base+'/api/platform/shutdown', headers={'X-Xingtu-Stop': identity['stopToken']}, timeout=3).is_success, 'STOP_REJECTED')
         print('Requested safe shutdown.')
         return
     if args.command == 'restore':

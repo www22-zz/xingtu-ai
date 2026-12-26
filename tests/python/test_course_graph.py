@@ -1,8 +1,8 @@
 import asyncio
 from fastapi.testclient import TestClient
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.common import Scope
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.common import Scope
 from test_material_learning import Model
 
 
@@ -12,7 +12,7 @@ def test_full_range_resume_merge_isolation_and_revision(tmp_path, http_root):
         preserve_legacy_data=True,auto_import_demo=False),provider=model,start_jobs=False)
     with TestClient(app,base_url='http://127.0.0.1') as client:
         client.post('/api/account/register',json={'username':'alice','password':'Fixture123','confirmPassword':'Fixture123'})
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         client.post('/api/platform/library/text',json={'courseId':'course-default','title':'多章队列讲义',
             'text':'# 队列\n'+('队列具有先进先出性质，队头出队，队尾入队。\n'*500),'idempotencyKey':'full-graph'})
         async def drain():
@@ -52,7 +52,7 @@ def test_full_range_resume_merge_isolation_and_revision(tmp_path, http_root):
         assert client.get(endpoint+'?courseId=not-owned').status_code!=200
         assert client.post(endpoint+'/continue',json={'confirmedExternal':True,'callLimit':True}).status_code!=200
         m=app.state.material_learning
-        from backend.xueya.account_scope import account_owner
+        from backend.xingtu.account_scope import account_owner
         owner=account_owner({'username':'alice'})
         scope,_,ranges=m.corpus.inventory('alice',owner,'course-default')
         assert all(r['saved'] for r in ranges)
@@ -68,7 +68,7 @@ def test_full_range_resume_merge_isolation_and_revision(tmp_path, http_root):
 
 
 def test_title_normalization_preserves_meaningful_operators():
-    from backend.xueya.course_graph import label_key
+    from backend.xingtu.course_graph import label_key
     assert label_key(' 队列，操作 ')==label_key('队列操作')
     assert label_key('C++')!=label_key('C')
     assert label_key('a+b')!=label_key('a-b')

@@ -1,7 +1,7 @@
 """Compatibility command; always start the integrated main host."""
 import asyncio
 import multiprocessing
-from .xueya.server import serve
+from .xingtu.server import serve
 
 
 def main():

@@ -6,8 +6,8 @@
 (function (root) {
   'use strict';
 
-  var rich = root.XueyaRich || null;
-  var TRUSTED_HTML = '<!--xueya-trusted-html-->';
+  var rich = root.XingtuRich || null;
+  var TRUSTED_HTML = '<!--xingtu-trusted-html-->';
   function sanitizeTrustedHtml(html) {
     if (rich && rich.sanitizeTrustedHtml) return rich.sanitizeTrustedHtml(html);
     return escapeHtml(html);
@@ -125,11 +125,11 @@
   };
 
   /* ---------------------------------------------------------------- 数据层 */
-  function spaceAvailable() { return !!(root.XueyaPlatform && root.XueyaPlatform.available); }
-  function localToken() { return root.__XUEYA_LOCAL_TOKEN__ || ''; }
+  function spaceAvailable() { return !!(root.XingtuPlatform && root.XingtuPlatform.available); }
+  function localToken() { return root.__XINGTU_LOCAL_TOKEN__ || ''; }
   function api(path, options) {
     if (!spaceAvailable()) return Promise.reject(new Error('本地服务未连接，请刷新页面后重试'));
-    return root.XueyaPlatform.spaceFetch(path, options || {}).then(function (response) {
+    return root.XingtuPlatform.spaceFetch(path, options || {}).then(function (response) {
       return response.json();
     }).then(function (value) {
       if (!value || value.ok !== true) throw new Error((value && value.error) || 'REQUEST_FAILED');
@@ -144,7 +144,7 @@
     var init = Object.assign({ credentials: 'same-origin', cache: 'no-store' }, options || {});
     var headers = Object.assign({}, init.headers || {});
     function send(token) {
-      if (token) headers['X-Xueya-Token'] = token;
+      if (token) headers['X-Xingtu-Token'] = token;
       init.headers = headers;
       return fetch(path, init).then(function (response) {
         return response.text().then(function (text) {
@@ -294,7 +294,7 @@
     if (!paper) return;
     var headers = { 'Content-Type': 'application/json' };
     var token = localToken();
-    if (token) headers['X-Xueya-Token'] = token;
+    if (token) headers['X-Xingtu-Token'] = token;
     try {
       fetch('/api/learning/space/catalog/exams/' + encodeURIComponent(paper.id) + '/answers', {
         method: 'POST', credentials: 'same-origin', keepalive: true, headers: headers,
@@ -370,7 +370,7 @@
     var statusText = attemptedTotal === 0 ? '尚未开始' : (reviewList.length > 10 ? '需重点巩固' : (attemptedTotal >= 100 ? '稳步推进' : '初阶起步'));
 
     // Exam countdown stored locally per browser (default: upcoming Dec 19)
-    var targetDateKey = 'xueya-408-target-date';
+    var targetDateKey = 'xingtu-408-target-date';
     var savedDate = '';
     try { savedDate = localStorage.getItem(targetDateKey) || ''; } catch (err) {}
     if (!/^\d{4}-\d{2}-\d{2}$/.test(savedDate)) {
@@ -1034,7 +1034,7 @@
     OS: '进程与线程、内存管理、文件系统',
     CN: '物理层、数据链路层、网络层与传输层'
   };
-  var LAST_SPECIAL_COURSE_KEY = 'xueya.e4.lastSpecialCourse';
+  var LAST_SPECIAL_COURSE_KEY = 'xingtu.e4.lastSpecialCourse';
   function getLastSpecialCourseId() {
     try {
       var v = localStorage.getItem(LAST_SPECIAL_COURSE_KEY) || '';
@@ -1792,7 +1792,7 @@
 
     var treeWidth = 290;
     try {
-      var savedW = Number(localStorage.getItem('xueya.e4.treeWidth'));
+      var savedW = Number(localStorage.getItem('xingtu.e4.treeWidth'));
       if (savedW >= 210 && savedW <= 480) treeWidth = savedW;
     } catch (e) {}
 
@@ -1822,7 +1822,7 @@
         split.style.setProperty('--e4-tree-w', clamped + 'px');
         resizer.setAttribute('aria-valuenow', String(clamped));
         if (persist) {
-          try { localStorage.setItem('xueya.e4.treeWidth', String(clamped)); } catch (e) {}
+          try { localStorage.setItem('xingtu.e4.treeWidth', String(clamped)); } catch (e) {}
         }
         return clamped;
       }
@@ -1872,7 +1872,7 @@
     }
     var panel = target.querySelector('.ccv-choices');
     var key = state.special.chapterId + '/' + state.special.view;
-    if (panel && root.XueyaPracticeEffects) releaseDrill = root.XueyaPracticeEffects.mount(panel, key !== lastDrillView);
+    if (panel && root.XingtuPracticeEffects) releaseDrill = root.XingtuPracticeEffects.mount(panel, key !== lastDrillView);
     lastDrillView = key;
   }
   function specialMainHtml(current, questionList, selectedNode, chapterOfNode) {
@@ -2252,7 +2252,7 @@
     if (note == null) return;
     note = String(note).trim();
     if (!note) return;
-    var key = 'xueya-special-feedback-v1';
+    var key = 'xingtu-special-feedback-v1';
     var rows = [];
     try { rows = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { rows = []; }
     rows.push({ questionId: question.id, version: question.current_version || question.version || 1, note: note.slice(0, 1000), at: new Date().toISOString() });
@@ -3447,7 +3447,7 @@
   function markedCount() {
     return Object.keys(state.exam.marked).filter(function (key) { return state.exam.marked[key]; }).length;
   }
-  function marksStorageKey() { return 'xueya-exam408-marks:' + ((state.exam.paper && state.exam.paper.id) || ''); }
+  function marksStorageKey() { return 'xingtu-exam408-marks:' + ((state.exam.paper && state.exam.paper.id) || ''); }
   function loadMarks() {
     try {
       var raw = localStorage.getItem(marksStorageKey());
@@ -3459,7 +3459,7 @@
     try { localStorage.setItem(marksStorageKey(), JSON.stringify(state.exam.marked)); } catch (error) { }
   }
   function clearMarks(paperId) {
-    try { localStorage.removeItem('xueya-exam408-marks:' + paperId); } catch (error) { }
+    try { localStorage.removeItem('xingtu-exam408-marks:' + paperId); } catch (error) { }
   }
   function startExamView(paper) {
     state.exam.paper = paper;
@@ -4380,5 +4380,5 @@
     document.addEventListener('keydown', handleSpecialKeydown);
     document.addEventListener('keydown', handleSittingKeydown);
   }
-  root.XueyaExam408 = { mount: mount, unmount: unmount };
+  root.XingtuExam408 = { mount: mount, unmount: unmount };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

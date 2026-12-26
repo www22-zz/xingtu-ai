@@ -4,9 +4,9 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.xueya.app import create_app
-from backend.xueya.config import Config
-from backend.xueya.common import AppError
+from backend.xingtu.app import create_app
+from backend.xingtu.config import Config
+from backend.xingtu.common import AppError
 
 
 class Model:
@@ -27,7 +27,7 @@ def setup(tmp_path,http_root):
     app=create_app(config,provider=model,start_jobs=False)
     with TestClient(app,base_url='http://127.0.0.1') as client:
         assert client.post('/api/account/register',json={'username':'alice','password':'Fixture123','confirmPassword':'Fixture123'}).status_code==200
-        client.headers['X-Xueya-Token']=client.get('/api/platform/bootstrap').json()['token']
+        client.headers['X-Xingtu-Token']=client.get('/api/platform/bootstrap').json()['token']
         yield app,client,model,config
 
 
@@ -118,7 +118,7 @@ def test_failed_framework_keeps_partial_draft_and_never_auto_replays_after_resta
     assert again['jobId']==job['id'] and len(model.calls)==2
     with TestClient(create_app(config,provider=model,start_jobs=False),base_url='http://127.0.0.1') as recovered:
         recovered.post('/api/account/login',json={'username':'alice','password':'Fixture123'})
-        headers={'X-Xueya-Token':recovered.get('/api/platform/bootstrap').json()['token']}
+        headers={'X-Xingtu-Token':recovered.get('/api/platform/bootstrap').json()['token']}
         assert recovered.get('/api/learning/space/jobs/'+job['id'],headers=headers).json()['job']['status']=='unknown'
         assert len(model.calls)==2
 

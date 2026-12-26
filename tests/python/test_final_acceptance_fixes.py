@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 import re
 import pytest
-from backend.xueya.agent import Agent
-from backend.xueya.config import Config
+from backend.xingtu.agent import Agent
+from backend.xingtu.config import Config
 
 
 def _source(sid, quote, keywords):
@@ -91,7 +91,7 @@ async def test_strict_priority_over_explicit_augmented_and_web(platform, monkeyp
     async def forbidden_search(*args, **kwargs):
         calls.append(args)
         return {"sources": [], "warnings": []}
-    monkeypatch.setattr("backend.xueya.web_search.search_tavily", forbidden_search)
+    monkeypatch.setattr("backend.xingtu.web_search.search_tavily", forbidden_search)
     class NoGen:
         config = Config(api_key="fixture-only", agent_planning_enabled=False, answer_cache_ttl=0)
         async def stream(self, *a, **k):
@@ -176,7 +176,7 @@ async def test_strict_chinese_adjacent_citation_is_not_duplicated(platform):
     assert done["answer"].startswith("栈是后进先出结构[1]")
 
 def test_companion_independent_question_after_system_history_stays_general():
-    from backend.xueya.companion_knowledge import is_system_question
+    from backend.xingtu.companion_knowledge import is_system_question
     history = [{"role": "user", "content": "那学习计划在哪里设置？"},
                {"role": "assistant", "content": "学习计划在 #space/materials/plan 设置。"}]
     assert is_system_question("Java 怎么设置线程优先级？", history, "#space/review") is False
@@ -185,11 +185,11 @@ def test_companion_independent_question_after_system_history_stays_general():
     assert is_system_question("学习计划在哪里设置？", history, "#space/review") is True
 
 def test_nonconsecutive_sanitizer_removes_four_digit_out_of_range_marker():
-    from backend.xueya.qa_policy import sanitize_citations
+    from backend.xingtu.qa_policy import sanitize_citations
     cleaned, cited = sanitize_citations("伪[1000]。真[1]。", 1, compact=True)
     assert cleaned == "伪。真[1]。" and cited == {1}
 
 
 def test_strict_answer_cache_version_invalidates_pre_fix_cached_duplicates():
-    from backend.xueya.answer_cache import PROMPT_VERSION
+    from backend.xingtu.answer_cache import PROMPT_VERSION
     assert PROMPT_VERSION == "answer-cache-v3"

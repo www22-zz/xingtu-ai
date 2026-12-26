@@ -1,7 +1,7 @@
-/* Practice state slice and offline op queue. Status rules are the parity twin of backend/xueya/practice_rules.py */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaPracticeStore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+/* Practice state slice and offline op queue. Status rules are the parity twin of backend/xingtu/practice_rules.py */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XingtuPracticeStore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const KEY='xueya-practice-v1',OPS='xueya-practice-ops';
+const KEY='xingtu-practice-v1',OPS='xingtu-practice-ops';
 const CATEGORIES=['hot100','exam408','legacy','basic','interview'],STATUSES=['pending','mastered','wrong'],ACTIONS=['answer','correct','master','conquer','fuzzy','mark-wrong','reset','note-save','written-save'];
 const OBJECTIVE=['single','multiple','boolean','fill'];
 const blank=()=>({status:'pending',confidence:'unknown',wrongCount:0,correctCount:0,wrongEnteredAt:null,lastWrongAt:null,lastResult:null,masteredAt:null,lastOperationAt:null,revision:0});
@@ -86,7 +86,7 @@ function createStore({storage=globalThis.localStorage,accountId='local',now=()=>
   // A separate session journal survives refresh when localStorage is full/disabled.
   // Keys remain account scoped; another account never reads this journal.
   const recovery=(()=>{try{return storage===globalThis.localStorage?globalThis.sessionStorage:null;}catch{return null;}})();
-  const read=k=>{try{const saved=recovery?.getItem('xueya-recovery:'+k);return JSON.parse(saved||storage.getItem(k)||'null');}catch{return null;}};
+  const read=k=>{try{const saved=recovery?.getItem('xingtu-recovery:'+k);return JSON.parse(saved||storage.getItem(k)||'null');}catch{return null;}};
   const defaults={version:2,accountId,serverSeq:0,statuses:{},notes:{},drafts:{},filters:{},ui:{category:'hot100',selectedQuestionId:null,listScroll:0,mode:'order',language:'python',wrongSort:'recent',positions:{},reviewFilters:{}}};
   const state=Object.assign({},defaults,read(key)||{});state.accountId=accountId;
   state.ui=Object.assign({},defaults.ui,state.ui||{});state.ui.positions=state.ui.positions||{};if(!CATEGORIES.includes(state.ui.category))state.ui.category='hot100';
@@ -106,7 +106,7 @@ function createStore({storage=globalThis.localStorage,accountId='local',now=()=>
   // storage supplies immediate refresh recovery while this durable journal commits.
   const ready=new Promise(resolve=>{
     if(!recovery||!globalThis.indexedDB){hydrated=true;resolve();return;}
-    try{const request=indexedDB.open('xueya-practice-recovery',1);
+    try{const request=indexedDB.open('xingtu-practice-recovery',1);
       request.onupgradeneeded=()=>request.result.createObjectStore('records');
       request.onerror=request.onblocked=()=>{hydrated=true;resolve();};
       request.onsuccess=()=>{journal=request.result;journal.onversionchange=()=>journal.close();
@@ -116,7 +116,7 @@ function createStore({storage=globalThis.localStorage,accountId='local',now=()=>
         tx.onerror=tx.onabort=()=>{hydrated=true;resolve();};};
     }catch{hydrated=true;resolve();}
   });
-  function write(k,value){const text=JSON.stringify(value);try{storage.setItem(k,text);recovery?.removeItem('xueya-recovery:'+k);journalWrite(k,null);return true;}catch{lastError='浏览器存储空间不足，正在使用恢复副本';journalWrite(k,text);try{recovery?.setItem('xueya-recovery:'+k,text);return Boolean(recovery||journal);}catch{lastError='保存失败，请复制草稿后释放浏览器存储空间';return Boolean(journal);}}}
+  function write(k,value){const text=JSON.stringify(value);try{storage.setItem(k,text);recovery?.removeItem('xingtu-recovery:'+k);journalWrite(k,null);return true;}catch{lastError='浏览器存储空间不足，正在使用恢复副本';journalWrite(k,text);try{recovery?.setItem('xingtu-recovery:'+k,text);return Boolean(recovery||journal);}catch{lastError='保存失败，请复制草稿后释放浏览器存储空间';return Boolean(journal);}}}
   function persist(){return write(key,state);}
   function persistQueue(){return write(opsKey,queue);}
   function replay(){

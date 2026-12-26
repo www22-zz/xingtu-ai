@@ -43,7 +43,7 @@ test('course completion toggles once after repeated workspace mounts',()=>{
   const disk=storage(),container=new EventTarget();
   const sandbox={localStorage:disk,AbortController,setTimeout,document:{getElementById:id=>id==='spaceContent'?container:null}};
   vm.runInNewContext(fs.readFileSync(require.resolve('../../frontend/js/courses-workspace.js'),'utf8'),sandbox);
-  let ui;ui=sandbox.XueyaCourses.create({render(){ui.render();ui.mount();}});
+  let ui;ui=sandbox.XingtuCourses.create({render(){ui.render();ui.mount();}});
   ui.mount();ui.mount();
   function click(selector,dataset){
     const event=new Event('click');
@@ -52,17 +52,17 @@ test('course completion toggles once after repeated workspace mounts',()=>{
   }
   click('[data-enter-course], [data-course-card-id]',{enterCourse:'cs-ds-algo'});
   click('[data-toggle-ep-complete]',{toggleEpComplete:'ds-ep-1'});
-  assert.equal(JSON.parse(disk.getItem('xueya-video-progress-v1'))['cs-ds-algo'].episodes['ds-ep-1'].completed,true);
+  assert.equal(JSON.parse(disk.getItem('xingtu-video-progress-v1'))['cs-ds-algo'].episodes['ds-ep-1'].completed,true);
   click('[data-toggle-ep-complete]',{toggleEpComplete:'ds-ep-1'});
-  assert.equal(JSON.parse(disk.getItem('xueya-video-progress-v1'))['cs-ds-algo'].episodes['ds-ep-1'].completed,false);
+  assert.equal(JSON.parse(disk.getItem('xingtu-video-progress-v1'))['cs-ds-algo'].episodes['ds-ep-1'].completed,false);
 });
 
 test('custom course titles, tags and attributes render as text',()=>{
   const vm=require('node:vm'),fs=require('node:fs');
-  const malicious='<img src=x onerror=alert(1)>',disk=storage({'xueya-video-courses-v1':JSON.stringify([{id:'custom-1',title:malicious,category:'theory',categoryName:'custom',instructor:'" autofocus onfocus="alert(1)',tags:[malicious],description:malicious,episodes:[]}])});
+  const malicious='<img src=x onerror=alert(1)>',disk=storage({'xingtu-video-courses-v1':JSON.stringify([{id:'custom-1',title:malicious,category:'theory',categoryName:'custom',instructor:'" autofocus onfocus="alert(1)',tags:[malicious],description:malicious,episodes:[]}])});
   const sandbox={localStorage:disk};
   vm.runInNewContext(fs.readFileSync(require.resolve('../../frontend/js/courses-workspace.js'),'utf8'),sandbox);
-  const html=sandbox.XueyaCourses.create({}).render();
+  const html=sandbox.XingtuCourses.create({}).render();
   assert.doesNotMatch(html,/<img src=x/);
   assert.match(html,/&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.match(html,/&quot; autofocus onfocus=&quot;alert\(1\)/);
@@ -91,10 +91,10 @@ test('conversation actions preserve messages, custom titles and course boundarie
 });
 
 test('ordinary conversation follow-up carries its kind through the browser request',async t=>{
-  const savedService=globalThis.XueyaWorkspaceService,savedCache=globalThis.XueyaFileCache;
-  t.after(()=>{globalThis.XueyaWorkspaceService=savedService;globalThis.XueyaFileCache=savedCache;});
-  globalThis.XueyaWorkspaceService={createService:()=>({capabilities:{}})};
-  globalThis.XueyaFileCache={createCache:()=>({})};
+  const savedService=globalThis.XingtuWorkspaceService,savedCache=globalThis.XingtuFileCache;
+  t.after(()=>{globalThis.XingtuWorkspaceService=savedService;globalThis.XingtuFileCache=savedCache;});
+  globalThis.XingtuWorkspaceService={createService:()=>({capabilities:{}})};
+  globalThis.XingtuFileCache={createCache:()=>({})};
   const {createWorkspace}=require('../../frontend/js/workspace-controller.js');
   const {createChatService}=require('../../frontend/js/services/chat-service.js');
   const state={messages:[{role:'user',text:'给我一个 JSON 示例'},{role:'ai',engine:'通用回答',text:'```json\n{"name":"张三"}\n```',sources:[]}]};
