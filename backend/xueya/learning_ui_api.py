@@ -59,15 +59,20 @@ class TrackedNativeModel:
             return result
 
 
+def speech_credentials(config):
+    """Resolve effective (base_url, api_key) for native audio ASR/TTS."""
+    audio_base = getattr(config, 'audio_base_url', '') or ''
+    same_host = (not audio_base) or (audio_base == config.base_url)
+    audio_key = getattr(config, 'audio_api_key', '') or (config.api_key if same_host else '')
+    return audio_base or config.base_url, audio_key
+
+
 class Speech:
     def __init__(self, host, course):
-        # Audio stays on the configured native-audio provider (DeepSeek) even though
-        # the text model now comes from the OpenAI-compatible OpenCode Go endpoint.
+        # Audio stays on the configured native-audio provider even though
+        # the text model comes from the OpenAI-compatible OpenCode Go endpoint.
         config = host.app.state.config
-        audio_base = getattr(config, 'audio_base_url', '') or ''
-        same_host = (not audio_base) or (audio_base == config.base_url)
-        audio_key = getattr(config, 'audio_api_key', '') or (config.api_key if same_host else '')
-        effective_base = audio_base or config.base_url
+        effective_base, audio_key = speech_credentials(config)
         self.asr = TrackedNativeModel(host, course, getattr(config, 'asr_model', 'mimo-v2.5-asr'),
                                       base_url=effective_base, api_key=audio_key)
         self.tts = TrackedNativeModel(host, course, getattr(config, 'audio_model', 'mimo-v2.5-tts'),
@@ -125,9 +130,7 @@ class LearningPages:
         if factory:
             return factory(self.h, course)
         config = self.h.app.state.config
-        audio_base = getattr(config, 'audio_base_url', '') or ''
-        same_host = (not audio_base) or (audio_base == config.base_url)
-        audio_key = getattr(config, 'audio_api_key', '') or (config.api_key if same_host else '')
+        _, audio_key = speech_credentials(config)
         speech = Speech(self.h, course) if audio_key else None
         vision = None
         try:
@@ -197,7 +200,7 @@ class LearningPages:
                     'documents': [d for d in self.p.repo.all(scope, 'document') if not d.get('superseded') and not d.get('archived')],
                     'ragCapabilities': {'ocr': bool(getattr(self.h.app.state.rag, 'ocr', None)), 'embedding': bool(getattr(self.h.app.state.rag, 'embedding', None))},
                     'capabilities': {'model': bool(config.api_key), 'image': _image_available(self.h.app),
-                                     'speech': bool(config.api_key), 'mediaTestAdapter': bool(getattr(self.h.app.state, 'learning_media_factory', None))}}
+                                     'speech': bool(speech_credentials(config)[1]), 'mediaTestAdapter': bool(getattr(self.h.app.state, 'learning_media_factory', None))}}
                 from .rag_scope_adapter import public_api_value
                 return public_api_value(self.p, result, course)
             if path == 'artifacts':

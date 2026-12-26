@@ -712,7 +712,7 @@ window.XueyaKnowledgeBase={create({state,store,toast,render}){
    ?'<div class="lw-v2-empty"><strong>没有已归档资料</strong><span>暂时不用的资料可在行内菜单选择「归档」，随时可恢复。</span></div>'
    :(filter.trim()
      ?`<div class="lw-v2-empty"><strong>没有匹配的文件名</strong><span>已在上方搜索正文内容，或<button type="button" class="lw-v2-link-btn" data-kb="search-body">立即搜索正文</button>。</span></div>`
-     :'<div class="lw-v2-empty"><strong>没有匹配的资料</strong><span>将文件拖到此处直接上传，或点击右上角“+ 资料上传”添加课程资料。</span></div>');
+     :'<div class="lw-v2-empty"><strong>没有匹配的资料</strong><span>将文件拖到此处直接上传，或点击右上角“+ 上传资料”添加课程资料。</span></div>');
   target.innerHTML=docs.map(docRow).join('')||emptyHtml;
   const badge=$('#lwDocsCount');if(badge)badge.textContent=docs.length+' 份';
   paintBatchBar();

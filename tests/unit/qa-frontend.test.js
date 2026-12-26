@@ -153,10 +153,11 @@ test('rich content renders Markdown links only when their URL is in allowedUrls'
 
 test('chat messages enforce allowed links, show notices/links and suppress suggestions for incomplete or guide answers',()=>{
   const off=viewsFor(stateFor()).renders.chat();
-  assert.match(off,/data-toggle-strict/);assert.match(off,/仅资料/);assert.match(off,/仅依据课程\/指南/);assert.match(off,/不联网/);assert.match(off,/不补充外部知识/);
-  assert.match(off,/data-toggle-strict[^>]*aria-pressed="false"/);
+  assert.match(off,/data-library-chat-scope/);assert.match(off,/data-strict-active="false"/);assert.match(off,/资料范围/);
+  assert.doesNotMatch(off,/data-toggle-strict/);
   const on=viewsFor({...stateFor(),strictSources:true}).renders.chat();
-  assert.match(on,/data-toggle-strict[^>]*aria-pressed="true"/);assert.match(on,/仅资料已开启/);
+  assert.match(on,/data-library-chat-scope/);assert.match(on,/data-strict-active="true"/);assert.match(on,/资料范围 · 仅资料/);assert.match(on,/仅资料已开启/);
+  assert.match(on,/data-toggle-web-search[^>]*disabled/);
 
   const linkHtml=messageHtml({id:'m1',role:'ai',engine:'资料增强回答',answerStatus:'answered',text:'[允许](https://example.com/a) [拒绝](https://evil.example/x)',sources:[{id:'web-1',title:'网页',location:'https://example.com/a',url:'https://example.com/a',isWeb:true}]});
   assert.match(linkHtml,/<a href="https:\/\/example\.com\/a"/);assert.doesNotMatch(linkHtml,/href="https:\/\/evil\.example/);
@@ -203,10 +204,16 @@ test('controller toggles strict sources and clears removed document ids from sta
   const toasts=[],saved=[];let renders=0;
   const {workspace,restore}=workspaceFor(state,{toast:text=>toasts.push(text),persist:()=>{saved.push(1);return true;},render:()=>{renders+=1;}});
   try{
+    state.webSearch=true;
     workspace.handleClick({dataset:{toggleStrict:''}});
-    assert.equal(state.strictSources,true);assert.match(toasts.at(-1),/仅资料已开启/);assert.match(toasts.at(-1),/不联网/);assert.match(toasts.at(-1),/不补充外部知识/);
+    assert.equal(state.strictSources,true);assert.equal(state.webSearch,false,'enabling strict auto-disables webSearch');
+    assert.match(toasts.at(-1),/仅资料已开启/);assert.match(toasts.at(-1),/不联网/);assert.match(toasts.at(-1),/不补充外部知识/);
+    workspace.handleClick({dataset:{toggleWebSearch:''}});
+    assert.equal(state.webSearch,false,'webSearch stays off while strictSources is enabled');
     workspace.handleClick({dataset:{toggleStrictSources:''}});
     assert.equal(state.strictSources,false);assert.match(toasts.at(-1),/仅资料已关闭/);
+    workspace.handleClick({dataset:{toggleWebSearch:''}});
+    assert.equal(state.webSearch,true,'webSearch can be enabled once strictSources is off');
     workspace.removeDocumentFromScopes('doc-1');
     assert.deepEqual(state.selectedDocuments,['doc-2']);
     assert.deepEqual(state.sessions[0].scopeDocumentIds,['doc-2']);
@@ -262,4 +269,17 @@ test('companion replies map unavailable/not_found, source excerpts and hash whit
   const companion=read('frontend/js/study-companion.js');
   assert.match(companion,/answerStatus === 'unavailable'/);assert.match(companion,/answer\.failed = true/);assert.match(companion,/resultStatus === 'not_found'/);
   assert.match(companion,/companionSource\(/);assert.match(companion,/copy\.quote = typeof copy\.excerpt/);
+});
+
+test('XueyaRich safeHref and sanitizeTrustedHtml block dangerous URLs and event handlers',()=>{
+  assert.equal(rich.safeHref('https://example.com/a'),'https://example.com/a');
+  assert.equal(rich.safeHref('#space/knowledge'),'/#space/knowledge'.slice(1));
+  assert.equal(rich.safeHref('javascript:alert(1)'),'');
+  assert.equal(rich.safeHref('java\tscript:alert(1)'),'');
+  assert.equal(rich.safeHref('#space/../admin'),'');
+  const dirty='<div onclick="alert(1)" style="color:red"><a href="java\nscript:alert(1)">x</a><form action="javascript:x"><button formaction="javascript:y">b</button></form><img src="data:image/png;base64,iVBORw0KGgo=" srcset="javascript:1"><script>alert(1)</script><p>ok</p></div>';
+  const clean=rich.sanitizeTrustedHtml(dirty);
+  assert.doesNotMatch(clean,/<script/i);
+  assert.doesNotMatch(clean,/<div[^>]+onclick/i);
+  assert.match(clean,/ok/);
 });

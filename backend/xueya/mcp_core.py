@@ -139,6 +139,16 @@ def create_server(registry=None, *, resolve_registry=None):
     return Server("xueya-learning-platform" if registry is None or registry.structured else "xueya-course-tools", version="2.0.0", on_list_tools=list_tools, on_call_tool=call_tool)
 
 
+async def _guarded_web_search(arguments):
+    from . import qa_policy as Q
+    from .web_search import search_tavily
+    query = arguments["query"]
+    require(not Q.asks_no_web(query), "WEB_SEARCH_DISALLOWED")
+    public_query, _ = Q.public_web_query(query)
+    require(bool(public_query), "PRIVATE_WEB_QUERY_BLOCKED")
+    return await search_tavily(public_query, limit=arguments.get("limit", 5))
+
+
 def course_registry(context=None):
     """Compatibility stdio registry. A workflow-bound context never accepts identity arguments."""
     registry = Registry(structured=False)
@@ -156,10 +166,7 @@ def course_registry(context=None):
         return {"source": found}
     registry.add("read_source", obj({"sourceId": ID, **({} if context else {"sources": source_list})}, ["sourceId"] if context else ["sourceId", "sources"]), read)
 
-    async def web_search(a):
-        from .web_search import search_tavily
-        return await search_tavily(a["query"], limit=a.get("limit", 5))
-    registry.add("search_web", obj({"query": string(4000), "limit": {"type": "integer", "minimum": 1, "maximum": 8}}, ["query"]), web_search)
+    registry.add("search_web", obj({"query": string(4000), "limit": {"type": "integer", "minimum": 1, "maximum": 8}}, ["query"]), _guarded_web_search)
     common = {"questions": questions, "records": records, "baseDate": date}
 
     def analyze(a):
@@ -244,10 +251,7 @@ def platform_registry(platform, scope, *, context=None, reference=False, rag=Non
 
     registry.add("search_materials", obj({"query": string(4000), "limit": {"type": "integer", "minimum": 1, "maximum": 6}}, ["query"]), search)
     registry.add("read_source", obj({"sourceId": ID}, ["sourceId"]), read)
-    async def platform_web_search(a):
-        from .web_search import search_tavily
-        return await search_tavily(a["query"], limit=a.get("limit", 5))
-    registry.add("search_web", obj({"query": string(4000), "limit": {"type": "integer", "minimum": 1, "maximum": 8}}, ["query"]), platform_web_search)
+    registry.add("search_web", obj({"query": string(4000), "limit": {"type": "integer", "minimum": 1, "maximum": 8}}, ["query"]), _guarded_web_search)
     def business_page(a, kind):
         if not learning:
             return repo.list(scope, kind, a.get('cursor'), a.get('limit', 20))

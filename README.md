@@ -24,7 +24,7 @@
 
 ### 3. 408 考研学习中心（18 年考频 · 4 层防幻觉 AI 全真组卷）
 - **18 年考频与专项刷题**：内置 2009–2026 共 **846 条** 408 真题考频索引、按科按章专项练习、错因归类与历年原卷外部溯源链接。
-- **47 题 / 150 分全真定时模考**：覆盖 40 道单选（80 分）+ 7 道综合应用大题（70 分），服务端权威倒计时、逐题自动保存、全屏沉浸作答；**考试进行期间服务端中间件自动拦截全部 AI 问答接口（`409 EXAM_AI_FORBIDDEN`）**防止作弊。
+- **47 题 / 150 分全真定时模考**：覆盖 40 道单选（80 分）+ 7 道综合应用大题（70 分），服务端权威倒计时、逐题自动保存、全屏沉浸作答；**考试进行期间服务端中间件自动拦截全部 AI 问答、RAG 检索、工具调用、语音朗读与学习生成接口（`409 EXAM_AI_FORBIDDEN`）**防止作弊。
 - **4 层防幻觉 AI 原创全真卷引擎**（`backend/xueya/catalog_ai_exam.py` + `exam_verifiers.py`）：
   1. **结构门禁**：拦截矛盾题干、选项异常、分值不符；
   2. **15 个确定性 CS Python 求解器验算**：涵盖线性探测哈希、层次建树、FIFO 页面置换、地址划分、银行家安全性/请求、直接相联 Cache、总线突发传输、AMAT、指令编码、流水线周期、CPU 性能、CIDR 子网、RTT、TCP 慢启动；
@@ -40,7 +40,7 @@
 - **官方 MCP SDK 治理**：进程内集成官方 Python `mcp` SDK（含独立 Stdio MCP Server），提供 JSON Schema Draft 2020-12 参数校验、作用域绑定与只读工具白名单；在明确多领域复合学习分析请求下触发多轮 `ReadOnlyWorkflow` Planner 与持久化 `DurableAgent`。
 
 ### 5. 错题巩固、FSRS 复习、学情分析与桌宠「小星」
-- **FSRS 间隔复习与错题闭环**：采用 `fsrs` 重放调度与三类错题归类（课程资料 / 算法 / 408），区分客观判分、AI 参考评阅、人工修正与自评。
+- **FSRS 间隔复习与错题闭环**：采用 `fsrs` 调度记忆卡片复习，408/练习错题采用固定间隔复习（2 天 / 3 天）与三类错题归类（课程资料 / 算法 / 408），区分客观判分、AI 参考评阅、人工修正与自评。
 - **个性化学习计划与不可变学情快照**：计划任务经 DAG 先修依赖校验与跨科每日时间预算排程，草稿需显式采用；学情报告基于固定截止时间快照，定时分析默认关闭外部自动外发，须账号显式知情同意。
 - **桌面学习伙伴「小星」**：使用与课程隔离的系统指南知识库（`docs/guide/` + `materials/system-guide/`），内置本地词法短回路门控与合法路由白名单，可一键跳转站内功能页；通用学习问题支持 SSE 流式与按需检索。
 - **个性化主题与无障碍**：内置 8 套明暗主题预设（标注 WCAG AAA 对比度）、阅读排版自定义与减少动态效果适配；所有界面样式与图标字体本地提供，无需外部 CDN。
@@ -141,7 +141,7 @@ Windows 也可双击根目录的 **`一键启动学涯.cmd`** 或运行 `scripts
 | `DEEPSEEK_API_KEY` / `DEEPSEEK_BASE_URL` / `DEEPSEEK_MODEL` | 空 / OpenCode Go / `deepseek-v4.1-flash` | 主文本模型（OpenAI 兼容接口） |
 | `XUEYA_CATALOG_ENABLED` | `1`（启动自动初始化空库） | 挂载 8 门课 3D 书架、星图、408 中心与隐藏用例编程判题 |
 | `XUEYA_QA_AUTO_RAG` | `0`（推荐设 `1`） | 开启原生 `tool_choice=auto` 按需检索（需上游支持原生工具调用） |
-| `RAG_EMBEDDING_API_KEY` / `RAG_EMBEDDING_PROVIDER` / `RAG_EMBEDDING_MODEL` / `RAG_EMBEDDING_DIMENSION` | 空 / `moark-qwen` / `Qwen3-VL-Embedding-8B` / `4096` | 向量检索与新建索引服务；无密钥时自动降级词法检索 |
+| `RAG_EMBEDDING_API_KEY` / `RAG_EMBEDDING_PROVIDER` / `RAG_EMBEDDING_MODEL` / `RAG_EMBEDDING_DIMENSION` | 空 / `jina`（`.env.example` 配 `moark-qwen`） / `Qwen3-VL-Embedding-8B` / `4096` | 向量检索与新建索引服务；无密钥时自动降级词法检索，复用随附便携包需保持模型与维度一致 |
 | `RAG_OCR_API_KEY` / `RAG_OCR_PROVIDER` / `RAG_OCR_MODEL` | 空 / `mistral`（可选 `moark-mineru`） | 扫描版 PDF 分批 OCR（按需显式确认调用） |
 | `RAG_RERANK_API_KEY` / `RAG_RERANK_MODEL` | 空 | 可选外部重排服务（适用于 `/api/platform/rag/search` 等接口） |
 | `IMAGE_BASE_URL` / `IMAGE_API_KEY` / `IMAGE_MODEL` | 空 / 空 / `mimo-v2.6-flash` | 独立视觉理解模型（永不回退文本模型） |

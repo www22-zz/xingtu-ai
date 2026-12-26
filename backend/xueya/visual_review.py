@@ -60,9 +60,8 @@ def ppt_images(buffer):
                     continue
                 path = target.lstrip('/') if target.startswith('/') else posixpath.normpath(posixpath.dirname(part)+'/'+target)
                 require(path.startswith('ppt/media/') and path in names, 'INVALID_IMAGE_TARGET')
-                info = archive.getinfo(path)
-                require(info.file_size <= 10_485_760, 'IMAGE_TOO_LARGE')
-                content = archive.read(path)
+                from .rag_parse import read_zip_member
+                content = read_zip_member(archive, path, 10_485_760, 'IMAGE_TOO_LARGE')
                 sha = hashlib.sha256(content).hexdigest()
                 images[sha] = {'content': content, 'extension': path.rsplit('.', 1)[-1].lower()}
                 page_images.append(sha)

@@ -10,6 +10,7 @@ from time import perf_counter
 from copy import deepcopy
 from uuid import uuid4
 from . import learning as L
+from . import qa_policy as Q
 from .common import AppError, require, utc_now, dumps, digest
 from .mcp_core import open_session, platform_registry
 from .rag import retrieve, sanitize_sources
@@ -354,8 +355,8 @@ class Agent:
                 if fallback:
                     messages[0]['content'] += '这是一次独立的模型自主回答，不带知识库证据。直接解决当前问题；不要声称依据课程原文，不要编造引用、页码或用户私有信息。代码问题可直接给出Markdown代码块，并说明采用的约定和必要边界。'
                 options = {'timeout': 90, 'fresh_connection': True} if fallback else {}
-                if not (request.get('deepThink') and not request.get('fastMode') and not getattr(provider.config, 'answer_thinking_disabled', False)):
-                    options['thinking'] = {'type': 'disabled'}
+                thinking, _, _ = Q.thinking_options(provider.config, request)
+                options['thinking'] = thinking
                 async with aclosing(provider.stream(messages, scope=scope, response_format=value.get('responseFormat'),
                                                     **options)) as events:
                     async for event in events:
@@ -365,46 +366,18 @@ class Agent:
             async for event in events:
                 yield event
 
-    def can_general_fallback(self, request, failure):
-        from .rag_fallback import eligible
-        return eligible(self.model.config, request, failure)
-
-    async def with_general_fallback(self, request, context, scope, stored):
-        """One different, source-free request after a completed RAG failure.
-
-        Close the first generator/SDK session before changing mode. Cancellation,
-        permissions, stale revisions and exhausted budgets never trigger fallback.
-        """
-        from .rag_fallback import stream_general_fallback
-        failure = None
-        try:
-            async with aclosing(self._learning_stream(request, context, scope, stored)) as events:
-                async for event in events:
-                    if event['type'] == 'done' and self.can_general_fallback(request, event):
-                        failure = event
-                        break
-                    yield event
-        except Exception as error:
-            logging.getLogger(__name__).warning('course generation failed: %s', type(error).__name__)
-            reason = getattr(error, 'code', None) or ('AI_TIMEOUT' if isinstance(error, (TimeoutError, httpx.TimeoutException)) else 'AI_GENERATION_FAILED')
-            candidate = {'answerStatus': 'unavailable', 'reason': reason}
-            if not self.can_general_fallback(request, candidate):
-                raise
-            failure = candidate
-        if failure:
-            async with aclosing(stream_general_fallback(self, request, scope, failure)) as events:
-                async for event in events:
-                    yield event
-
     @bounded_stream
     async def direct(self, value, stream=False):
         request = normalize_request(value)
         sources, scope = self.authoritative_sources(value)
         if request.get("webSearch"):
-            from . import qa_policy as Q
             from .web_search import search_tavily
             if not Q.asks_no_web(request["question"]):
-                public_query = Q.public_web_query(request["question"], sources, request.get("history"))
+                public_query, _ = Q.public_web_query(
+                    request["question"],
+                    protected_texts=[s.get("quote", "") for s in sources if isinstance(s, dict)],
+                    history=request.get("history") or (),
+                )
                 if public_query:
                     web_data = await search_tavily(public_query, limit=5)
                     sources.extend(web_data.get("sources", []))
@@ -587,7 +560,7 @@ class Agent:
         try:
             source_stream = (self.policy_stream(request, context, scope, bool(run_id))
                              if request.get('mode') == 'ask' else
-                             self.with_general_fallback(request, context, scope, bool(run_id)))
+                             self._learning_stream(request, context, scope, bool(run_id)))
             async with aclosing(source_stream) as events:
                 async for event in events:
                     if run_id:
@@ -2239,13 +2212,6 @@ class Agent:
         def finish(answer, sources=None, **extra):
             return {"type": "done", "ok": True, "answer": answer, "sources": [s["id"] for s in sources or []], "sourceObjects": prepare_sources(sources or []), "knowledgePoints": [], "model": "local-learning-tools", "engine": "local-workflow", "workflow": {"intent": intent, "steps": trace}, **({'toolCalls': deepcopy(tool_calls)} if tool_calls else {}), **extra}
         async def no_evidence():
-            if (getattr(self.model.config, 'rag_general_fallback', False)
-                    and getattr(self.model.config, 'api_key', '')
-                    and request['mode'] == 'ask' and intent == 'ask'
-                    and (not use_general or request.get('_documentScoped') or context['library'])):
-                yield finish('当前知识库未提供足够依据，准备切换模型自主回答。',
-                             answerStatus='unavailable', reason='NO_RELEVANT_KNOWLEDGE', verification='not-generated')
-                return
             if current_timing.get():
                 current_timing.get().route = 'general' if use_general else 'no-evidence'
             if not use_general:
@@ -2439,7 +2405,8 @@ class Agent:
             messages = build_messages(request, evidence, intent if intent in ("summarize", "quiz") else "ask")
             if calculated:
                 messages[0]['content'] += ('以下是按所选原文规则独立核算的题设结果，作为推导校验，不是新的原文引用：' + dumps(calculated['calculation']) + '。回答必须与该核算一致，解释公式、代入步骤及结果含义，仍只引用提供的课程原文。')
-            options = {} if (request.get('deepThink') and not request.get('fastMode') and not getattr(config, 'answer_thinking_disabled', False)) else {'thinking': {'type': 'disabled'}}
+            thinking, _, _ = Q.thinking_options(config, request)
+            options = {'thinking': thinking}
             default_limit = getattr(config, 'max_output_tokens', 4096)
             output_limit = min(int(getattr(config, 'answer_output_tokens', default_limit) or default_limit), default_limit)
             if fast:

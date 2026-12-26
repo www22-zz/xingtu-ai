@@ -1,12 +1,12 @@
 /* UI-owned browser workspace. No server database or learning algorithm lives here. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaWorkspaceStore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const KEY='xueya-copilot-workspace-v3',LEGACY='xueya-copilot-state-v2';
+const BASE_KEY='xueya-copilot-workspace-v3',BASE_LEGACY='xueya-copilot-state-v2';
 const fields=['documents','documentCount','messages','sessions','sessionId','courseId','libraryTags','mediaResults','feedback','webSearch','deepThink','strictSources'];
 const clone=value=>JSON.parse(JSON.stringify(value));
 function createStore({storage,learning:L,accountId=globalThis.XueyaDataOwner||'',id=()=>globalThis.crypto.randomUUID(),now=()=>new Date().toISOString()}={}){
   const scoped=key=>accountId?key+':'+accountId:key;
-  const KEY=scoped('xueya-copilot-workspace-v3'),LEGACY=scoped('xueya-copilot-state-v2');
+  const KEY=scoped(BASE_KEY),LEGACY=scoped(BASE_LEGACY);
   let error='';
   function read(key){try{const value=JSON.parse(storage.getItem(key)||'null');return value&&typeof value==='object'&&!Array.isArray(value)?value:null;}catch{return null;}}
   const workspace=read(KEY),legacy=read(LEGACY),old=read(scoped('xueya-copilot-state-v1'));
@@ -89,8 +89,27 @@ function createStore({storage,learning:L,accountId=globalThis.XueyaDataOwner||''
   function newSession(){sync();const session={id:id(),title:'新的对话',messages:[],scopeDocumentIds:[],createdAt:now()};state.sessions.unshift(session);state.sessionId=session.id;state.messages=session.messages;state.selectedDocuments=[];state.draft='';state.followupIndex=null;persist();return session;}
   function selectSession(sessionId){const session=state.sessions.find(s=>s.id===sessionId);if(!session)return false;sync();state.sessionId=sessionId;if(!Array.isArray(session.messages))session.messages=[];state.messages=session.messages;state.selectedDocuments=[...(session.scopeDocumentIds||[])];state.draft='';state.followupIndex=null;persist();return true;}
   function branchSession(messageIndex){if(state.pending)return false;sync();const currentSession=state.sessions.find(s=>s.id===state.sessionId);const maxIdx=Number(messageIndex);const forkedMessages=clone(state.messages.slice(0,Math.max(0,maxIdx)+1));const baseTitle=String(currentSession?.title||'对话').replace(/\s*\(分支(\s*\d+)?\)$/,'');const branchCount=state.sessions.filter(s=>s.title.startsWith(baseTitle)&&s.title.includes('分支')).length+1;const title=branchCount>1?`${baseTitle} (分支 ${branchCount})`:`${baseTitle} (分支)`;const session={id:id(),title:title.slice(0,40),customTitle:true,messages:forkedMessages,scopeDocumentIds:[...(state.selectedDocuments||[])],createdAt:now(),parentSessionId:state.sessionId,branchPointIndex:maxIdx};state.sessions.unshift(session);state.sessionId=session.id;state.messages=clone(forkedMessages);state.draft='';state.followupIndex=null;persist();return session;}
-  function deleteSession(sessionId){if(state.pending)return false;const idx=state.sessions.findIndex(s=>s.id===sessionId);if(idx===-1)return false;state.sessions.splice(idx,1);if(!state.sessions.length){const fresh={id:id(),title:'新的对话',messages:[],scopeDocumentIds:[],createdAt:now()};state.sessions.push(fresh);state.sessionId=fresh.id;state.messages=[];state.selectedDocuments=[];}else if(state.sessionId===sessionId){const next=state.sessions[0];state.sessionId=next.id;state.messages=clone(next.messages||[]);state.selectedDocuments=[...(next.scopeDocumentIds||[])];}state.draft='';state.followupIndex=null;persist();return true;}
-  function renameSession(sessionId,title){const session=state.sessions.find(s=>s.id===sessionId);if(!session)return false;session.title=String(title||'新的对话').trim().slice(0,40);session.customTitle=true;persist();return true;}
+  function deleteSession(sessionId){
+    if(state.pending)return false;
+    sync();
+    const idx=state.sessions.findIndex(s=>s.id===sessionId);
+    if(idx===-1)return false;
+    state.sessions.splice(idx,1);
+    if(!state.sessions.length){
+      const fresh={id:id(),title:'新的对话',messages:[],scopeDocumentIds:[],createdAt:now()};
+      state.sessions.push(fresh);state.sessionId=fresh.id;state.messages=[];state.selectedDocuments=[];
+    }else if(state.sessionId===sessionId){
+      const next=state.sessions.find(s=>!s.archived)||state.sessions[0];
+      state.sessionId=next.id;state.messages=clone(next.messages||[]);state.selectedDocuments=[...(next.scopeDocumentIds||[])];
+    }
+    state.draft='';state.followupIndex=null;persist();return true;
+  }
+  function renameSession(sessionId,title){
+    const clean=String(title||'新的对话').trim().slice(0,80);
+    if(!clean)return false;
+    const session=state.sessions.find(s=>s.id===sessionId);if(!session)return false;
+    session.title=clean;session.customTitle=true;persist();return true;
+  }
   function togglePinSession(sessionId){const session=state.sessions.find(s=>s.id===sessionId);if(!session)return false;session.pinned=!session.pinned;persist();return session.pinned;}
   function toggleArchiveSession(sessionId){if(state.pending)return false;const session=state.sessions.find(s=>s.id===sessionId);if(!session)return false;session.archived=!session.archived;if(session.archived&&state.sessionId===sessionId){const nextActive=state.sessions.find(s=>s.id!==sessionId&&!s.archived);if(nextActive){state.sessionId=nextActive.id;state.messages=clone(nextActive.messages||[]);state.selectedDocuments=[...(nextActive.scopeDocumentIds||[])];}else{const fresh={id:id(),title:'新的对话',messages:[],scopeDocumentIds:[],createdAt:now()};state.sessions.unshift(fresh);state.sessionId=fresh.id;state.messages=[];state.selectedDocuments=[];}state.draft='';state.followupIndex=null;}persist();return session.archived;}
   function archive(courseId){const course=courses.find(c=>c.id===courseId);if(!course||state.pending||courses.filter(c=>!c.archived).length<2)return false;if(activeId===courseId)switchCourse(courses.find(c=>!c.archived&&c.id!==courseId).id);course.archived=true;persist();return true;}
@@ -102,12 +121,7 @@ function createStore({storage,learning:L,accountId=globalThis.XueyaDataOwner||''
     if('archived'in changes)session.archived=!!changes.archived;
     persist();return true;
   }
-  function removeSession(sessionId){
-    if(state.pending)return false;sync();if(!state.sessions.some(s=>s.id===sessionId))return false;
-    state.sessions=state.sessions.filter(s=>s.id!==sessionId);
-    if(state.sessionId===sessionId){const next=state.sessions.find(s=>!s.archived);if(next)selectSession(next.id);else newSession();}
-    persist();return true;
-  }
+  const removeSession=deleteSession;
   function copySession(sessionId,{courseId=activeId,activate=false}={}){
     if(state.pending)return false;sync();const source=state.sessions.find(s=>s.id===sessionId),target=courses.find(c=>c.id===courseId&&!c.archived);if(!source||!target)return false;
     const copy={...clone(source),id:id(),title:source.title+'（副本）',customTitle:true,pinned:false,archived:false,createdAt:now(),updatedAt:now()};
@@ -122,5 +136,5 @@ function createStore({storage,learning:L,accountId=globalThis.XueyaDataOwner||''
   }
   return{state,persist,newSession,selectSession,branchSession,deleteSession,renameSession,togglePinSession,toggleArchiveSession,switchCourse,addCourse,adoptCourse,archive,updateSession,removeSession,copySession,moveSession,get courses(){return courses;},get error(){return error;},exportData(){sync();return JSON.stringify({version:3,exportedAt:now(),activeId,courses},null,2);},restoreCourse(courseId){const course=courses.find(c=>c.id===courseId);if(!course)return false;course.archived=false;return persist();}};
 }
-return{createStore,KEY,LEGACY};
+return{createStore,KEY:BASE_KEY,LEGACY:BASE_LEGACY};
 });

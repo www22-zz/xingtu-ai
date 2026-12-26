@@ -13,9 +13,11 @@ import math
 import sqlite3
 import sys
 import threading
+import time
 from array import array
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import httpx
 
@@ -159,7 +161,7 @@ class CorpusSnapshotCache:
                 self._total_bytes -= evicted_total; self._vector_bytes -= evicted_vectors; self._evict += 1
 
     def _build_local(self, scope, embedding, identity, identity_key, token):
-        started = time.perf_counter() if False else __import__("time").perf_counter()
+        started = time.perf_counter()
         rag = self.rag
         sources = rag.sources(scope)
         docs = {d["id"]: d for d in rag.repo.all(scope, "document")}
@@ -180,13 +182,13 @@ class CorpusSnapshotCache:
         sizes = snapshot_memory_bytes(sources, eligible)
         return CorpusSnapshot(token=token, sources=sources, eligible=eligible,
                               vector_error=vector_error, identity_key=identity_key,
-                              stats={"built_ms": round((__import__("time").perf_counter() - started) * 1000, 2),
+                              stats={"built_ms": round((time.perf_counter() - started) * 1000, 2),
                                      "source_count": len(sources), "eligible_count": len(eligible),
                                      **sizes}), sizes
 
     def _build_readonly(self, db_path, scope, identity, identity_key, token):
         """Build from a read-only SQLite connection (safe for a worker thread)."""
-        started = __import__("time").perf_counter()
+        started = time.perf_counter()
         from .rag_service import RagService
         uri = "file:" + str(db_path).replace("\\", "/") + "?mode=ro"
         con = sqlite3.connect(uri, uri=True, timeout=5)
@@ -253,7 +255,7 @@ class CorpusSnapshotCache:
             sizes = snapshot_memory_bytes(sources, eligible)
             return CorpusSnapshot(token=token, sources=sources, eligible=eligible,
                                   vector_error=vector_error, identity_key=identity_key,
-                                  stats={"built_ms": round((__import__("time").perf_counter() - started) * 1000, 2),
+                                  stats={"built_ms": round((time.perf_counter() - started) * 1000, 2),
                                          "source_count": len(sources), "eligible_count": len(eligible),
                                          **sizes}), sizes
         finally:
@@ -354,7 +356,7 @@ class CorpusSnapshotCache:
                     data_dir = getattr(getattr(self.rag, "p", None), "data_dir", None)
                     if data_dir is None:
                         return None
-                    db_path = str(__import__("pathlib").Path(data_dir) / "workspace.sqlite")
+                    db_path = str(Path(data_dir) / "workspace.sqlite")
                 loop = asyncio.get_running_loop()
                 future = SEARCH_EXECUTOR.submit(self._build_readonly, db_path, scope, identity, identity_key, token)
                 snap, sizes = await asyncio.wrap_future(future)

@@ -483,7 +483,7 @@
             <small>按知识点主题估计，5 星最高，供安排学习顺序参考。</small>
           </section>
           ${fixed.length || node.questionIds.length ? '' : '<p class="cg-pop-empty">暂无关联题目</p>'}
-          ${fixed.length ? `<section class="cg-pop-section"><h4>课程固定练习</h4>${fixed.map(q => `<a class="cg-pop-question" href="${e(q.url)}"><strong>${e(q.title)}</strong><span>固定练习 ↗</span></a>`).join('')}</section>` : ''}
+          ${fixed.length ? `<section class="cg-pop-section"><h4>课程固定练习</h4>${fixed.map(q => { const href = globalThis.XueyaRich?.safeHref?.(q.url) || ''; return href ? `<a class="cg-pop-question" href="${href}"><strong>${e(q.title)}</strong><span>固定练习 ↗</span></a>` : ''; }).join('')}</section>` : ''}
           <div data-cg-material-questions></div>
         </div></div>`;
       // A transformed/scrolling workspace ancestor can trap a fixed overlay.

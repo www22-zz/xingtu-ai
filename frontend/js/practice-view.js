@@ -1642,7 +1642,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
               <span>内存限制 256 MB</span>
               <span>·</span>
               <span>时间限制 1000 ms</span>
-              ${q.leetcodeUrl?`<span>·</span><a href="${e(q.leetcodeUrl)}" target="_blank" rel="noopener noreferrer">力扣原题 ↗</a>`:''}
+              ${q.leetcodeUrl&&globalThis.XueyaRich?.safeURL?.(q.leetcodeUrl)?`<span>·</span><a href="${globalThis.XueyaRich.safeURL(q.leetcodeUrl)}" target="_blank" rel="noopener noreferrer">力扣原题 ↗</a>`:''}
             </div>
           </div>
 
@@ -2028,7 +2028,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
           </div>
           <div class="hot100-solver-top-right">
             ${hasDemo?`<a class="hot100-ghost-btn" href="/algorithm-demo.html?question=${encodeURIComponent(q.id)}"><span class="material-symbols-outlined text-[15px]">auto_awesome</span><span>交互演示</span></a>`:''}
-            ${q.leetcodeUrl?`<a class="hot100-ghost-btn" href="${e(q.leetcodeUrl)}" target="_blank" rel="noopener noreferrer"><span>力扣原题</span><span class="material-symbols-outlined text-[14px]">open_in_new</span></a>`:''}
+            ${q.leetcodeUrl&&globalThis.XueyaRich?.safeURL?.(q.leetcodeUrl)?`<a class="hot100-ghost-btn" href="${globalThis.XueyaRich.safeURL(q.leetcodeUrl)}" target="_blank" rel="noopener noreferrer"><span>力扣原题</span><span class="material-symbols-outlined text-[14px]">open_in_new</span></a>`:''}
             <div class="hot100-solver-status-group">${statusActions(q)}</div>
           </div>
         </header>
@@ -2117,7 +2117,7 @@ function createPracticeView({store,client,toast=()=>{},navigate=()=>{}}={}){
     return `<article class="practice-detail"><header class="practice-detail-head">${button('返回列表','back','', 'button-outline practice-back')}<h2>${e(q.title)}</h2>${statusChip(q.id)}<p class="practice-detail-meta">${e(q.bankSource==='exam408'?'第'+q.number+'题':q.leetcodeNumber?'力扣 #'+q.leetcodeNumber:q.generated||q.curated?'第'+q.number+'题':'历史练习')}${q.bankSource==='algorithm'||q.category==='hot100'&&!q.bankSource?'':' · '+e(q.subject)} · ${e(q.difficulty)} · ${e((q.tags||[]).join(' / '))}</p>${q.origin&&q.bankSource==='exam408'?`<p class="practice-source-label">${e(q.origin.label)}${q.year?' · '+q.year+'年 · 参考题号'+q.originalNumber:''}</p>`:''}</header><div class="practice-prompt ${q.bankSource==='exam408'?'rich-content':''}">${q.bankSource==='exam408'?globalThis.XueyaRich.render(q.prompt):e(q.prompt)}</div>
     ${(q.samples||[]).map(s=>`<pre class="practice-sample">输入：${e(s.input)}
 输出：${e(s.output)}${s.explanation?'\n说明：'+e(s.explanation):''}</pre>`).join('')}${q.dataRange?`<p class="practice-range">数据范围：${e(q.dataRange)}</p>`:''}
-    ${q.leetcodeUrl?`<a class="text-link" href="${e(q.leetcodeUrl)}" target="_blank" rel="noopener noreferrer">在力扣打开 ↗</a>`:''}
+    ${q.leetcodeUrl&&globalThis.XueyaRich?.safeURL?.(q.leetcodeUrl)?`<a class="text-link" href="${globalThis.XueyaRich.safeURL(q.leetcodeUrl)}" target="_blank" rel="noopener noreferrer">在力扣打开 ↗</a>`:''}
     ${(q.hints||[]).map((h,i)=>`<details class="practice-hints"><summary>提示 ${i+1}</summary><p>${e(h)}</p></details>`).join('')}${q.coreIdea?`<details class="practice-core"><summary>核心思路</summary><p>${e(q.coreIdea)}</p></details>`:''}
     ${q.references?`<details class="practice-evidence"><summary>题目来源与核对</summary>${q.references.map(ref=>`<p><a class="text-link" href="${globalThis.XueyaRich.safeURL(ref.url)}" target="_blank" rel="noopener noreferrer">${e(ref.label)}${q.year?' · '+q.year+'年 · 参考第'+q.originalNumber+'题':''} ↗</a></p>`).join('')}</details>`:''}${paperBlock(q)}${objective}${writtenBlock(q)}${q.type==='short'&&!q.parts&&!revealed?`<textarea class="form-field" data-short rows="4" placeholder="先回忆一下（临时草稿）">${e(shortDraft)}</textarea>`:''}
     ${['short','code'].includes(q.type)&&!revealed?button(q.type==='short'?'查看参考答案与得分点':'查看完整题解','reveal'):''}

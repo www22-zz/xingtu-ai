@@ -3,7 +3,7 @@
   'use strict';
   const labels={queued:'正在思考中',running:'正在思考中',paused:'已暂停',unknown:'上次请求结果待确认',failed:'执行未完成',partial:'本轮准备未完成',awaiting_user:'等待你补充',awaiting_confirmation:'等待你确认',completed:'本轮已完成',cancelled:'已取消'};
   const causes={'knowledge-gap':'知识理解有缺口',misread:'审题有误',calculation:'计算有误',method:'方法不合适',notation:'符号理解有误','input-error':'输入或点击失误',uncertain:'还不确定'};
-  const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const e=value=>root.XueyaRich?.escape?root.XueyaRich.escape(value):String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const button=(label,index,action)=>`<button type="button" class="subtle-button" data-agent-index="${index}" data-agent-action="${action}">${label}</button>`;
   function plan(value){
     if(!value?.days)return '';
@@ -12,7 +12,7 @@
   function quiz(value,answer=false){
     return (value?.questions||[]).map((q,i)=>`<fieldset><legend>${i+1}. ${e(q.prompt)}</legend>${!answer?(q.options||[]).map(o=>`<p>${e(o)}</p>`).join(''):q.type==='single'||q.type==='multiple'?(q.options||[]).map((o,j)=>`<label><input type="${q.type==='single'?'radio':'checkbox'}" name="q${i}" value="${j}" ${q.type==='single'?'required':''}> ${e(o)}</label>`).join(''):q.type==='boolean'?`<select name="q${i}" required aria-label="第 ${i+1} 题答案"><option value="">请选择</option><option value="true">正确</option><option value="false">错误</option></select>`:q.type==='fill'?Array.from({length:q.blankCount},(_,j)=>`<input name="q${i}-${j}" required aria-label="第 ${i+1} 题第 ${j+1} 空">`).join(''):`<textarea name="q${i}" required maxlength="8000" aria-label="第 ${i+1} 题答案"></textarea>`}${answer?`<label>解题过程（选填）<textarea name="reason${i}" maxlength="8000"></textarea></label>`:''}</fieldset>`).join('');
   }
-  function markup(message,index,enabled){
+  function markup(message,index){
     const run=message.agentRun;
     if(!run)return '';
     const s=run.state||{},interaction=run.interaction||{},form=(kind,content,label)=>`<form data-agent-form="${kind}" data-agent-index="${index}">${content}<button class="button button-small button-blue" type="submit">${label}</button></form>`;

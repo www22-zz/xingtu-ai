@@ -11,23 +11,27 @@ async function read(path,query,signal){
   return result;
 }
 
-async function open({scope,onApply,startsNewChat=false,escape:e}){
+async function open({scope,strictSources=false,onApply,startsNewChat=false,escape:e}){
   if(document.querySelector('#libraryChatScope'))return;
   const opener=document.activeElement;
   const controller=new AbortController();
+  const hasRemoteScope=Boolean(root.XueyaPlatform?.personalLibraryScope&&root.XueyaPlatform?.token);
   const dialog=document.createElement('dialog');
   dialog.id='libraryChatScope';
   dialog.className='editor-dialog library-chat-scope';
   dialog.setAttribute('aria-labelledby','libraryChatScopeTitle');
   dialog.innerHTML=`<form class="library-chat-scope-form">
-    <header><h2 id="libraryChatScopeTitle">选择资料范围</h2><button type="button" class="subtle-button" data-close-scope aria-label="关闭">×</button></header>
-    <label class="form-field">检索方式<select name="mode"><option value="auto">自动</option><option value="libraries">指定资料库</option><option value="files">指定文件</option></select></label>
-    <div class="library-chat-scope-choices" aria-label="可选资料"></div>
+    <header><h2 id="libraryChatScopeTitle">资料范围与回答边界</h2><button type="button" class="subtle-button" data-close-scope aria-label="关闭">×</button></header>
+    <label class="library-chat-scope-strict" style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--line,#d8deeb);border-radius:12px;cursor:pointer;">
+      <input type="checkbox" name="strictSources" data-scope-strict ${strictSources?'checked':''} style="margin-top:3px">
+      <span><strong style="display:block;font-size:13px">仅依据所选资料（严格模式）</strong><small style="display:block;font-size:12px;opacity:.8;margin-top:2px">只依据课程资料与系统指南回答，自动关闭联网搜索，不补充外部知识</small></span>
+    </label>
+    ${hasRemoteScope?'<label class="form-field">检索方式<select name="mode"><option value="auto">自动</option><option value="libraries">指定资料库</option><option value="files">指定文件</option></select></label><div class="library-chat-scope-choices" aria-label="可选资料"></div>':'<input type="hidden" name="mode" value="auto"><div class="library-chat-scope-choices" aria-label="可选资料">本地模式下使用当前已选课程资料范围。</div>'}
     <p class="library-chat-scope-status" role="status"></p>
-    <footer>${startsNewChat?'<small>变更范围会开启新对话。</small>':''}<button type="submit" class="button button-blue">应用范围</button></footer>
+    <footer>${startsNewChat&&hasRemoteScope?'<small>变更资料范围会开启新对话；仅切换“仅资料”不重置当前对话。</small>':''}<button type="submit" class="button button-blue">应用设置</button></footer>
   </form>`;
   document.body.append(dialog);
-  const form=dialog.querySelector('form'),mode=form.elements.mode;
+  const form=dialog.querySelector('form'),mode=form.elements.mode,strictBox=form.elements.strictSources;
   const choices=dialog.querySelector('.library-chat-scope-choices');
   const status=dialog.querySelector('.library-chat-scope-status');
   const selectedLibraries=new Set(scope?.libraryIds||[]);
@@ -36,7 +40,7 @@ async function open({scope,onApply,startsNewChat=false,escape:e}){
   let loadFailed=false;
   let renderId=0;
   const fileCache=new Map();
-  mode.value=scope?.mode||'auto';
+  if(hasRemoteScope)mode.value=scope?.mode||'auto';
 
   async function filesInto(detail,base,revision){
     const list=detail.querySelector('.library-chat-scope-files');
@@ -100,6 +104,12 @@ async function open({scope,onApply,startsNewChat=false,escape:e}){
   });
   form.addEventListener('submit',event=>{
     event.preventDefault();
+    const nextStrict=Boolean(strictBox?.checked);
+    if(!hasRemoteScope){
+      dialog.close();
+      onApply(scope||{mode:'auto'},{strictSources:nextStrict});
+      return;
+    }
     const allowed=new Set(bases.map(base=>base.id));
     const libraryIds=[...selectedLibraries].filter(id=>allowed.has(id));
     const files=[...selectedFiles.values()].filter(file=>allowed.has(file.libraryId));
@@ -111,11 +121,12 @@ async function open({scope,onApply,startsNewChat=false,escape:e}){
     }
     const next=mode.value==='libraries'?{mode:'libraries',libraryIds}:mode.value==='files'?{mode:'files',files}:{mode:'auto'};
     dialog.close();
-    onApply(next);
+    onApply(next,{strictSources:nextStrict});
   });
   dialog.querySelector('[data-close-scope]').onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{controller.abort();dialog.remove();opener?.focus({preventScroll:true});},{once:true});
   dialog.showModal();
+  if(!hasRemoteScope)return;
   status.textContent='正在读取资料库…';
   try{
     const result=await read('bases','independent=1',controller.signal);

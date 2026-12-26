@@ -10,7 +10,7 @@ import hashlib
 import io
 import re
 
-from .common import digest, dumps, require
+from .common import AppError, digest, dumps, require
 from .document_limits import PDF_MAX_BYTES, OFFICE_MAX_BYTES
 from .rag_api import ApiClient, EmbeddingProvider
 from .rag_search import normalize
@@ -150,7 +150,8 @@ class MinerUProvider(ApiClient):
                     require(isinstance(task_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", task_id), "INVALID_OCR_TASK")
                     receipt.update(taskId=task_id, state="submitted")
                     self.platform.repo.put(scope, "artifact", key, receipt)
-                while True:
+                max_polls = max(30, int(self.settings.timeout / max(self.poll_interval, 0.05)) + 5)
+                for _ in range(max_polls):
                     # Ignore provider-supplied URLs; use the configured host and validated ID.
                     data = await self.exchange(client, "GET", "/task/"+receipt["taskId"])
                     status = data.get("status")
@@ -169,6 +170,7 @@ class MinerUProvider(ApiClient):
                         return data
                     require(status in ("waiting", "queued", "pending", "processing", "running", "in_progress"), "INVALID_OCR_TASK_STATUS")
                     await asyncio.sleep(self.poll_interval)
+                raise AppError("OCR_POLL_TIMEOUT")
 
             await self.invoke(scope, {"page": page, "fileHash": file_hash}, operation,
                               request_id=receipt["invocationId"] if receipt else None)

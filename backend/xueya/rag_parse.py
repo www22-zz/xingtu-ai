@@ -20,10 +20,24 @@ A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 
 
-def safe_xml(archive, name):
+def read_zip_member(archive, name, max_bytes, error_code):
+    """Read a ZIP member while enforcing the actual decompressed byte limit."""
     entry = archive.getinfo(name)
-    require(entry.file_size <= 24_000_000, "DOCUMENT_XML_TOO_LARGE")
-    xml = archive.read(entry)
+    require(entry.file_size <= max_bytes, error_code)
+    chunks, total = [], 0
+    with archive.open(entry) as stream:
+        while True:
+            chunk = stream.read(65536)
+            if not chunk:
+                break
+            total += len(chunk)
+            require(total <= max_bytes, error_code)
+            chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def safe_xml(archive, name):
+    xml = read_zip_member(archive, name, 24_000_000, "DOCUMENT_XML_TOO_LARGE")
     require(b"<!DOCTYPE" not in xml.upper() and b"<!ENTITY" not in xml.upper(), "UNSAFE_DOCUMENT_XML")
     return ET.fromstring(xml)
 

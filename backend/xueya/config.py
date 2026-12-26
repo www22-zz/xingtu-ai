@@ -41,6 +41,8 @@ class Config:
     auto_import_stack: bool = False
     auto_import_corpus: bool = False
     preserve_legacy_data: bool = False
+    # Deprecated no-op retained for Config/test compatibility; policy_stream
+    # cleanly separates default augmented/Auto-RAG from strict mode.
     rag_general_fallback: bool = False
     tool_timeout: float = 5.0
     max_output_tokens: int = 4096
@@ -70,7 +72,6 @@ class Config:
     # that omitting the field enables reasoning.
     answer_thinking_capability: str = "unknown"
     prose_review: bool = True
-    general_route_min_score: float = 0.0
     run_model_calls: int = 10
     run_tool_calls: int = 12
     run_output_tokens: int = 32768
@@ -100,6 +101,8 @@ class Config:
     embedding_query_cache_ttl: float = 600.0
     embedding_query_cache_max_entries: int = 128
     embedding_connection_reuse: bool = False
+    # Deprecated no-op retained for Config/test compatibility; EvidenceVersionGuard
+    # runs automatically in streaming paths.
     evidence_version_fastpath: bool = False
     text_reserved_slots: int = 0
     # Opt-in model-decided on-demand RAG (native tools + tool_choice=auto).
@@ -143,7 +146,6 @@ class Config:
                 'AI_INVALID_BUDGET_CONFIG')
         require(type(self.text_reserved_slots) is int and 0 <= self.text_reserved_slots <= self.api_slots,
                 'AI_INVALID_BUDGET_CONFIG')
-        require(math.isfinite(self.general_route_min_score) and self.general_route_min_score >= 0, 'AI_INVALID_BUDGET_CONFIG')
         for value in (self.answer_repair_enabled, self.draft_streaming, self.early_review, self.early_review_failfast,
                       self.planner_thinking_disabled, self.answer_thinking_disabled, self.prose_review,
                       self.require_local_token, self.catalog_enabled):
@@ -166,6 +168,7 @@ def load_config() -> Config:
     if audio_key == "replace_with_your_key":
         audio_key = ""
     audio_base = env.get("AUDIO_BASE_URL", "").strip()
+    api_slots = max(1, min(8, int(env.get("API_MAX_CONCURRENT", 4))))
     return Config(data_dir=Path(env.get("XUEYA_DATA_DIR", ROOT / ".xueya-data")).resolve(),
                   port=int(env.get("PORT", 4173)), api_key=key,
                   tavily_api_key=env.get("TAVILY_API_KEY", "").strip("\"'"),
@@ -186,7 +189,7 @@ def load_config() -> Config:
                   video_base_url=env.get("VIDEO_BASE_URL", "").strip(),
                   video_api_key=env.get("VIDEO_API_KEY", "").strip(),
                   video_model=env.get("VIDEO_MODEL", Config.video_model),
-                  api_slots=max(1, min(8, int(env.get("API_MAX_CONCURRENT", 4)))),
+                  api_slots=api_slots,
                   platform_enabled=env.get("XUEYA_PLATFORM_ENABLED", "1") != "0",
                   auto_import_demo=env.get('XUEYA_AUTO_IMPORT_DEMO', '0') == '1',
                   auto_import_stack=env.get('XUEYA_AUTO_IMPORT_STACK', '1') == '1',
@@ -211,7 +214,6 @@ def load_config() -> Config:
                   answer_thinking_disabled=env.get('AI_ANSWER_NO_THINKING', '0') == '1',
                   answer_thinking_capability=str(env.get('AI_THINKING_CAPABILITY', 'unknown')).strip().lower() or 'unknown',
                   prose_review=env.get('AI_PROSE_REVIEW', '0') == '1',
-                  general_route_min_score=max(0.0, float(env.get('AI_GENERAL_ROUTE_MIN_SCORE', '0'))),
                   run_model_calls=int(env.get('AI_RUN_MAX_MODEL_CALLS', 10)),
                   run_tool_calls=int(env.get('AI_RUN_MAX_TOOL_CALLS', 12)),
                   run_output_tokens=int(env.get('AI_RUN_MAX_OUTPUT_TOKENS', 32768)),
@@ -236,5 +238,5 @@ def load_config() -> Config:
                   embedding_query_cache_max_entries=max(1, min(4096, int(env.get('XUEYA_EMBEDDING_QUERY_CACHE_MAX_ENTRIES', '128')))),
                   embedding_connection_reuse=env.get('XUEYA_EMBEDDING_CONNECTION_REUSE', '0') == '1',
                   evidence_version_fastpath=env.get('XUEYA_EVIDENCE_VERSION_FASTPATH', '0') == '1',
-                  text_reserved_slots=max(0, min(8, int(env.get('XUEYA_TEXT_RESERVED_SLOTS', '0')))),
+                  text_reserved_slots=max(0, min(api_slots, int(env.get('XUEYA_TEXT_RESERVED_SLOTS', '0')))),
                   qa_auto_rag=env.get('XUEYA_QA_AUTO_RAG', '0') == '1')

@@ -163,22 +163,47 @@ def create_app(config: Config | None = None, *, provider=None, start_jobs=True):
         account = app.state.account
         if account and request.url.path.startswith('/api/') and request.url.path not in ('/api/health', '/api/account/status', '/api/account/login', '/api/account/register', '/api/platform/shutdown') and not account.authorized(request):
             return error_response('LOGIN_REQUIRED', 401)
-        # Stage-01 compatibility boundary: a running, not-yet-expired exam blocks
-        # server-side AI solving for the authenticated account. The complete exam
-        # workflow/AI policy remains stage 06 scope.
-        ai_exam_path = request.url.path.startswith(('/api/ai', '/api/agent', '/api/topics', '/api/questions', '/api/suggestions',
-                                                     '/api/learning/chat/respond',
-                                                     '/api/learning/space/companion/chat',
-                                                     '/api/learning/space/companion/stream',
-                                                     '/api/learning/space/workbench/code/analyze',
-                                                     '/api/learning/agent-runs'))
-        if account is not None and account.record() and ai_exam_path:
-            record = account.current(request)
-            if record is not None and getattr(app.state, 'platform', None) is not None:
-                from .exam_state import active_exams, catalog_active_exam
-                from .account_scope import account_owner
-                account_id = record.get('learningOwner') or record.get('username')
-                if active_exams(app.state.platform.db, account_id) or catalog_active_exam(app.state.platform.db, account_owner(record)):
+        # Active (running, not-yet-expired) exam blocks server-side AI, RAG,
+        # tool search, media generation and quiz/plan generation endpoints.
+        ai_exam_path = request.url.path.startswith((
+            '/api/ai', '/api/agent', '/api/topics', '/api/questions', '/api/suggestions',
+            '/api/tts',
+            '/api/platform/rag/search', '/api/platform/rag/read', '/api/platform/tools/call',
+            '/api/learning/chat/respond', '/api/learning/answers',
+            '/api/learning/questions/', '/api/learning/summary/', '/api/learning/compare',
+            '/api/learning/graph/', '/api/learning/media/',
+            '/api/learning/space/companion/chat', '/api/learning/space/companion/stream',
+            '/api/learning/space/workbench/code/analyze',
+            '/api/learning/agent-runs',
+            '/api/learning/media-workspace/transcribe',
+            '/api/learning/media-workspace/video',
+            '/api/learning/media-workspace/video-summary',
+            '/api/learning/media-workspace/synthesize',
+            '/api/learning/space/media-workspace/transcribe',
+            '/api/learning/space/media-workspace/video',
+            '/api/learning/space/media-workspace/video-summary',
+            '/api/learning/space/media-workspace/synthesize',
+            '/api/learning/space/chat/plan', '/api/learning/space/chat/quiz',
+            '/api/learning/space/quiz/generate', '/api/learning/space/quiz/jobs',
+            '/api/learning/space/quiz/grade',
+            '/api/learning/space/plan/generate',
+            '/api/learning/space/framework/generate', '/api/learning/space/framework/jobs',
+            '/api/learning/space/materials/prepare', '/api/learning/space/course-graph/continue',
+            '/api/learning/space/catalog/exams/ai/requests',
+            '/api/practice/analysis',
+        ))
+        if ai_exam_path and getattr(app.state, 'platform', None) is not None:
+            from .exam_state import active_exams, catalog_active_exam
+            from .account_scope import account_owner
+            if account is not None and account.record():
+                record = account.current(request)
+                if record is not None:
+                    account_id = record.get('learningOwner') or record.get('username')
+                    if active_exams(app.state.platform.db, account_id) or catalog_active_exam(app.state.platform.db, account_owner(record)):
+                        return JSONResponse({'ok': False, 'error': 'EXAM_AI_FORBIDDEN'}, status_code=409)
+            else:
+                local_owner = app.state.platform.scope_user_id
+                if active_exams(app.state.platform.db, local_owner) or catalog_active_exam(app.state.platform.db, local_owner):
                     return JSONResponse({'ok': False, 'error': 'EXAM_AI_FORBIDDEN'}, status_code=409)
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"

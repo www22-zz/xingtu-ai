@@ -3,6 +3,7 @@ import asyncio
 import base64
 import io
 import json
+import logging
 import math
 import subprocess
 import tempfile
@@ -124,7 +125,11 @@ class MediaWorkspace:
             proc_row = await self.h.repo.get(course, 'media:' + str(existing_proc))
             if proc_row and proc_row.get('kind') == 'media':
                 return proc_row
-        raw, info = await asyncio.to_thread(transcode_audio_to_wav, self.p.files.path(c['fileHash']))
+        release = await self.p.resources.acquire_wait('cpu', timeout=30)
+        try:
+            raw, info = await asyncio.to_thread(transcode_audio_to_wav, self.p.files.path(c['fileHash']))
+        finally:
+            release()
         stored = await asyncio.to_thread(self.p.files.put, raw)
         key = str(uuid4())
         base_name = str(c.get('name') or '课堂录音').rsplit('.', 1)[0][:150] + '.wav'
@@ -175,10 +180,6 @@ class MediaWorkspace:
             self._cancel_run_job(run['content'])
         scope = self.p.scope(course)
         linked_docs = self._linked_documents(scope, media_ids=related_media_ids, run_ids=related_run_ids)
-        deleted_doc_ids = []
-        for doc in linked_docs:
-            self.h.app.state.rag.remove(scope, doc['id'], doc['version'])
-            deleted_doc_ids.append(doc['id'])
         with self.p.db.transaction():
             for art in self.p.repo.all(scope, 'artifact'):
                 if art.get('kind') == 'library-media-link' and art.get('mediaId') in related_media_ids:
@@ -187,6 +188,13 @@ class MediaWorkspace:
                 self._delete_artifact(course, run['id'])
             for row in related_media.values():
                 self._delete_artifact(course, row['id'])
+        deleted_doc_ids = []
+        for doc in linked_docs:
+            try:
+                self.h.app.state.rag.remove(scope, doc['id'], doc['version'])
+                deleted_doc_ids.append(doc['id'])
+            except Exception as error:
+                logging.getLogger(__name__).warning('post-delete rag.remove failed (%s): %s', doc.get('id'), type(error).__name__)
         return {
             'deletedMediaIds': sorted(related_media_ids),
             'deletedRunIds': sorted(related_run_ids),
@@ -212,14 +220,17 @@ class MediaWorkspace:
             self._cancel_run_job(run['content'])
         run_ids = {r['id'] for r in runs}
         scope = self.p.scope(course)
-        deleted_doc_ids = []
-        if delete_docs:
-            for doc in self._linked_documents(scope, run_ids=run_ids):
-                self.h.app.state.rag.remove(scope, doc['id'], doc['version'])
-                deleted_doc_ids.append(doc['id'])
+        linked_docs = self._linked_documents(scope, run_ids=run_ids) if delete_docs else []
         with self.p.db.transaction():
             for run in runs:
                 self._delete_artifact(course, run['id'])
+        deleted_doc_ids = []
+        for doc in linked_docs:
+            try:
+                self.h.app.state.rag.remove(scope, doc['id'], doc['version'])
+                deleted_doc_ids.append(doc['id'])
+            except Exception as error:
+                logging.getLogger(__name__).warning('post-delete rag.remove failed (%s): %s', doc.get('id'), type(error).__name__)
         return {'deletedRunIds': [r['id'] for r in runs], 'deletedDocumentIds': deleted_doc_ids}
 
     async def get(self, course, key, kind=None):
@@ -682,7 +693,7 @@ class MediaWorkspace:
                         'linkedDocuments': {'byMediaId': docs_by_media, 'byRunId': docs_by_run},
                         'parents': [{'id': r['id'], 'kind': r['kind'], 'revision': r['revision']} for r in rows if r['kind'] in ('note', 'memory-card', 'template-result')],
                         'cards': [r for r in rows if r['kind'] == 'memory-card'],
-                        'voices': VOICES, 'speechConfigured': bool(self.h.app.state.config.api_key or getattr(self.h.app.state, 'learning_media_factory', None)),
+                        'voices': VOICES, 'speechConfigured': bool(media_service.asr or media_service.tts or getattr(self.h.app.state, 'learning_media_factory', None)),
                         'capabilities': {'asr': bool(media_service.asr), 'tts': bool(media_service.tts),
                                          'image': bool(media_service.image_model), 'video': video_ready,
                                          'audioTranscode': bool(media_tools()[0]),

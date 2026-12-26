@@ -1109,7 +1109,7 @@
                 aria-label="播放 ${escapeHTML(course.title)}${duration ? `，总时长 ${duration}` : ''}">
           <span class="cv-cover" style="background: ${escapeHTML(course.coverGradient || '#334155')}">
             <span class="material-symbols-outlined" aria-hidden="true">smart_display</span>
-            ${course.cover ? `<img src="${escapeHTML(course.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+            ${course.cover && globalThis.XueyaRich?.safeURL?.(course.cover) ? `<img src="${globalThis.XueyaRich.safeURL(course.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-cover-img>` : ''}
             ${duration ? `<span class="cv-duration">${duration}</span>` : ''}
           </span>
           <span class="cv-title" title="${escapeHTML(course.title)}">${escapeHTML(course.title)}</span>
@@ -1294,7 +1294,7 @@
             </div>
 
             <div class="cv-player-actions">
-              ${course.sourceUrl ? `<a href="${escapeHTML(course.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="cv-player-action">
+              ${course.sourceUrl && globalThis.XueyaRich?.safeURL?.(course.sourceUrl) ? `<a href="${globalThis.XueyaRich.safeURL(course.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="cv-player-action">
                 <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>原站课程页
               </a>` : ''}
               ${bilibiliUrl ? `<a href="${bilibiliUrl}" target="_blank" rel="noopener noreferrer" class="cv-player-action cv-open-episode">
@@ -1308,8 +1308,8 @@
             <div class="cv-viewport lg:col-span-8 min-w-0 relative w-full rounded-2xl overflow-hidden bg-inverse-surface shadow-2xl flex flex-col group border border-slate-800">
               <div class="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden">
                 ${source === 'bilibili' ? `
-                  <iframe id="csBilibiliPlayer" class="w-full h-full border-0" title="${escapeHTML(currentEp?.title || course.title)}" src="https://player.bilibili.com/player.html?bvid=${encodeURIComponent(bvid)}&p=${encodeURIComponent(bpage)}&danmaku=0&autoplay=${playOnOpen ? 1 : 0}" allow="autoplay; fullscreen" allowfullscreen sandbox="allow-top-navigation allow-same-origin allow-forms allow-scripts"></iframe>
-                ` : videoSrc ? `
+                  <iframe id="csBilibiliPlayer" class="w-full h-full border-0" title="${escapeHTML(currentEp?.title || course.title)}" src="https://player.bilibili.com/player.html?bvid=${encodeURIComponent(bvid)}&p=${encodeURIComponent(bpage)}&danmaku=0&autoplay=${playOnOpen ? 1 : 0}" allow="autoplay; fullscreen" allowfullscreen sandbox="allow-same-origin allow-forms allow-scripts"></iframe>
+                ` : videoSrc && (/^(?:blob:|\/)/i.test(videoSrc) || globalThis.XueyaRich?.safeURL?.(videoSrc)) ? `
                   <video id="csVideoPlayer" class="w-full h-full object-contain" controls playsinline ${playOnOpen ? 'autoplay' : ''} preload="metadata" src="${escapeHTML(videoSrc)}">
                     <p>您的浏览器不支持 HTML5 视频播放。</p>
                   </video>
@@ -1839,6 +1839,10 @@
           refreshEpisodes();
         }
       }, listenerOptions);
+      container.addEventListener('error', e => {
+        const img = e.target;
+        if (img && img.tagName === 'IMG' && img.hasAttribute('data-cover-img')) img.remove();
+      }, { ...listenerOptions, capture: true });
       // Both forms stay in the workspace.
       container.addEventListener('submit', async e => {
         if (e.target.id === 'cvCommentForm') {

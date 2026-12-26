@@ -6,18 +6,18 @@ trusted) and a durable JobQueue task is submitted with idempotencyKey derived fr
 owner + operationId, so a repeat submit returns the same request and never pays twice.
 
 The job generates the fixed v2 blueprint (47 slots / 150 points: 40 singles at 2 points
-plus comprehensive slots 41-47 at 13/10/10/13/8/7/9) in small batches (2-4 questions)
-through the real runtime provider, and every generated question immediately goes through
-the four-layer v2 audit from backend.xueya.question_audit:
+plus comprehensive slots 41-47 at 13/10/10/13/8/7/9) in small batches (2 singles or 1
+comprehensive question per batch) through the real runtime provider, and every generated
+question immediately goes through the four-layer v2 audit from backend.xueya.question_audit:
 
 1. structural check (local, no model call),
 2. deterministic parameterised verification (local, when the template is recognisable),
 3. independent solve through the provider WITHOUT the reference answer/explanation,
 4. separate semantic/teaching review comparing answer, explanation and independent solve.
 
-Only approved questions are kept. A rejected slot is regenerated at most twice; when a
-slot is still rejected the request fails with a truthful reason and no partial paper is
-written. Completed slots are never regenerated, so a retry (jobs.retry or a resumed
+Only approved questions are kept. A rejected slot is regenerated up to RETRY_LIMIT (4)
+times; when a slot is still rejected the request fails with a truthful reason and no partial
+paper is written. Completed slots are never regenerated, so a retry (jobs.retry or a resumed
 segment) never pays again for approved content.
 
 The whole blueprint is validated again at assembly (positions/points/subjects/no duplicate
@@ -870,7 +870,7 @@ class CatalogAiExamService:
         attempts = state.get('attempts') or {}
         retry = any(int(attempts.get(str(position)) or 0) > 0 for position in batch)
         # Retry rounds ask for a third candidate so a run can escape a mis-solved slot
-        # without exceeding the 2 regeneration rounds per slot.
+        # without exceeding RETRY_LIMIT (4) regeneration rounds per slot.
         candidates_per_slot = 3 if retry else 2
         payload = {
             'task': 'generate',

@@ -1,6 +1,7 @@
 """OpenCode Kimi video study, limited to verified visual input."""
 import asyncio
 import base64
+import hashlib
 import json
 import math
 import shutil
@@ -183,7 +184,11 @@ class VideoSummarizer:
                 ]}],
             }
             timeout = min(75, current_budget.get().remaining())
-            headers = {'Authorization': 'Bearer '+self.key, 'x-opencode-session': self.session}
+            session_headers = self.provider.routing_headers()
+            if not session_headers and 'opencode.ai' in self.base.lower():
+                seed = self.session or 'xueya-copilot'
+                session_headers = {'x-opencode-session': 'ses_' + hashlib.sha256(seed.encode('utf-8')).hexdigest()[:24]}
+            headers = {'Authorization': 'Bearer '+self.key, **session_headers}
             try:
                 async with asyncio.timeout(timeout):
                     async with httpx.AsyncClient(timeout=httpx.Timeout(timeout, connect=min(10, timeout)),

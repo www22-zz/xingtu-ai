@@ -2,8 +2,32 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XueyaRich=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function normalizedURL(value){try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url.href:'';}catch{return '';}}
+function normalizedURL(value){try{const cleaned=String(value??'').replace(/[\u0000-\u001f\u007f]+/g,'').trim();const url=new URL(cleaned);return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url.href:'';}catch{return '';}}
 function safeURL(value){const href=normalizedURL(value);return href?escape(href):'';}
+function safeHref(value){
+  const cleaned=String(value??'').replace(/[\u0000-\u001f\u007f]+/g,'').trim();
+  if(!cleaned)return '';
+  if(/^#space\/[A-Za-z0-9_./%-]*$/.test(cleaned)&&!cleaned.includes('..'))return escape(cleaned);
+  return safeURL(cleaned);
+}
+function sanitizeTrustedHtml(html){
+  if(typeof document==='undefined'||!document.createElement)return escape(html);
+  const tpl=document.createElement('template');
+  tpl.innerHTML=String(html==null?'':html);
+  for(const el of tpl.content.querySelectorAll('script,iframe,object,embed,form,link,style,meta,base'))el.remove();
+  const unsafeAttrs=new Set(['formaction','action','srcdoc','srcset','poster','data','background','style']);
+  for(const el of tpl.content.querySelectorAll('*')){
+    for(const attr of Array.from(el.attributes||[])){
+      const name=attr.name.toLowerCase();
+      const cleaned=String(attr.value||'').replace(/[\u0000-\u001f\u007f\s]+/g,'').toLowerCase();
+      if(name.startsWith('on')||unsafeAttrs.has(name)){el.removeAttribute(attr.name);continue;}
+      if((name==='href'||name==='src'||name==='xlink:href')&&/^(?:javascript|vbscript|data):/.test(cleaned)&&!/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/.test(cleaned)){
+        el.removeAttribute(attr.name);
+      }
+    }
+  }
+  return tpl.innerHTML;
+}
 function allowedUrlSet(value){
   if(value==null)return new Set();
   const rows=typeof value==='string'?[value]:(typeof value[Symbol.iterator]==='function'?Array.from(value):[]);
@@ -67,5 +91,5 @@ function render(value,options){
   }
   return out;
 }
-return{escape,render,inline,math,safeURL};
+return{escape,render,inline,math,safeURL,safeHref,sanitizeTrustedHtml};
 });

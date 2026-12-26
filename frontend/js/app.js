@@ -284,11 +284,6 @@
     node.innerHTML='<a href="#space/analysis/plans" data-open-my-plan>我的计划</a><a href="#space/learn">继续学习课程</a><a href="#space/review">复习错题</a>';
     $('#spaceContent').prepend(node);
     try{
-      if(view==='ask'){
-        const summary=await window.XueyaPlatform.spaceFetch('/api/learning/space/today').then(r=>r.json());
-        if(!node.isConnected||state.view!==view)return;
-        if(summary.lastCourse){const link=node.querySelector('a[href="#space/learn"]');link.href=summary.lastCourse.url;link.textContent='继续：'+summary.lastCourse.title;}
-      }
       if(Date.now()-planSnapshotAt>5000){
         planRequest ||= window.XueyaPlatform.spaceFetch('/api/learning/space/plan/active').then(r=>r.json()).then(data=>{planSnapshot=data.plan;planSnapshotAt=Date.now();}).finally(()=>{planRequest=null;});
         await planRequest;
@@ -296,14 +291,14 @@
       if(!node.isConnected||state.view!==view)return;
       const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
       const days=planSnapshot?.days||[];
-      const tasks=days.flatMap(day=>(day.tasks||[]).filter(t=>view==='ask'?day.date===today:day.date<=today&&t.kind==='review'&&!t.completed).map(t=>({...t,date:day.date})));
-      node.insertAdjacentHTML('afterbegin',`<strong>${view==='ask'?'今日任务':'到期与逾期的计划复习任务'}</strong><span>${planSnapshot?e(planSnapshot.title):'暂无执行计划'}</span>`);
+      const tasks=days.flatMap(day=>(day.tasks||[]).filter(t=>day.date<=today&&t.kind==='review'&&!t.completed).map(t=>({...t,date:day.date})));
+      node.insertAdjacentHTML('afterbegin',`<strong>到期与逾期的计划复习任务</strong><span>${planSnapshot?e(planSnapshot.title):'暂无执行计划'}</span>`);
       if(tasks.length){
         const list=document.createElement('div');list.className='shortcut-task-list';
         list.innerHTML=tasks.map(t=>`<label><input type="checkbox" data-shortcut-task="${e(t.id)}" ${t.completed?'checked':''}>${e(t.title)} <small>${e(t.minutes)}分钟${t.date<today?' · 已逾期':''}</small></label>`).join('');
         node.append(list);
         list.onchange=async event=>{const input=event.target.closest('[data-shortcut-task]');if(!input)return;input.disabled=true;try{const response=await window.XueyaPlatform.spaceFetch('/api/learning/space/plan/task/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planId:planSnapshot.id,taskId:input.dataset.shortcutTask,completed:input.checked,expectedRevision:planSnapshot.revision,operationId:'shortcut-'+input.dataset.shortcutTask+'-'+planSnapshot.revision+'-'+input.checked})});const value=await response.json();planSnapshot=value.plan;planSnapshotAt=Date.now();toast('已同步到我的计划');}catch(error){input.checked=!input.checked;toast(error.message);}finally{input.disabled=false;}};
-      }else if(view!=='ask'){node.insertAdjacentHTML('beforeend',`<small>没有到期的计划复习任务</small>`);}
+      }else{node.insertAdjacentHTML('beforeend',`<small>没有到期的计划复习任务</small>`);}
     }catch(error){if(node.isConnected)node.insertAdjacentHTML('beforeend',`<small>计划暂未读取：${e(error.message)}</small>`);}
   }
   let modeSwitcherReady=false,modeSwitcherArea=null,modeSwitcherTimer=null,modeSwitcherBound=false,modeSwitcherNavWidth=0;
@@ -390,7 +385,6 @@
     window.XueyaStudyCompanion?.sync();
     practiceUI?.beforeRender();
     chatScroll?.beforeRender({sessionId:state.sessionId});
-    const pool=currentQuestions();if(state.quizIndex>=pool.length)state.quizIndex=0;
     workspace.beforeRender();$('#spaceContent').innerHTML=renders[state.view]();$('#documentCount').textContent=window.XueyaWorkspaceAppearance.isOriginal()?state.documents.filter(d=>!d.superseded).length:Number.isInteger(state.documentCount)?state.documentCount:window.XueyaPlatform?.available?'…':state.documents.filter(d=>!d.superseded&&!d.archived).length;icons();if(state.view==='exams')window.XueyaExamWorkspace.mount($('#examLearning'),location.hash.split('/')[2]);if(state.view==='algorithms')window.XueyaAlgorithmDemo.mount($('#algorithmLearning'),location.hash.split('/')[2]);if(state.view==='materials')window.XueyaMaterialLearning.mount($('#materialLearning'),state.courseId);if(state.view==='learn')window.XueyaLearnHub?.mount($('#learnHub'),location.hash.split('/'));if(state.view==='exam408')window.XueyaExam408?.mount($('#exam408Center'),location.hash.split('/'));workspace.afterRender();workbench?.prepare();libraryUI?.mount();workbench?.mount();experience?.mount();mediaUI?.mount();historyLayout?.mount();knowledgeUI?.mount();if(!window.XueyaWorkspaceAppearance.isOriginal())knowledgeUI?.refreshCount();const practiceModule=$('#practiceModule');if(practiceModule){if(state.view==='practice'&&location.hash.split('/')[2]==='ai')window.XueyaStudyQuiz?.directory(practiceModule,location.hash.split('/')[3],location.hash.split('/')[4]);else if(state.view==='review')practiceUI?.mountReview(practiceModule,{area:location.hash.split('/')[2]});else practiceUI?.mountPractice(practiceModule,{page:location.hash.split('/')[2],questionId:decodeURIComponent(location.hash.split('/')[3]||''),category:({foundation:'basic',interview:'interview',legacy:'legacy',hot100:'hot100',exam408:'exam408'})[location.hash.split('/')[2]]});}
     if(['knowledge','courses','analysis','frameworks','practice'].includes(state.view)){
       const isMyPlans=state.view==='analysis'&&location.hash.split('/')[2]==='plans';
@@ -426,13 +420,27 @@
 
     window.XueyaStudyChat?.recover(state,persist,render);
     window.XueyaStudyQuiz?.mount($('#chatThread'));window.XueyaStudyQuiz?.recover(state,persist,render);
+    syncEngineStatus();
     syncScrollButton();
   }
-  let initialRoute=true;function route(){const parts=location.hash.replace(/^#/,'').split('/');
+  let initialRoute=true,baseEngineStatus='本地模式',baseEngineOnline=false;
+  function syncEngineStatus(){
+    const el=$('#engineStatus');
+    if(!el)return;
+    if(state.view!=='ask'||!state.messages.length){el.textContent=baseEngineStatus;el.classList.toggle('online',baseEngineOnline);return;}
+    const lastAi=[...state.messages].reverse().find(m=>m&&m.role==='ai');
+    if(!lastAi){el.textContent=baseEngineStatus;el.classList.toggle('online',baseEngineOnline);return;}
+    if(['partial','unavailable','stale','cancelled'].includes(lastAi.answerStatus)||lastAi.engine==='回答未完成'){
+      el.textContent='回答未完成';el.classList.toggle('online',false);return;
+    }
+    el.textContent=baseEngineStatus;el.classList.toggle('online',baseEngineOnline);
+  }
+  function route(){const parts=location.hash.replace(/^#/,'').split('/');
     // Legacy learning entry points now forward to the confirmed three-tab shell.
+    if(parts[0]==='space'&&parts[1]==='plan'){try{history.replaceState(null,'','#space/analysis/plans');}catch{}parts[1]='analysis';parts[2]='plans';parts.length=3;}
     if(parts[0]==='space'&&parts[1]==='materials'){try{history.replaceState(null,'','#space/learn');}catch{}parts[1]='learn';}
     if(parts[0]==='space'&&parts[1]==='courses'){try{history.replaceState(null,'','#space/learn/videos');}catch{}parts[1]='learn';parts[2]='videos';parts.length=3;}if(parts[0]==='space'&&parts[1]==='algorithms'){parts[1]='practice';parts[2]='hot100';if(location.hash!=='#space/practice/hot100'){try{history.replaceState(null,'','#space/practice/hot100');}catch{}}}
-    if(parts[0]==='space'&&parts[1]==='library'&&parts[2]!=='manage'&&window.XueyaPlatform?.available)parts[1]='knowledge';const space=parts[0]==='space';$('#homePage').hidden=space;$('#spacePage').hidden=!space;document.body.classList.toggle('in-space',space);document.body.classList.toggle('in-ask',space&&state.view==='ask');if(space){state.view=titles[parts[1]]?parts[1]:'ask';const activeView=state.view==='practice'?({hot100:'algorithms',exam408:'exams',legacy:'materials',foundation:'materials',interview:'materials',ai:'materials'})[parts[2]]||'materials':state.view==='courses'?'materials':state.view==='media'?'knowledge':state.view;$$('[data-view]').forEach(a=>{a.classList.toggle('active',a.dataset.view===activeView);a.dataset.view===activeView?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});render();void window.XueyaPlatform?.preloadLearningPages?.();document.title=`${titles[state.view]} · 星途`;if(!initialRoute){scrollTo({top:0,behavior:'instant'});$('#spaceContent').focus({preventScroll:true});}}else{document.title='星途 — 让知识，真正连起来';if(['possibilities','evidence','rhythm','learning-path'].includes(parts[0]))requestAnimationFrame(()=>document.getElementById(parts[0]).scrollIntoView());else if(!initialRoute)scrollTo({top:0,behavior:'instant'});}initialRoute=false;}
+    if(parts[0]==='space'&&parts[1]==='library'&&parts[2]!=='manage'&&window.XueyaPlatform?.available)parts[1]='knowledge';const space=parts[0]==='space';$('#homePage').hidden=space;$('#spacePage').hidden=!space;document.body.classList.toggle('in-space',space);document.body.classList.toggle('in-ask',space&&state.view==='ask');if(space){state.view=titles[parts[1]]?parts[1]:'ask';syncEngineStatus();const activeView=state.view==='practice'?({hot100:'algorithms',exam408:'exams',legacy:'materials',foundation:'materials',interview:'materials',ai:'materials'})[parts[2]]||'materials':state.view==='courses'?'materials':state.view==='media'?'knowledge':state.view;$$('[data-view]').forEach(a=>{a.classList.toggle('active',a.dataset.view===activeView);a.dataset.view===activeView?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});render();void window.XueyaPlatform?.preloadLearningPages?.();document.title=`${titles[state.view]} · 星途`;if(!initialRoute){scrollTo({top:0,behavior:'instant'});$('#spaceContent').focus({preventScroll:true});}}else{document.title='星途 — 让知识，真正连起来';if(['possibilities','evidence','rhythm','learning-path'].includes(parts[0]))requestAnimationFrame(()=>document.getElementById(parts[0]).scrollIntoView());else if(!initialRoute)scrollTo({top:0,behavior:'instant'});}initialRoute=false;}
   function sourceById(id){return [...viewLearning.sources,...state.documents.flatMap(d=>d.chunks||[])].find(s=>s.id===id)||state.messages.flatMap(m=>m.sources||[]).find(s=>s.id===id)||(id?.startsWith('web-')?{id,title:'全网搜索网页',location:'互联网搜索',isWeb:true}:null);}
   function openSource(source){
     if(!source)return;
@@ -495,13 +503,7 @@
       return;
     }
     queuedAsks.delete(sid);
-    if(state.sessionId===sid&&state.view==='ask'&&!$('#spacePage').hidden){
-      setTimeout(()=>{if(!isSessionPending(sid)&&!askStartingSessions.has(sid))startAsk(next,{fromQueue:true,sessionId:sid});},80);
-    }else if(state.sessionId===sid){
-      setTimeout(()=>{if(!isSessionPending(sid)&&!askStartingSessions.has(sid))startAsk(next,{fromQueue:true,sessionId:sid});},80);
-    }else{
-      setTimeout(()=>{if(!isSessionPending(sid)&&!askStartingSessions.has(sid))startAsk(next,{fromQueue:true,sessionId:sid});},80);
-    }
+    setTimeout(()=>{if(!isSessionPending(sid)&&!askStartingSessions.has(sid))startAsk(next,{fromQueue:true,sessionId:sid});},80);
   }
   /* Every UI entry that jumps to the ask surface goes through this helper so the
      question survives the route render and is never lost on a busy assistant. */
@@ -634,6 +636,22 @@
       for(let j=curNodes.length-1;j>=i;j--)curNodes[j].remove();
       for(let j=i;j<nextNodes.length;j++)richEl.appendChild(nextNodes[j]);
       if(generating){const cursor=document.createElement('span');cursor.className='stream-cursor';cursor.setAttribute('aria-hidden','true');richEl.append(cursor);}
+    }
+    function patchSuggestionsOnly(targetAi){
+      if(state.view!=='ask'||$('#spacePage').hidden||typeof messageHtml!=='function')return false;
+      const idx=state.messages.indexOf(targetAi);
+      const thread=$('#chatThread');
+      const existing=thread?Array.from(thread.querySelectorAll('.ai-message')).find(el=>el.dataset.messageId===String(targetAi.id)):null;
+      if(idx<0||!existing||!thread)return false;
+      const tpl=document.createElement('template');
+      tpl.innerHTML=messageHtml(targetAi,idx);
+      const nextBox=tpl.content.querySelector('.suggested-followup-box');
+      if(!nextBox)return true;
+      const currentBox=existing.querySelector('.suggested-followup-box');
+      if(currentBox)currentBox.replaceWith(nextBox);
+      else (existing.querySelector('.message-body')||existing).appendChild(nextBox);
+      icons();
+      return true;
     }
     /* Patch only the finished assistant message and composer status instead of
        tearing down and rebuilding the entire #spaceContent DOM via render(). */
@@ -781,7 +799,7 @@
           ai.suggestedQuestions=questions;
           if(isSessionPending(targetSessionId))return;
           persist();
-          if(state.view==='ask'&&state.sessionId===targetSessionId&&!$('#spacePage').hidden&&!patchCompletedAi(ai))render();
+          if(state.view==='ask'&&state.sessionId===targetSessionId&&!$('#spacePage').hidden&&!patchSuggestionsOnly(ai))render();
         }).catch(()=>{});
       }
       // Drain any remaining buffered stream text smoothly before authoritative
@@ -805,7 +823,7 @@
       delete ai.progress;
       delete ai.draft;delete ai.organizing;
       if(thinkingDuration&&!ai.thinkingSeconds)ai.thinkingSeconds=thinkingDuration;
-      syncPendingState();persist();
+      syncPendingState();syncEngineStatus();persist();
       const cancelled=controller.signal.aborted||Boolean(ai.cancelled);
       settleQueuedAsk(targetSessionId,cancelled,cancelled?'cancelled':'');
       if(state.view==='ask'&&state.sessionId===targetSessionId&&!$('#spacePage').hidden){
@@ -841,11 +859,11 @@
     if(location.protocol!=='file:'&&navigator.serviceWorker)setTimeout(()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),5000);
     window.addEventListener('hashchange',route);
     window.XueyaStudyCompanion?.mount({ask:askCompanion,getCourseId:()=>state.courseId,getBusy:()=>state.pending,openSource,navigate:openHash});
-    if(location.protocol==='file:')$('#engineStatus').textContent='本地模式';
-    else fetch('/api/health',{signal:AbortSignal.timeout(5000)}).then(r=>r.json()).then(p=>{$('#engineStatus').textContent=p.engine==='deepseek'?'已就绪':'本地模式';
-      if(p.uiBuild&&window.XUEYA_UI_BUILD&&p.uiBuild!==window.XUEYA_UI_BUILD){try{const key='xueya-ui-build-reload';if(sessionStorage.getItem(key)!==p.uiBuild){sessionStorage.setItem(key,p.uiBuild);location.reload();}}catch{}}}).catch(()=>{$('#engineStatus').textContent='本地模式';});
+    if(location.protocol==='file:'){baseEngineStatus='本地模式';baseEngineOnline=false;$('#engineStatus').textContent=baseEngineStatus;}
+    else fetch('/api/health',{signal:AbortSignal.timeout(5000)}).then(r=>r.json()).then(p=>{baseEngineOnline=p.engine==='deepseek';baseEngineStatus=baseEngineOnline?'已就绪':'本地模式';$('#engineStatus').textContent=baseEngineStatus;$('#engineStatus').classList.toggle('online',baseEngineOnline);
+      if(p.uiBuild&&window.XUEYA_UI_BUILD&&p.uiBuild!==window.XUEYA_UI_BUILD){try{const key='xueya-ui-build-reload';if(sessionStorage.getItem(key)!==p.uiBuild){sessionStorage.setItem(key,p.uiBuild);location.reload();}}catch{}}}).catch(()=>{baseEngineStatus='本地模式';baseEngineOnline=false;$('#engineStatus').textContent=baseEngineStatus;});
     $('#spaceContent').addEventListener('submit',event=>{event.preventDefault();if(workspace.handleSubmit(event))return;if(event.target.id==='chatForm')ask($('#chatInput').value);});
-    $('#spaceContent').addEventListener('input',event=>{if(workspace.handleInput(event))return;if(event.target.id==='chatInput')state.draft=event.target.value;if(event.target.id==='librarySearch'){state.libraryQuery=event.target.value;$('#documentList').innerHTML=documentRows(state.libraryQuery);icons();}if(event.target.id==='cardSearch'){state.cardQuery=event.target.value;$('#cardList').innerHTML=cardRows(state.cardQuery);icons();}});
+    $('#spaceContent').addEventListener('input',event=>{if(workspace.handleInput(event))return;if(event.target.id==='chatInput')state.draft=event.target.value;if(event.target.id==='librarySearch'){state.libraryQuery=event.target.value;$('#documentList').innerHTML=documentRows(state.libraryQuery);icons();}});
     $('#spaceContent').addEventListener('keydown',event=>{if(event.target.id==='chatInput'&&event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();event.target.form.requestSubmit();}});
     $('#spaceContent').addEventListener('change',event=>{if(workspace.handleChange(event))return;if(event.target.id==='fileInput')upload([...event.target.files]);});
     $('#spaceContent').addEventListener('dragover',event=>{if(event.target.closest('#uploadZone')){event.preventDefault();$('#uploadZone').classList.add('drag-over');}});
@@ -854,14 +872,22 @@
     document.addEventListener('click',event=>{const b=event.target.closest('button, summary[data-toggle-archived]');if(!b)return;if(b.matches('summary'))event.preventDefault();if(workspace.handleClick(b))return;const d=b.dataset;
       if('libraryChatScope'in d){
         const session=state.sessions.find(item=>item.id===state.sessionId);
-        if(session)void window.XueyaLibraryChatScope?.open({scope:session.libraryScope,startsNewChat:Boolean(state.messages.length),escape:e,onApply(scope){
+        if(session)void window.XueyaLibraryChatScope?.open({scope:session.libraryScope,strictSources:Boolean(state.strictSources),startsNewChat:Boolean(state.messages.length),escape:e,onApply(scope,options){
           if(state.sessionId!==session.id)return;
+          const nextStrict=options&&typeof options.strictSources==='boolean'?options.strictSources:Boolean(state.strictSources);
+          const strictChanged=nextStrict!==Boolean(state.strictSources);
+          const turnedOffWeb=nextStrict&&Boolean(state.webSearch);
+          state.strictSources=nextStrict;
+          if(turnedOffWeb)state.webSearch=false;
           const changed=JSON.stringify(session.libraryScope||{mode:'auto'})!==JSON.stringify(scope);
           const target=changed&&state.messages.length?store.newSession():session;
-          target.libraryScope=scope;
-          state.selectedDocuments=[];
-          try{localStorage.removeItem((window.XueyaDataKey||((key)=>key))('xueya-c-learning:'+state.courseId+':scope:'+target.id));}catch{}
+          if(changed){
+            target.libraryScope=scope;
+            state.selectedDocuments=[];
+            try{localStorage.removeItem((window.XueyaDataKey||((key)=>key))('xueya-c-learning:'+state.courseId+':scope:'+target.id));}catch{}
+          }
           state.mode='ask';persist();render();
+          if(strictChanged)toast(nextStrict?(turnedOffWeb?'仅资料已开启（已自动关闭联网搜索）：只依据课程资料与系统指南回答':'仅资料已开启：只依据课程资料与系统指南回答，不联网、不补充外部知识'):'仅资料已关闭：结合课程资料回答，资料不足时可补充通用知识');
           $('[data-library-chat-scope]')?.focus();
         }});
         return;

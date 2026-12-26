@@ -11,7 +11,7 @@ function createWorkspace(ctx){
   const rich=globalThis.XueyaRich,service=globalThis.XueyaWorkspaceService.createService({adapter:globalThis.XueyaWorkspaceBackend||{}}),cache=globalThis.XueyaFileCache.createCache();
   const $=s=>document.querySelector(s),id=()=>crypto.randomUUID();
   let attachments=[],queue=[],uploading=false,nextUpload=null,editorSubmit,readerURL,mediaController;
-  const mediaFiles={},mediaURLs=new Set(),audioLoads=new Set();let remoteGraph=null,graphLoadedFor=null,graphRevision=0;
+  const mediaFiles={},mediaURLs=new Set(),audioLoads=new Set();
   const messageImages=globalThis.XueyaMessageImages?.create({state,cache,toast});
   const voice=globalThis.XueyaComposerInput?.create({state,persist,render,toast});
   function mediaURL(blob){const url=URL.createObjectURL(blob);mediaURLs.add(url);return url;}
@@ -90,7 +90,7 @@ function createWorkspace(ctx){
     });
   }
   function courses(){openEditor('管理课程',`<p class="panel-description">每门课程的资料与会话分别保存；练习进度、错题和随手记在同一账号下跨课程共享。归档课程仍可恢复。</p><div class="course-list">${store.courses.map(c=>`<div><strong>${e(c.name)}</strong>${c.archived?newButton('恢复',`data-restore-course="${e(c.id)}"`):newButton(c.id===state.courseId?'当前课程':'切换',`data-select-course="${e(c.id)}"`)}${!c.archived?newButton('归档',`data-archive-course="${e(c.id)}"`):''}</div>`).join('')}</div>`+field('新课程名称','name','',{required:true}),data=>{if(busy())return false;const course=store.addCourse(data.get('name'));if(course){resetTransient();render();}},{submit:'创建课程'});}
-  function resetTransient(){for(const a of attachments)URL.revokeObjectURL(a.url);for(const url of mediaURLs)URL.revokeObjectURL(url);mediaURLs.clear();attachments=[];queue=[];remoteGraph=null;graphLoadedFor=null;graphRevision++;for(const key of Object.keys(mediaFiles))delete mediaFiles[key];state.mediaFiles={};state.mediaPreviews={};state.mediaTokens={};state.mediaJob=null;state.speechText='';}
+  function resetTransient(){for(const a of attachments)URL.revokeObjectURL(a.url);for(const url of mediaURLs)URL.revokeObjectURL(url);mediaURLs.clear();attachments=[];queue=[];for(const key of Object.keys(mediaFiles))delete mediaFiles[key];state.mediaFiles={};state.mediaPreviews={};state.mediaTokens={};state.mediaJob=null;state.speechText='';}
   function selectCourse(courseId){if(busy())return;if(store.switchCourse(courseId)){resetTransient();$('#workspaceDialog').close();$('#sourceDialog').close();render();}}
   async function attachImages(files){
     if(state.pending||voice?.busy)return;
@@ -153,24 +153,18 @@ function createWorkspace(ctx){
   function afterRender(){
     messageImages?.mount();
     if(state.view==='media')for(const result of state.mediaResults||[])if(result.audioCached&&!result.audioURL&&!audioLoads.has(result.id)){const courseId=state.courseId;audioLoads.add(result.id);cache.get('audio:'+result.id).then(blob=>{if(!(blob instanceof Blob)||state.courseId!==courseId)return;result.audioURL=mediaURL(blob);if(state.view==='media')render();}).catch(()=>toast('语音缓存未能读取，可重新生成。'));}
-    if(state.view==='graph'&&service.capabilities.graph&&graphLoadedFor!==state.courseId){const courseId=state.courseId,revision=++graphRevision;graphLoadedFor=courseId;service.call('graph',{courseId}).then(result=>{if(state.courseId!==courseId||revision!==graphRevision)return;if(!Array.isArray(result.nodes)||!Array.isArray(result.edges))throw new Error('概念服务格式不完整。');const nodes=result.nodes.slice(0,40).filter(n=>n&&typeof n.id==='string'&&typeof n.label==='string').map(n=>({...n}));position(nodes);const ids=new Set(nodes.map(n=>n.id));remoteGraph={nodes,edges:result.edges.filter(edge=>edge&&ids.has(edge.from)&&ids.has(edge.to)),paths:(Array.isArray(result.paths)?result.paths:[]).filter(p=>p&&Array.isArray(p.nodeIds)&&p.nodeIds.every(id=>ids.has(id))),remote:true};if(state.view==='graph')render();}).catch(error=>{if(state.courseId===courseId&&revision===graphRevision)notifyError(error);});}
   }
   function handleInput(event){
     const t=event.target;if(t.id==='sessionSearch'){state.sessionQuery=t.value;const caret=t.selectionStart;render();const search=$('#sessionSearch');search.focus();try{search.setSelectionRange(caret,caret);}catch{}return true;}
-    if(t.id==='shortAnswer'){saveAnswerDraft(t.value);return true;}if(t.id==='speechText'){state.speechText=t.value;return true;}return false;
+    if(t.id==='speechText'){state.speechText=t.value;return true;}return false;
   }
   function handleChange(event){const t=event.target;
     if(t.id==='imageInput'||t.id==='audioInput'){attachImages([...t.files]).catch(notifyError);return true;}
     if(t.dataset.scope!==undefined){state.selectedDocuments=[...document.querySelectorAll('[data-scope]:checked')].map(el=>el.dataset.scope);try{localStorage.setItem((window.XueyaDataKey||((key)=>key))('xueya-c-learning:'+state.courseId+':scope:'+state.sessionId),JSON.stringify(state.selectedDocuments));}catch{}persist();const summary=document.querySelector('.scope-picker summary');if(summary)summary.textContent='资料范围：'+state.selectedDocuments.length+' 份资料';window.dispatchEvent(new Event('xueya:scope-change'));return true;}
-    if(t.dataset.multipleAnswer!==undefined){const values=[...document.querySelectorAll('[data-multiple-answer]:checked')].map(el=>Number(el.dataset.multipleAnswer));saveAnswerDraft(values);return true;}
     if(t.dataset.mediaFile){const file=t.files[0];if(file){const name=t.dataset.mediaFile;if(file.size>100*1024*1024){toast('音视频文件暂限100MB，请先剪成片段。');t.value='';return true;}if(name==='transcribe'&&!file.type.startsWith('audio/')||name==='video'&&!file.type.startsWith('video/')){toast('请选择对应类型的音频或视频。');return true;}if(state.mediaJob?.running){toast('请先停止当前处理，再更换原件。');return true;}mediaFiles[name]=file;state.mediaFiles=state.mediaFiles||{};state.mediaFiles[name]=file.name;state.mediaPreviews=state.mediaPreviews||{};state.mediaTokens=state.mediaTokens||{};if(state.mediaPreviews[name]){URL.revokeObjectURL(state.mediaPreviews[name]);mediaURLs.delete(state.mediaPreviews[name]);}state.mediaPreviews[name]=mediaURL(file);state.mediaTokens[name]=id();render();}return true;}
     return false;
   }
-  function handleSubmit(event){if(event.target.id!=='planForm')return false;
-    const date=$('#examDate').value,minutes=Number($('#dailyMinutes').value);if(!L.validDate(date)||L.daysUntil(date)<0){toast('请选择今天或之后的有效考试日期。');return true;}
-    const pool=[...L.questions,...state.bank];if(!pool.length){toast('先添加自测题或接通学习计划服务，再生成有依据的安排。');return true;}
-    planPreview(L.buildPlan(date,minutes,state.records,L.today(),pool),date,minutes);return true;
-  }
+  function handleSubmit(){return false;}
   function removeDocumentFromScopes(documentId){
     state.selectedDocuments=(state.selectedDocuments||[]).filter(value=>value!==documentId);
     for(const session of state.sessions||[])if(Array.isArray(session.scopeDocumentIds))session.scopeDocumentIds=session.scopeDocumentIds.filter(value=>value!==documentId);
@@ -181,11 +175,18 @@ function createWorkspace(ctx){
     }catch{}
   }
   function toggleStrictSources(){
-    state.strictSources=!Boolean(state.strictSources);persist();render();
-    toast(state.strictSources?'仅资料已开启：只依据课程资料与系统指南回答，不联网、不补充外部知识':'仅资料已关闭：结合课程资料回答，资料不足时可补充通用知识');
+    const next=!Boolean(state.strictSources);
+    const turnedOffWeb=next&&Boolean(state.webSearch);
+    state.strictSources=next;
+    if(turnedOffWeb)state.webSearch=false;
+    persist();render();
+    toast(state.strictSources?(turnedOffWeb?'仅资料已开启（已自动关闭联网搜索）：只依据课程资料与系统指南回答，不联网、不补充外部知识':'仅资料已开启：只依据课程资料与系统指南回答，不联网、不补充外部知识'):'仅资料已关闭：结合课程资料回答，资料不足时可补充通用知识');
   }
   const actions={
-    toggleWebSearch:()=>{state.webSearch=!Boolean(state.webSearch);persist();render();toast(state.webSearch?'联网搜索已开启（课程知识库始终参与检索）':'联网搜索已关闭（课程知识库始终参与检索）');},
+    toggleWebSearch:()=>{
+      if(!state.webSearch&&state.strictSources){toast('已开启“仅资料”，请先在「资料范围」中关闭“仅资料”后再启用联网搜索');return;}
+      state.webSearch=!Boolean(state.webSearch);persist();render();toast(state.webSearch?'联网搜索已开启（课程知识库始终参与检索）':'联网搜索已关闭（课程知识库始终参与检索）');
+    },
     toggleDeepThink:()=>{state.deepThink=!state.deepThink;persist();render();toast(state.deepThink?'深度思考已开启：模型会先推理再回答，速度较慢':'深度思考已关闭：直接综合资料回答，更快');},
     toggleStrictSources:()=>toggleStrictSources(),
     toggleStrict:()=>toggleStrictSources(),
@@ -248,15 +249,10 @@ function createWorkspace(ctx){
     manageCourses:()=>courses(),selectCourse:d=>selectCourse(d.selectCourse),restoreCourse:d=>{store.restoreCourse(d.restoreCourse);courses();render();},archiveCourse:d=>{if(busy())return;if(store.archive(d.archiveCourse)){resetTransient();courses();render();}else toast('至少保留一门使用中的课程。');},
     exportWorkspace:()=>download('星途学习记录-'+L.today()+'.json',new Blob([store.exportData()],{type:'application/json'})),
     feedback:d=>{const m=state.messages[Number(d.feedback)];if(!m)return;const rating=d.rating;if(rating==='incorrect'){openEditor('说明需要核对的地方',field('问题说明','text','',{textarea:true,required:true}),data=>{state.feedback.push({id:id(),messageId:m.id||String(d.feedback),rating:'incorrect',text:String(data.get('text')),sourceIds:(m.sources||[]).map(s=>s.id),createdAt:new Date().toISOString()});persist();render();toast('已提交报错反馈。');});return;}const existingIndex=state.feedback.findIndex(f=>f.messageId===(m.id||String(d.feedback)));if(existingIndex>=0&&state.feedback[existingIndex].rating===rating){state.feedback.splice(existingIndex,1);persist();render();toast('已取消评价');return;}if(existingIndex>=0){state.feedback[existingIndex].rating=rating;state.feedback[existingIndex].createdAt=new Date().toISOString();}else{state.feedback.push({id:id(),messageId:m.id||String(d.feedback),rating,text:'',sourceIds:(m.sources||[]).map(s=>s.id),createdAt:new Date().toISOString()});}persist();render();toast(rating==='helpful'?'已点赞（回答有帮助）':'已点踩（回答待改进）');},
-    mediaRun:d=>mediaRun(d.mediaRun),stopMedia:()=>mediaController?.abort(),seekMedia:d=>{const result=state.mediaResults[Number(d.seekMedia)],element=result&&$('#mediaPreview-'+result.kind);if(!element||state.mediaTokens?.[result.kind]!==result.inputToken)return;const seconds=Math.max(0,Number(d.seconds)||0);element.currentTime=Number.isFinite(element.duration)?Math.min(seconds,element.duration):seconds;element.focus();},mediaNote:d=>{const result=state.mediaResults[Number(d.mediaNote)];if(result)editCard(null,{title:result.title,text:result.text+'\n'+(result.segments||[]).map(s=>`[${Number.isFinite(Number(s.start))?Number(s.start).toFixed(1)+'s':'时间未提供'}] ${s.text}`).join('\n'),category:'多模态笔记'});}
+    mediaRun:d=>mediaRun(d.mediaRun),stopMedia:()=>mediaController?.abort(),seekMedia:d=>{const result=state.mediaResults[Number(d.seekMedia)],element=result&&$('#mediaPreview-'+result.kind);if(!element||state.mediaTokens?.[result.kind]!==result.inputToken)return;const seconds=Math.max(0,Number(d.seconds)||0);element.currentTime=Number.isFinite(element.duration)?Math.min(seconds,element.duration):seconds;element.focus();},mediaNote:d=>{const result=state.mediaResults[Number(d.mediaNote)];if(!result)return;const text=[result.title,result.text,...(result.segments||[]).map(s=>`[${Number.isFinite(Number(s.start))?Number(s.start).toFixed(1)+'s':'时间未提供'}] ${s.text}`)].filter(Boolean).join('\n');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>toast('已复制多模态笔记内容')).catch(()=>toast('复制失败，请手动选取内容'));else toast('请手动选取复制内容');}
   };
   function handleClick(button){const data=button.dataset;
     if(data.removeDocument){const doc=state.documents.find(doc=>doc.id===data.removeDocument);if(!doc)return true;if(uploading||state.pending||state.working){toast('请等待当前处理完成后再移除资料。');return true;}if(doc.remote&&!service.capabilities.removeDocument){toast('服务端资料删除尚未接通，本次未移除。');return true;}openEditor('移除课程资料',`<p>移除“${e(doc.name)}”？这会移除${doc.remote?'服务端资料与':'本地'}原件与检索正文，已保存笔记仍保留引用快照。</p>`,async()=>{if(doc.remote){invalidateDocumentsSync();const result=await service.call('removeDocument',{courseId:state.courseId,documentId:doc.id,version:doc.version||1});if(result.removed!==true)throw new Error('服务端未确认删除，当前记录仍保留。');}await cache.remove(doc.id).catch(()=>{});state.documents=state.documents.filter(d=>d.id!==doc.id);removeDocumentFromScopes(doc.id);state.bankTopics=[];state.bankSelected=[];persist();render();if(doc.remote)markDocumentsDirty();toast('资料已移除。');},{submit:'确认移除'});return true;}
-    if(data.removeCard){const card=state.cards.find(c=>c.id===data.removeCard);openEditor('移除知识卡片',`<p>确认移除“${e(card?.title)}”及其编辑版本？</p>`,()=>{state.cards=state.cards.filter(c=>c.id!==data.removeCard);persist();render();},{submit:'确认移除'});return true;}
-    if('submitAnswer'in data){const q=questionPool()[state.quizIndex];if(q&&state.selected!==null&&!state.submitted){state.submitted=true;recordAnswer(q,state.selected===q.answer,state.selected);render();}return true;}
-    if('nextQuestion'in data){const q=questionPool()[state.quizIndex];if(q)delete state.quizDraft[q.id];persist();return false;}
-    if(data.practiceTopic){for(const q of [...L.questions,...state.bank].filter(q=>q.topic===data.practiceTopic))delete state.quizDraft[q.id];persist();return false;}
-    if('quizFilter'in data){if(data.quizFilter==='wrong')for(const q of L.wrongQuestions(state.records,[...L.questions,...state.bank]))delete state.quizDraft[q.id];state.submitted=false;state.selected=null;return false;}
     for(const [key,fn] of Object.entries(actions))if(Object.prototype.hasOwnProperty.call(data,key)){try{const result=fn(data);if(result&&typeof result.then==='function')result.catch(notifyError);}catch(error){notifyError(error);}return true;}
     return false;
   }
@@ -273,9 +269,7 @@ function createWorkspace(ctx){
     let sidebarAskController = null;
     let sidebarAskSeq = 0;
     let sidebarAskPaintFrame = null;
-    function escapeSa(value) {
-      return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
+    const escapeSa = e;
     function paintSidebarThread(scrollBottom) {
       const box = $('[data-sidebar-ask-thread]');
       if (!box) return;

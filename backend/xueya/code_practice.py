@@ -684,6 +684,16 @@ def _syntax_error(source):
 
 def execute_cases(code, entry, cases, timeout_seconds=CODE_TIMEOUT_SECONDS):
     """Run the given cases against code in one isolated child interpreter."""
+    if os.environ.get('XUEYA_LOCAL_CODE_EXEC_ENABLED', '1') == '0':
+        return {
+            'cases': [],
+            'fatal': '本机代码执行已通过配置禁用（XUEYA_LOCAL_CODE_EXEC_ENABLED=0）。',
+            'timedOut': False,
+            'durationMs': 0.0,
+            'stdout': '',
+            'stderr': '',
+        }
+    from .code_runner import _run_process_tree
     directory = _make_workspace()
     started = time.perf_counter()
     try:
@@ -696,10 +706,9 @@ def execute_cases(code, entry, cases, timeout_seconds=CODE_TIMEOUT_SECONDS):
         completed = None
         timed_out = False
         try:
-            completed = subprocess.run(command, cwd=str(root), env=_child_environment(root),
-                                       stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                       stderr=subprocess.PIPE, timeout=max(0.2, float(timeout_seconds)),
-                                       check=False)
+            completed = _run_process_tree(command, cwd=str(root), env=_child_environment(root),
+                                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                          timeout=max(0.2, float(timeout_seconds)))
         except subprocess.TimeoutExpired:
             timed_out = True
         elapsed = round((time.perf_counter() - started) * 1000, 2)

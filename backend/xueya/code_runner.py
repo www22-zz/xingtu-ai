@@ -368,6 +368,22 @@ def _case_args(official_name, index, official_params, user_name, kind, variables
     return {'kind': kind['kind'], 'value': value}
 
 
+def _is_in_place_method(question) -> bool:
+    """True only when the official Python solution mutates an input and returns None."""
+    official = _official_solution_method(question)
+    if official is None:
+        return False
+    _, node = official
+    if node.returns is not None and _annotation_text(node.returns) == 'None':
+        return True
+    return not any(
+        isinstance(child, ast.Return)
+        and child.value is not None
+        and not (isinstance(child.value, ast.Constant) and child.value.value is None)
+        for child in ast.walk(node)
+    )
+
+
 def _mutation_target(kind, args, param_index):
     if kind['kind'] in ('tree',):
         return {'argIndex': param_index}
@@ -446,7 +462,9 @@ def build_cases(question, param_names, kinds) -> dict:
         return {'unsupported': True, 'reason': '该题没有可用于自动判题的样例。'}
     # Methods that mutate an argument and return None (moveZeroes, rotate,
     # setZeroes, sortColors, flatten, nextPermutation) compare the mutated input.
-    if any(case['expected'] is not None for case in cases):
+    # Value-returning methods (e.g. twoSum) must never fall back to echoing an
+    # input argument when the user submits `pass` / returns None.
+    if _is_in_place_method(question) and any(case['expected'] is not None for case in cases):
         for index, kind in enumerate(kinds):
             probe = cases[0]['args'][index]
             target = _mutation_target(kind, probe, index)

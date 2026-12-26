@@ -9,7 +9,6 @@
 const DB_PREFIX='xueya-browser-cache-v1:';
 const WS='workspace', CACHE='cache';
 const EMERGENCY_PREFIX='xueya-browser-cache-emergency:';
-const LEGACY_SUFFIXES=['xueya-copilot-state-v2','xueya-copilot-state-v1'];
 function requestResult(request){return new Promise(function(resolve,reject){request.onsuccess=function(){resolve(request.result);};request.onerror=function(){reject(request.error||new Error('IDB_REQUEST_FAILED'));};});}
 function txDone(tx){return new Promise(function(resolve,reject){tx.oncomplete=function(){resolve();};tx.onerror=function(){reject(tx.error||new Error('IDB_TX_FAILED'));};tx.onabort=function(){reject(tx.error||new Error('IDB_TX_ABORTED'));};});}
 function openDatabase(indexedDB,name){return new Promise(function(resolve,reject){let request;try{request=indexedDB.open(name,1);}catch(error){reject(error);return;}request.onupgradeneeded=function(){const db=request.result;if(!db.objectStoreNames.contains(WS))db.createObjectStore(WS);if(!db.objectStoreNames.contains(CACHE))db.createObjectStore(CACHE);};request.onsuccess=function(){resolve(request.result);};request.onerror=function(){reject(request.error||new Error('IDB_OPEN_FAILED'));};request.onblocked=function(){reject(new Error('IDB_BLOCKED'));};});}

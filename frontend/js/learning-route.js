@@ -56,7 +56,7 @@
           ${points.length?`<ul class="route-knowledge-points" aria-label="本次知识点">${points.map(point=>`<li>${e(point)}</li>`).join('')}</ul>`:''}</div>
         <section class="route-day-video" aria-labelledby="route-video-${e(plan.id)}">
           <div class="route-day-section-title"><span aria-hidden="true">01</span><h3 id="route-video-${e(plan.id)}">视频学习</h3></div>
-          ${video?`<a class="route-video-link" href="${e(video.url)}" data-route-video ${/^https?:/.test(video.url)?'target="_blank" rel="noopener noreferrer"':''}><span aria-hidden="true">▶</span><span>观看学习视频<small>${e(video.title||stage.title)}</small></span><span aria-hidden="true">↗</span></a>`:'<p class="route-day-empty">暂未匹配到这项学习任务的视频。</p>'}
+          ${video && globalThis.XueyaRich?.safeHref?.(video.url) ? `<a class="route-video-link" href="${globalThis.XueyaRich.safeHref(video.url)}" data-route-video ${/^https?:/.test(video.url)?'target="_blank" rel="noopener noreferrer"':''}><span aria-hidden="true">▶</span><span>观看学习视频<small>${e(video.title||stage.title)}</small></span><span aria-hidden="true">↗</span></a>`:'<p class="route-day-empty">暂未匹配到这项学习任务的视频。</p>'}
         </section>
         <section class="route-day-exercises" aria-labelledby="route-questions-${e(plan.id)}">
           <div class="route-day-section-title"><span aria-hidden="true">02</span><h3 id="route-questions-${e(plan.id)}">对应练习</h3><small>${questionCount} 题</small></div>

@@ -66,8 +66,10 @@ def test_composer_web_search_copy_is_plain_opt_in() -> None:
     assert ">联网搜索</span>" in views
     assert "联网搜索已开启（结合互联网与课程知识库）" in views
     assert "开启联网搜索（结合互联网与课程知识库）" in views
-    # 开关状态只认严格 true；首次 undefined 不会渲染成开启，显式资料范围下自动关闭联网。
-    assert 'aria-pressed="${Boolean(state.webSearch&&!explicitLibraryScope)}"' in views
+    # 开关状态只认严格 true；首次 undefined 不会渲染成开启，显式资料范围或仅资料模式下自动关闭联网。
+    assert "const webBlocked=Boolean(explicitLibraryScope||state.strictSources);" in views
+    assert "const webActive=Boolean(state.webSearch&&!webBlocked);" in views
+    assert 'aria-pressed="${webActive}"' in views
     # 旧文案不应残留（否则用户仍会以为默认混合检索）。
     for legacy in ("全网 + 课程知识库混合检索", "全网搜索已开启", "开启全网搜索", "联网获取最新信息"):
         assert legacy not in views, legacy
