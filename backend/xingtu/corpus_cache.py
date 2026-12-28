@@ -109,9 +109,9 @@ class CorpusSnapshotCache:
                     "max_vector_bytes": self.max_snapshot_bytes, "warm": dict(self._warm_stats)}
 
     def retain_aggregated_scopes(self):
-        """Keep the private/public pair of a combined search under one byte budget."""
+        """Keep the private/public and personal-library scopes under one byte budget."""
         with self._lock:
-            self.max_entries = max(self.max_entries, 2)
+            self.max_entries = max(self.max_entries, 16)
             self._compact_vectors = True
 
     def _normalize_vector(self, values, dimension):
@@ -237,19 +237,31 @@ class CorpusSnapshotCache:
             eligible, vector_error = [], False
             if identity is not None:
                 try:
+                    needed = []
                     for source in sources:
                         doc = docs.get(source.get("documentId"))
                         if not doc or doc.get("embeddingIdentity") != identity:
                             continue
-                        key = RagService._cache_id(identity, source["quote"])
-                        value = con.execute("SELECT data FROM entities WHERE user_id=? AND course_id=? AND kind='vector' AND id=? AND deleted=0",
-                                            (scope.user_id, scope.course_id, key)).fetchone()
-                        if not value:
-                            continue
-                        vector_row = json.loads(value["data"])
-                        if vector_row.get("identity") != identity or vector_row.get("textHash") != digest(source["quote"]):
-                            continue
-                        eligible.append((self._normalize_vector(vector_row.get("values"), identity["dimension"]), source))
+                        needed.append((RagService._cache_id(identity, source["quote"]), source))
+                    if needed:
+                        vector_rows = {}
+                        unique_keys = list({k for k, _ in needed})
+                        for start in range(0, len(unique_keys), 200):
+                            batch = unique_keys[start:start + 200]
+                            marks = ",".join("?" for _ in batch)
+                            for r in con.execute(
+                                f"SELECT id,data FROM entities WHERE user_id=? AND course_id=? AND kind='vector' AND deleted=0 AND id IN ({marks})",
+                                (scope.user_id, scope.course_id, *batch),
+                            ):
+                                vector_rows[r["id"]] = r["data"]
+                        for key, source in needed:
+                            raw = vector_rows.get(key)
+                            if not raw:
+                                continue
+                            vector_row = json.loads(raw)
+                            if vector_row.get("identity") != identity or vector_row.get("textHash") != digest(source["quote"]):
+                                continue
+                            eligible.append((self._normalize_vector(vector_row.get("values"), identity["dimension"]), source))
                 except (AppError, httpx.HTTPError, TimeoutError, ValueError):
                     vector_error, eligible = True, []
             sizes = snapshot_memory_bytes(sources, eligible)
